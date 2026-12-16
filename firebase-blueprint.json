@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "CourseModule": {
+      "title": "CourseModule",
+      "description": "Módulo de curso EAD Teclado na Igreja",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "ID do módulo" },
+        "title": { "type": "string", "description": "Título do módulo" },
+        "description": { "type": "string", "description": "Descrição do módulo" },
+        "level": { "type": "string", "enum": ["Iniciante", "Intermediário", "Avançado"] },
+        "order": { "type": "number", "description": "Ordem de exibição" },
+        "colorPaletteId": { "type": "string", "description": "ID da paleta de cores minimalista (netflix_dark, midnight_blue, emerald_sanctuary, royal_amethyst, warm_sepia, nordic_slate, pure_alabaster)" },
+        "icon": { "type": "string", "description": "Nome do ícone Lucide" },
+        "lessons": { "type": "array", "description": "Lista de aulas do módulo" }
+      },
+      "required": ["id", "title", "level", "order", "lessons"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Usuário do sistema (aluno ou administrador)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "ID do usuário" },
+        "name": { "type": "string", "description": "Nome do usuário" },
+        "email": { "type": "string", "description": "Email do usuário" },
+        "role": { "type": "string", "enum": ["aluno", "admin"] },
+        "avatar": { "type": "string", "description": "URL do avatar" },
+        "registrationDate": { "type": "string", "description": "Data de cadastro" },
+        "active": { "type": "boolean", "description": "Status da conta" },
+        "completedLessons": { "type": "array", "description": "IDs de aulas concluídas" },
+        "pastorCodeUsed": { "type": "string", "description": "Código do pastor utilizado" }
+      },
+      "required": ["id", "name", "email", "role", "active"]
+    },
+    "PastorCode": {
+      "title": "PastorCode",
+      "description": "Código de cupom emitido por pastor",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "churchName": { "type": "string" },
+        "maxStudents": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "code", "churchName", "maxStudents", "usedCount", "active"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Configurações gerais da aplicação (mensagens do pastor, temas das visões, etc.)",
+      "type": "object",
+      "properties": {
+        "pastorMessage": { "type": "string" },
+        "studentThemeId": { "type": "string" },
+        "pastorThemeId": { "type": "string" },
+        "adminThemeId": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/CourseModule" },
+      "description": "Coleção de módulos de curso"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Coleção de usuários"
+    },
+    "/pastorCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/PastorCode" },
+      "description": "Coleção de códigos de pastores"
+    },
+    "/config/settings": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Configurações gerais do sistema"
+    }
+  }
+}

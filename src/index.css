@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* Classes de utilidade para ocultar barras de rolagem mas manter a funcionalidade de scroll lateral */
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;  /* IE e Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+

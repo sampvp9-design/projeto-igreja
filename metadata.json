@@ -1,0 +1,6 @@
+{
+  "name": "TECLADO DO ZERO",
+  "description": "Plataforma EAD musical para igrejas com catálogo estilo Netflix separado por cursos (Teclado, Guitarra, Bateria, Vocal), perfis de Professor, Pastor, Admin e Aluno, gestão de módulos e aulas, e controle de acesso.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

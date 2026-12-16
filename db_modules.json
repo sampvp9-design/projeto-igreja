@@ -1,0 +1,450 @@
+[
+  {
+    "id": "mod_1787069065543",
+    "description": "O objetivo deste módulo será:\n- Como escolher um teclado para tocar na igreja.\n- O que é o pedal e o Sustein?\n- O que é sensibilidade?\n- O que é timbre?",
+    "order": 1,
+    "colorPaletteId": "nordic_slate",
+    "lessons": [
+      {
+        "youtubeUrl": "",
+        "title": "Como escolher um teclado para tocar na igreja",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "subtitle": "Subtítulo da aula",
+        "moduleId": "mod_1787069065543",
+        "pdfEnabled": false,
+        "durationMinutes": 20,
+        "order": 10,
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "id": "les_1787072864329",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "quiz": [
+          {
+            "id": "q_1787072864329_1",
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "correctOptionIndex": 0,
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "question": "Pergunta de Fixação da Aula: Como escolher um teclado para tocar na igreja?"
+          }
+        ]
+      },
+      {
+        "order": 10,
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "subtitle": "Subtítulo da aula",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "moduleId": "mod_1787069065543",
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "title": "O que é um pedal e o sustein",
+        "quiz": [
+          {
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "id": "q_1787072887287_1",
+            "question": "Pergunta de Fixação da Aula: O que é um pedal Sustein?",
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "correctOptionIndex": 0
+          }
+        ],
+        "durationMinutes": 20,
+        "id": "les_1787072887287",
+        "pdfEnabled": true,
+        "youtubeVideoId": "J---aiyznGQ",
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "pdfSummary": "Resumo do material e exercícios em PDF."
+      },
+      {
+        "moduleId": "mod_1787069065543",
+        "youtubeVideoId": "J---aiyznGQ",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "subtitle": "Subtítulo da aula",
+        "durationMinutes": 20,
+        "quiz": [
+          {
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "id": "q_1787072922214_1",
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "correctOptionIndex": 0,
+            "question": "Pergunta de Fixação da Aula: O que é sensibilidade nas tecla??"
+          }
+        ],
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "title": "O que é sensibilidade nas tecla?",
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "id": "les_1787072922214",
+        "pdfEnabled": true,
+        "order": 10
+      },
+      {
+        "youtubeVideoId": "J---aiyznGQ",
+        "title": "O que é timbre?",
+        "pdfEnabled": true,
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "order": 10,
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "durationMinutes": 20,
+        "moduleId": "mod_1787069065543",
+        "id": "les_1787072934396",
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "subtitle": "Subtítulo da aula",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "quiz": [
+          {
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "question": "Pergunta de Fixação da Aula: O que é timbre??",
+            "correctOptionIndex": 0,
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "id": "q_1787072934396_1"
+          }
+        ],
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+      }
+    ],
+    "title": "Introdução",
+    "level": "Iniciante"
+  },
+  {
+    "id": "mod_1787073154299",
+    "lessons": [
+      {
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "title": "O que é melodia?",
+        "order": 10,
+        "id": "les_1787073174049",
+        "moduleId": "mod_1787073154299",
+        "subtitle": "Subtítulo da aula",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "quiz": [
+          {
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "question": "Pergunta de Fixação da Aula: O que é melodia??",
+            "id": "q_1787073174049_1",
+            "correctOptionIndex": 0,
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ]
+          }
+        ],
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "youtubeVideoId": "J---aiyznGQ",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "durationMinutes": 20,
+        "pdfEnabled": true
+      },
+      {
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "moduleId": "mod_1787073154299",
+        "subtitle": "Subtítulo da aula",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "durationMinutes": 20,
+        "order": 10,
+        "title": "O que é harmonia?",
+        "pdfEnabled": true,
+        "quiz": [
+          {
+            "question": "Pergunta de Fixação da Aula: O que é harmonia??",
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "correctOptionIndex": 0,
+            "id": "q_1787073184177_1",
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada."
+          }
+        ],
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "youtubeVideoId": "J---aiyznGQ",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "id": "les_1787073184177",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "description": "Descrição detalhada do conteúdo da aula."
+      },
+      {
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "order": 10,
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "title": "O que é BPM?",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "durationMinutes": 20,
+        "pdfEnabled": true,
+        "youtubeVideoId": "J---aiyznGQ",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "quiz": [
+          {
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "question": "Pergunta de Fixação da Aula: O que é BPM??",
+            "id": "q_1787073308498_1",
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "correctOptionIndex": 0
+          }
+        ],
+        "moduleId": "mod_1787073154299",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "subtitle": "Subtítulo da aula",
+        "id": "les_1787073308498"
+      },
+      {
+        "quiz": [
+          {
+            "correctOptionIndex": 0,
+            "question": "Pergunta de Fixação da Aula: O que é um campo harmônico/escala??",
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "id": "q_1787073212857_1"
+          }
+        ],
+        "durationMinutes": 20,
+        "moduleId": "mod_1787073154299",
+        "id": "les_1787073212857",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "subtitle": "Subtítulo da aula",
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "pdfEnabled": true,
+        "title": "O que é um campo harmônico/escala?",
+        "youtubeVideoId": "J---aiyznGQ",
+        "order": 10,
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ]
+      },
+      {
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "order": 10,
+        "title": "O que é uma nota?",
+        "durationMinutes": 20,
+        "pdfEnabled": true,
+        "id": "les_1787073192508",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "quiz": [
+          {
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "correctOptionIndex": 0,
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "question": "Pergunta de Fixação da Aula: O que é uma nota??",
+            "id": "q_1787073192508_1"
+          }
+        ],
+        "moduleId": "mod_1787073154299",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "subtitle": "Subtítulo da aula",
+        "youtubeVideoId": "J---aiyznGQ"
+      },
+      {
+        "title": "O que é um acorde?",
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "id": "les_1787073223424",
+        "pdfEnabled": true,
+        "youtubeVideoId": "J---aiyznGQ",
+        "quiz": [
+          {
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "id": "q_1787073223424_1",
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "correctOptionIndex": 0,
+            "question": "Pergunta de Fixação da Aula: O que é um acorde??"
+          }
+        ],
+        "moduleId": "mod_1787073154299",
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "subtitle": "Subtítulo da aula",
+        "order": 10,
+        "durationMinutes": 20,
+        "description": "Descrição detalhada do conteúdo da aula."
+      },
+      {
+        "pdfEnabled": true,
+        "pdfSummary": "",
+        "youtubeUrl": "",
+        "moduleId": "mod_1787073154299",
+        "description": "",
+        "subtitle": "Subtítulo da aula",
+        "pdfTitle": "",
+        "quiz": [
+          {
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada.",
+            "question": "Pergunta de Fixação da Aula: Como inverter um acorde?",
+            "id": "q_1787078014690_1",
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "correctOptionIndex": 0
+          }
+        ],
+        "durationMinutes": 20,
+        "pdfUrl": "",
+        "id": "les_1787078014690",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "order": 10,
+        "title": "Como inverter um acorde"
+      }
+    ],
+    "description": "Nesse módulo você irá aprender:\n- O que é melodia?\n- O que é harmonia?\n- O que é uma nota?\n- O que é um campo harmonico/escala?\n- O que é um acorde?",
+    "order": 2,
+    "level": "Intermediário",
+    "colorPaletteId": "netflix_dark",
+    "title": "Introdução a teoria musical"
+  },
+  {
+    "id": "mod_1787073262952",
+    "colorPaletteId": "netflix_dark",
+    "lessons": [
+      {
+        "subtitle": "Subtítulo da aula",
+        "pdfTitle": "Apostila de Apoio da Aula.pdf",
+        "youtubeVideoId": "J---aiyznGQ",
+        "pdfUrl": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+        "moduleId": "mod_1787073262952",
+        "chordsHighlight": [
+          "C",
+          "G",
+          "Am",
+          "F"
+        ],
+        "youtubeUrl": "https://www.youtube.com/watch?v=J---aiyznGQ",
+        "title": "Como e quando utilizar a cifra?",
+        "pdfSummary": "Resumo do material e exercícios em PDF.",
+        "id": "les_1787073281342",
+        "pdfEnabled": true,
+        "durationMinutes": 20,
+        "description": "Descrição detalhada do conteúdo da aula.",
+        "quiz": [
+          {
+            "id": "q_1787073281342_1",
+            "question": "Pergunta de Fixação da Aula: Como e quando utilizar a cifra??",
+            "options": [
+              "Opção Correta 1",
+              "Opção Incorreta 2",
+              "Opção Incorreta 3",
+              "Opção Incorreta 4"
+            ],
+            "correctOptionIndex": 0,
+            "explanation": "Esta é a resposta correta de acordo com a aula ensinada."
+          }
+        ],
+        "order": 10
+      }
+    ],
+    "title": "Cifra",
+    "level": "Iniciante",
+    "description": "Nessa aula você vai aprender a usar a cifra.",
+    "order": 3
+  }
+]
