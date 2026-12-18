@@ -93,7 +93,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
   // Theme customizer state for Pastor Dashboard
   const [savingPastorTheme, setSavingPastorTheme] = useState(false);
   const [pastorThemeSaveState, setPastorThemeSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const [selectedPastorThemeId, setSelectedPastorThemeId] = useState<string>(appThemes?.pastorThemeId || 'midnight_blue');
+  const [selectedPastorThemeId, setSelectedPastorThemeId] = useState<string>(appThemes?.pastorThemeId || 'nordic_slate');
 
   React.useEffect(() => {
     if (appThemes?.pastorThemeId) {
@@ -305,7 +305,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
           <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3">
-                <div className="p-3 bg-amber-500/10 text-amber-600 rounded-2xl border border-amber-500/20">
+                <div className="p-3 bg-sky-100 text-sky-700 rounded-2xl border border-sky-200">
                   <BarChart3 className="w-6 h-6" />
                 </div>
                 <div>
@@ -314,7 +314,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-200">
+                <span className="text-xs font-bold bg-sky-100 text-sky-900 px-3 py-1 rounded-xl border border-sky-200">
                   {activeAffiliatedCount} Ativos na Plataforma
                 </span>
                 <span className="text-xs font-bold bg-emerald-100 text-emerald-900 px-3 py-1 rounded-xl border border-emerald-200">
@@ -326,7 +326,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
             {/* Quick Metrics Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-4">
-                <div className="p-3 bg-blue-500/10 text-blue-600 rounded-xl">
+                <div className="p-3 bg-sky-100 text-sky-600 rounded-xl">
                   <Users className="w-6 h-6" />
                 </div>
                 <div>
@@ -346,7 +346,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-4">
-                <div className="p-3 bg-amber-500/10 text-amber-600 rounded-xl">
+                <div className="p-3 bg-sky-100 text-sky-600 rounded-xl">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
@@ -356,7 +356,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-4">
-                <div className="p-3 bg-purple-500/10 text-purple-600 rounded-xl">
+                <div className="p-3 bg-sky-100 text-sky-600 rounded-xl">
                   <Trophy className="w-6 h-6" />
                 </div>
                 <div>
@@ -370,7 +370,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
             <div className="space-y-4 pt-2">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-amber-500" />
+                  <Trophy className="w-4 h-4 text-sky-600" />
                   Ranking de Engajamento dos Alunos Afiliados
                 </h4>
                 <span className="text-xs text-slate-400">Ordenado por pontuação de aulas e quizzes</span>
@@ -384,9 +384,9 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                       <div key={item.student.id} className="p-4 flex items-center justify-between gap-4 hover:bg-white transition-colors">
                         <div className="flex items-center gap-3.5">
                           <div className={`w-8 h-8 rounded-xl font-black text-xs flex items-center justify-center shrink-0 ${
-                            idx === 0 ? 'bg-amber-400 text-slate-950 shadow-sm' :
-                            idx === 1 ? 'bg-slate-300 text-slate-900' :
-                            idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
+                            idx === 0 ? 'bg-sky-600 text-white shadow-sm' :
+                            idx === 1 ? 'bg-sky-200 text-sky-950' :
+                            idx === 2 ? 'bg-sky-100 text-sky-800' : 'bg-slate-200 text-slate-600'
                           }`}>
                             #{idx + 1}
                           </div>
@@ -411,13 +411,13 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                         <div className="flex items-center gap-6 shrink-0">
                           <div className="text-right hidden sm:block">
                             <p className="text-xs font-bold text-slate-800">
-                              ⏱️ {Math.floor((item.completedCount * 30 + (item.student.accessHistory || []).reduce((acc: number, h: any) => acc + (h.durationMinutes || 15), 0)) / 60)}h {(item.completedCount * 30 + (item.student.accessHistory || []).reduce((acc: number, h: any) => acc + (h.durationMinutes || 15), 0)) % 60}m estudados
+                              {Math.floor((item.completedCount * 30 + (item.student.accessHistory || []).reduce((acc: number, h: any) => acc + (h.durationMinutes || 15), 0)) / 60)}h {(item.completedCount * 30 + (item.student.accessHistory || []).reduce((acc: number, h: any) => acc + (h.durationMinutes || 15), 0)) % 60}m estudados
                             </p>
                             <p className="text-[11px] text-slate-500">
                               Último Acesso: {item.student.lastLoginAt ? new Date(item.student.lastLoginAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'Nunca acessou'}
                             </p>
                           </div>
-                          <div className="px-3 py-1 bg-amber-100 text-amber-900 font-black text-xs rounded-xl border border-amber-200">
+                          <div className="px-3 py-1 bg-sky-100 text-sky-900 font-black text-xs rounded-xl border border-sky-200">
                             {item.score} pts
                           </div>
                         </div>
@@ -441,7 +441,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
           {/* Real-time Code Generator Card */}
           <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-5">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <div className="p-3 bg-amber-500/10 text-amber-600 rounded-2xl border border-amber-500/20">
+              <div className="p-3 bg-sky-100 text-sky-700 rounded-2xl border border-sky-200">
                 <KeyRound className="w-6 h-6" />
               </div>
               <div>
@@ -461,7 +461,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   value={customCode}
                   onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
                   placeholder="Deixe em branco p/ gerar automático"
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 uppercase"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 uppercase"
                 />
               </div>
 
@@ -480,7 +480,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                       value={durationValue}
                       onChange={(e) => setDurationValue(Math.max(1, parseInt(e.target.value) || 1))}
                       placeholder="Ex: 2, 3, 11..."
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                     />
                   </div>
                   <div className="col-span-5">
@@ -488,7 +488,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                       id="select-pastor-duration-unit"
                       value={durationUnit}
                       onChange={(e) => setDurationUnit(e.target.value as 'days' | 'hours')}
-                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                      className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                     >
                       <option value="days">Dias</option>
                       <option value="hours">Horas</option>
@@ -519,8 +519,8 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                       }}
                       className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all ${
                         durationValue === p.val && durationUnit === p.unit
-                          ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                          ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                          : 'bg-slate-100 hover:bg-sky-50 text-slate-700 border-slate-200'
                       }`}
                     >
                       {p.label}
@@ -528,7 +528,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   ))}
                 </div>
 
-                <div className="p-2 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[11px] text-amber-900 font-medium">
+                <div className="p-2 bg-sky-50 border border-sky-200 rounded-xl text-[11px] text-sky-900 font-medium">
                   Validade total: <strong>{durationValue} {durationUnit === 'days' ? (durationValue === 1 ? 'dia' : 'dias') : (durationValue === 1 ? 'hora' : 'horas')}</strong> ({computedCodeHours} horas)
                 </div>
               </div>
@@ -548,7 +548,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                     value={maxUsesValue}
                     onChange={(e) => setMaxUsesValue(Math.max(0, parseInt(e.target.value) || 0))}
                     placeholder="0 para sem limite"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                   />
                   <span className="text-xs font-bold text-slate-600 shrink-0 bg-slate-100 px-3 py-2.5 rounded-xl border border-slate-200">
                     {maxUsesValue === 0 ? 'Sem limite' : `${maxUsesValue} aluno(s)`}
@@ -572,8 +572,8 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                       onClick={() => setMaxUsesValue(m.val)}
                       className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all ${
                         maxUsesValue === m.val
-                          ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                          ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                          : 'bg-slate-100 hover:bg-sky-50 text-slate-700 border-slate-200'
                       }`}
                     >
                       {m.label}
@@ -590,12 +590,12 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   id="select-pastor-target-course"
                   value={selectedTargetCourse}
                   onChange={(e) => setSelectedTargetCourse(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                 >
-                  <option value="all">🌟 Liberar Todos os Cursos Autorizados ({authorizedCourses.length})</option>
+                  <option value="all">Liberar Todos os Cursos Autorizados ({authorizedCourses.length})</option>
                   {authorizedCourses.map(c => (
                     <option key={c.id} value={c.id}>
-                      📖 {c.title} {c.professorName ? `(Prof. ${c.professorName})` : ''}
+                      {c.title} {c.professorName ? `(Prof. ${c.professorName})` : ''}
                     </option>
                   ))}
                 </select>
@@ -616,7 +616,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Ex: Turma de Teclado, Alunos Novos, etc."
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                 />
               </div>
 
@@ -624,7 +624,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                 id="btn-generate-code-submit"
                 type="submit"
                 disabled={generating}
-                className="w-full py-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                className="w-full py-3 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>{generating ? 'Gerando Código...' : 'Gerar e Ativar Código de Acesso'}</span>
@@ -635,7 +635,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
           {/* Pastoral Message Broadcast Box */}
           <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-amber-100 text-amber-800 rounded-xl">
+              <div className="p-2.5 bg-sky-100 text-sky-700 rounded-xl">
                 <Church className="w-5 h-5" />
               </div>
               <div>
@@ -650,7 +650,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
               value={messageInput}
               onChange={(e) => setMessageInput(e.target.value)}
               placeholder="Digite uma palavra de encorajamento ou recado sobre o louvor..."
-              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
             />
 
             <div className="flex items-center justify-between">
@@ -666,7 +666,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                 id="btn-save-pastor-message"
                 onClick={handleSaveMessage}
                 disabled={savingMsg}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5"
+                className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{savingMsg ? 'Salvando...' : 'Publicar Mensagem'}</span>
@@ -681,11 +681,11 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
           <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-amber-600" />
+                <KeyRound className="w-5 h-5 text-sky-600" />
                 Códigos de Acesso Criados
               </h3>
               <div className="flex items-center gap-2">
-                <span className="text-xs bg-amber-100 text-amber-900 font-bold px-2.5 py-0.5 rounded-full">
+                <span className="text-xs bg-sky-100 text-sky-900 font-bold px-2.5 py-0.5 rounded-full">
                   {pastorCodes.filter(c => c.status === 'active' && new Date(c.expiresAt) > new Date()).length} Ativo(s)
                 </span>
                 <span className="text-[11px] text-slate-400 font-semibold">
@@ -704,7 +704,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                     key={c.id}
                     className={`p-4 rounded-2xl border transition-all ${
                       isActive && !isLimitReached
-                        ? 'bg-amber-50/50 border-amber-200'
+                        ? 'bg-sky-50/50 border-sky-200'
                         : isLimitReached
                         ? 'bg-slate-100/80 border-slate-300'
                         : 'bg-slate-50 border-slate-200 opacity-60'
@@ -746,18 +746,18 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                       <p className="text-xs text-slate-600 font-medium">{c.note || 'Liberação de Acesso'}</p>
                       {c.targetCourseNames && c.targetCourseNames.length > 0 && !c.targetCourseNames.includes('Todos os Cursos Liberados') ? (
                         <span className="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-md border border-sky-200">
-                          📖 {c.targetCourseNames.join(', ')}
+                          {c.targetCourseNames.join(', ')}
                         </span>
                       ) : (
-                        <span className="text-[10px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-md border border-amber-200">
-                          🌟 Todos os Cursos Liberados
+                        <span className="text-[10px] bg-sky-100 text-sky-900 font-bold px-2 py-0.5 rounded-md border border-sky-200">
+                          Todos os Cursos Liberados
                         </span>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-200/60 gap-2">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-amber-600" />
+                        <Clock className="w-3 h-3 text-sky-600" />
                         Expira em: {new Date(c.expiresAt).toLocaleString('pt-BR')} ({c.durationLabel})
                       </span>
 
@@ -803,7 +803,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                  <Users className="w-5 h-5 text-amber-600" />
+                  <Users className="w-5 h-5 text-sky-600" />
                   Alunos da Igreja e Status de Acesso
                 </h3>
                 <p className="text-xs text-slate-500">Aprove alunos diretamente ou pesquise pelo nome</p>
@@ -824,7 +824,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   value={studentSearchTerm}
                   onChange={(e) => setStudentSearchTerm(e.target.value)}
                   placeholder="Pesquisar aluno por nome ou congregação..."
-                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
                 />
               </div>
 
@@ -834,8 +834,8 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   onClick={() => setStudentFilterStatus('all')}
                   className={`px-3 py-1 rounded-xl border transition-all ${
                     studentFilterStatus === 'all'
-                      ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                      ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-sky-50'
                   }`}
                 >
                   Todos ({students.length})
@@ -846,7 +846,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   className={`px-3 py-1 rounded-xl border transition-all ${
                     studentFilterStatus === 'active'
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-sky-50'
                   }`}
                 >
                   Liberados ({students.filter(s => Boolean(s.activeCodeUntil && new Date(s.activeCodeUntil) > new Date())).length})
@@ -856,8 +856,8 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   onClick={() => setStudentFilterStatus('inactive')}
                   className={`px-3 py-1 rounded-xl border transition-all ${
                     studentFilterStatus === 'inactive'
-                      ? 'bg-slate-800 text-white border-slate-800 shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                      ? 'bg-sky-700 text-white border-sky-700 shadow-2xs'
+                      : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-sky-50'
                   }`}
                 >
                   Aguardando ({students.filter(s => !s.activeCodeUntil || new Date(s.activeCodeUntil) <= new Date()).length})
@@ -897,7 +897,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                               <div className="flex items-center gap-1.5">
                                 <p className="font-bold text-xs text-slate-900 truncate">{st.name}</p>
                                 {isAffiliated && (
-                                  <span className="text-[9px] bg-amber-100 text-amber-900 font-extrabold px-1.5 py-0.5 rounded border border-amber-200 shrink-0">
+                                  <span className="text-[9px] bg-sky-100 text-sky-900 font-extrabold px-1.5 py-0.5 rounded border border-sky-200 shrink-0">
                                     Seu Aluno
                                   </span>
                                 )}
@@ -913,7 +913,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                                 onClick={() => onToggleAffiliation(st.id)}
                                 className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 ${
                                   isAffiliated
-                                    ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200'
+                                    ? 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200'
                                     : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
                                 }`}
                                 title={isAffiliated ? "Desafiliar do seu pastorado" : "Afiliar aluno ao seu pastorado"}
@@ -936,7 +936,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                                 <button
                                   id={`btn-renew-student-${st.id}`}
                                   onClick={() => setApprovingStudent(st)}
-                                  className="text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-2 py-1 rounded-lg border border-amber-300"
+                                  className="text-[10px] bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold px-2 py-1 rounded-lg border border-sky-300"
                                   title="Alterar ou renovar tempo de acesso"
                                 >
                                   Renovar
@@ -956,7 +956,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                               <button
                                 id={`btn-direct-approve-${st.id}`}
                                 onClick={() => setApprovingStudent(st)}
-                                className="text-[11px] bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-3 py-1 rounded-xl shadow-xs transition-colors flex items-center gap-1"
+                                className="text-[11px] bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 py-1 rounded-xl shadow-xs transition-colors flex items-center gap-1 whitespace-nowrap"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>Aprovar Acesso</span>
@@ -1012,7 +1012,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-amber-600" />
+                    <FileText className="w-5 h-5 text-sky-600" />
                     Relatório de Progresso por Aluno, Módulo e Curso
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -1020,15 +1020,15 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-                  <span className="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl border border-amber-200">
+                  <span className="text-xs font-bold bg-sky-100 text-sky-900 px-3 py-1.5 rounded-xl border border-sky-200">
                     {displayStudents.length} Aluno(s) no Filtro
                   </span>
                   <button
                     id="btn-pastor-export-pdf-report"
                     onClick={() => setIsClassReportOpen(true)}
-                    className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                    className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer whitespace-nowrap"
                   >
-                    <Printer className="w-3.5 h-3.5 text-amber-400" />
+                    <Printer className="w-3.5 h-3.5 text-white" />
                     <span>Exportar Relatório Geral (PDF)</span>
                   </button>
                 </div>
@@ -1039,14 +1039,14 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                 {/* Filter 1: Aluno */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-amber-600" />
+                    <Users className="w-3.5 h-3.5 text-sky-600" />
                     Filtrar por Aluno:
                   </label>
                   <select
                     id="select-report-student"
                     value={reportStudentId}
                     onChange={(e) => setReportStudentId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   >
                     <option value="all">Todos os Alunos ({affiliatedStudents.length > 0 ? 'Afiliados' : 'Gerais'})</option>
                     {students.map(st => (
@@ -1060,14 +1060,14 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                 {/* Filter 2: Módulo */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+                    <BookOpen className="w-3.5 h-3.5 text-sky-600" />
                     Filtrar por Módulo/Curso:
                   </label>
                   <select
                     id="select-report-module"
                     value={reportModuleId}
                     onChange={(e) => setReportModuleId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   >
                     <option value="all">Todos os Módulos do Curso ({modules.length})</option>
                     {modules.map(mod => (
@@ -1081,18 +1081,18 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                 {/* Filter 3: Status */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <Filter className="w-3.5 h-3.5 text-amber-600" />
+                    <Filter className="w-3.5 h-3.5 text-sky-600" />
                     Status da Aula/Quiz:
                   </label>
                   <select
                     id="select-report-status"
                     value={reportStatus}
                     onChange={(e) => setReportStatus(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   >
                     <option value="all">Todos os Status</option>
                     <option value="completed">Aulas Concluídas / Aprovadas</option>
-                    <option value="perfect">🏆 Nota Máxima (100%)</option>
+                    <option value="perfect">Nota Máxima (100%)</option>
                     <option value="pending">Pendentes de Conclusão</option>
                   </select>
                 </div>
@@ -1114,7 +1114,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                         <img
                           src={student.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
                           alt={student.name}
-                          className="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shrink-0"
+                          className="w-12 h-12 rounded-full object-cover border-2 border-sky-400 shrink-0"
                         />
                         <div>
                           <div className="flex items-center gap-2">
@@ -1132,9 +1132,9 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                       <button
                         id={`btn-view-report-card-${student.id}`}
                         onClick={() => setModalStudent(student)}
-                        className="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs rounded-xl border border-amber-200 transition-colors flex items-center gap-2 self-start sm:self-center"
+                        className="px-4 py-2 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-xs rounded-xl border border-sky-200 transition-colors flex items-center gap-2 self-start sm:self-center whitespace-nowrap"
                       >
-                        <FileText className="w-3.5 h-3.5 text-amber-600" />
+                        <FileText className="w-3.5 h-3.5 text-sky-600" />
                         <span>Visualizar Ficha Imprimível</span>
                       </button>
                     </div>
@@ -1163,7 +1163,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                           <div key={mod.id} className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
                               <div>
-                                <span className="text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md">
+                                <span className="text-[10px] font-extrabold uppercase bg-sky-100 text-sky-900 px-2 py-0.5 rounded-md">
                                   {mod.level}
                                 </span>
                                 <h5 className="font-bold text-slate-900 text-sm mt-1">{mod.title}</h5>
@@ -1171,7 +1171,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
 
                               <div className="flex items-center gap-3">
                                 <div className="w-28 sm:w-36 bg-slate-200 rounded-full h-2.5 overflow-hidden">
-                                  <div className="bg-amber-500 h-2.5 rounded-full" style={{ width: `${modPercentage}%` }} />
+                                  <div className="bg-sky-600 h-2.5 rounded-full" style={{ width: `${modPercentage}%` }} />
                                 </div>
                                 <span className="text-xs font-extrabold text-slate-700">{modPercentage}% Concluído ({modCompletedCount}/{modTotal})</span>
                               </div>
@@ -1202,8 +1202,8 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
 
                                         {passed ? (
                                           score === 100 ? (
-                                            <span className="text-[11px] font-extrabold px-3 py-1 bg-amber-400 text-slate-950 rounded-lg border border-amber-500 flex items-center gap-1 shadow-2xs">
-                                              <Trophy className="w-3.5 h-3.5 text-slate-950" />
+                                            <span className="text-[11px] font-extrabold px-3 py-1 bg-sky-600 text-white rounded-lg border border-sky-700 flex items-center gap-1 shadow-2xs">
+                                              <Trophy className="w-3.5 h-3.5 text-white" />
                                               <span>100% Nota Máxima!</span>
                                             </span>
                                           ) : (
@@ -1263,8 +1263,8 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
         <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs animate-in fade-in duration-200 space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 text-amber-900 rounded-full text-xs font-bold mb-1">
-                <Clock className="w-3.5 h-3.5 text-amber-700" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-sky-100 text-sky-900 rounded-full text-xs font-bold mb-1">
+                <Clock className="w-3.5 h-3.5 text-sky-700" />
                 <span>Auditoria & Acessos</span>
               </div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900">Histórico de Login dos Alunos Afiliados</h2>
@@ -1323,7 +1323,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                               </span>
                               {isOnlineRecently && (
                                 <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 inline-block">
-                                  🔥 Acesso Recente
+                                  Acesso Recente
                                 </span>
                               )}
                             </div>
@@ -1352,12 +1352,12 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                                   key={sess.id || i}
                                   className={`text-[10px] px-2 py-0.5 rounded font-mono ${
                                     i === 0
-                                      ? 'bg-amber-100 text-amber-950 font-bold border border-amber-300 shadow-2xs'
+                                      ? 'bg-sky-100 text-sky-950 font-bold border border-sky-300 shadow-2xs'
                                       : 'bg-slate-100 text-slate-600 border border-slate-200'
                                   }`}
                                   title={`Login em ${new Date(sess.loginAt).toLocaleString('pt-BR')}`}
                                 >
-                                  {new Date(sess.loginAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ({new Date(sess.loginAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}) {i === 0 && '⭐'}
+                                  {new Date(sess.loginAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ({new Date(sess.loginAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})
                                 </span>
                               ))}
                               {history.length > 3 && (
@@ -1373,7 +1373,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                         <td className="py-4 px-3 text-right">
                           <button
                             onClick={() => setModalStudent(student)}
-                            className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl text-xs font-bold transition-colors border border-amber-200 inline-flex items-center gap-1"
+                            className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 rounded-xl text-xs font-bold transition-colors border border-sky-200 inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <span>Ver Relatório</span>
                           </button>

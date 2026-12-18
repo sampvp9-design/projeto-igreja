@@ -1041,15 +1041,15 @@ export default function App() {
 
       {/* Expiration Urgent Alert Banner */}
       {isExpiringSoon && !dismissedExpiringBanner && !showNetflixCatalog && (
-        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 px-4 py-3 shadow-md relative animate-in slide-in-from-top duration-300">
+        <div className="bg-sky-600 text-white px-4 py-3 shadow-md relative animate-in slide-in-from-top duration-300">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm font-bold">
             <div className="flex items-center gap-2.5">
-              <div className="p-1.5 bg-slate-950 text-amber-400 rounded-lg shadow-2xs shrink-0 animate-bounce">
+              <div className="p-1.5 bg-white text-sky-600 rounded-lg shadow-2xs shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <span>⚠️ <strong className="underline">ATENÇÃO ALUNO:</strong> Seu acesso expira em menos de <strong>{hoursRounded} hora(s)</strong>!</span>
-                <span className="hidden md:inline text-slate-900 text-xs ml-1 font-semibold">
+                <span><strong className="underline">ATENÇÃO ALUNO:</strong> Seu acesso expira em menos de <strong>{hoursRounded} hora(s)</strong>!</span>
+                <span className="hidden md:inline text-sky-100 text-xs ml-1 font-semibold">
                   Entre em contato com o seu pastor para solicitar uma nova chave de renovação.
                 </span>
               </div>
@@ -1059,14 +1059,14 @@ export default function App() {
               <button
                 id="btn-banner-talk-pastor"
                 onClick={() => setIsCodeModalOpen(true)}
-                className="px-3.5 py-1.5 bg-slate-950 hover:bg-slate-900 text-amber-400 text-xs font-black rounded-xl shadow-xs transition-transform active:scale-95 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 bg-white hover:bg-sky-50 text-sky-700 text-xs font-black rounded-xl shadow-xs transition-transform active:scale-95 flex items-center gap-1.5 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Inserir Chave / Falar com Pastor</span>
               </button>
               <button
                 onClick={() => setDismissedExpiringBanner(true)}
-                className="p-1 text-slate-800 hover:text-slate-950 rounded-lg hover:bg-black/10 transition-colors"
+                className="p-1 text-sky-100 hover:text-white rounded-lg hover:bg-sky-500/40 transition-colors cursor-pointer"
                 title="Fechar aviso temporariamente"
               >
                 <X className="w-4 h-4" />

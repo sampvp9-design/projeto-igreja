@@ -10,24 +10,25 @@
         "description": { "type": "string", "description": "Descrição do módulo" },
         "level": { "type": "string", "enum": ["Iniciante", "Intermediário", "Avançado"] },
         "order": { "type": "number", "description": "Ordem de exibição" },
-        "colorPaletteId": { "type": "string", "description": "ID da paleta de cores minimalista (netflix_dark, midnight_blue, emerald_sanctuary, royal_amethyst, warm_sepia, nordic_slate, pure_alabaster)" },
+        "colorPaletteId": { "type": "string", "description": "ID da paleta padrão Azul Celeste & Branco Claro (nordic_slate)" },
         "icon": { "type": "string", "description": "Nome do ícone Lucide" },
-        "lessons": { "type": "array", "description": "Lista de aulas do módulo" }
+        "lessons": { "type": "array", "description": "Lista de aulas do módulo (inclui quiz, passingScorePercentage, passwordLockEnabled e unlockPassword)" }
       },
       "required": ["id", "title", "level", "order", "lessons"]
     },
     "User": {
       "title": "User",
-      "description": "Usuário do sistema (aluno ou administrador)",
+      "description": "Usuário do sistema (aluno, pastor, professor ou administrador)",
       "type": "object",
       "properties": {
         "id": { "type": "string", "description": "ID do usuário" },
         "name": { "type": "string", "description": "Nome do usuário" },
         "email": { "type": "string", "description": "Email do usuário" },
-        "role": { "type": "string", "enum": ["aluno", "admin"] },
+        "role": { "type": "string", "enum": ["aluno", "pastor", "professor", "admin"] },
         "avatar": { "type": "string", "description": "URL do avatar" },
         "registrationDate": { "type": "string", "description": "Data de cadastro" },
         "active": { "type": "boolean", "description": "Status da conta" },
+        "progress": { "type": "object", "description": "Progresso por aula incluindo watchedVideo, quizPassed, quizScore, interactiveActivityPassed e passwordUnlocked" },
         "completedLessons": { "type": "array", "description": "IDs de aulas concluídas" },
         "pastorCodeUsed": { "type": "string", "description": "Código do pastor utilizado" }
       },

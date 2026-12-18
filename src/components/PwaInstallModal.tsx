@@ -11,6 +11,7 @@ interface PwaInstallModalProps {
 export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredPrompt, onClearPrompt }: PwaInstallModalProps) {
   const [localDeferredPrompt, setLocalDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [iosTipVisible, setIosTipVisible] = useState(false);
 
   // Use either the prop from root or local captured prompt
   const activePrompt = propDeferredPrompt || localDeferredPrompt;
@@ -52,7 +53,7 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
       // Check if iOS
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
       if (isIOS) {
-        alert('No iPhone/iPad, toque no botão Compartilhar (⬆️) no Safari e escolha "Adicionar à Tela de Início".');
+        setIosTipVisible(true);
       } else {
         // Download a desktop/browser shortcut file (.url) for instant access
         try {
@@ -76,11 +77,11 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
+      <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-sky-100 max-h-[90vh] overflow-y-auto space-y-6">
+        <div className="flex items-center justify-between border-b border-sky-100 pb-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-purple-100 text-purple-900 rounded-2xl">
+            <div className="p-3 bg-sky-100 text-sky-700 rounded-2xl">
               <Smartphone className="w-6 h-6" />
             </div>
             <div>
@@ -109,8 +110,7 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
         ) : (
           <div className="space-y-5">
             {/* Keyboard Illustration Banner */}
-            <div className="bg-slate-900 rounded-2xl p-4 border border-slate-800 text-center space-y-2 overflow-hidden relative shadow-inner">
-              <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 to-purple-600/10 pointer-events-none" />
+            <div className="bg-sky-50 rounded-2xl p-4 border border-sky-200 text-center space-y-2 overflow-hidden relative">
               <div className="flex items-center justify-center gap-1 py-2">
                 {[...Array(14)].map((_, i) => {
                   const isBlack = [1, 3, 6, 8, 10, 13].includes(i % 14);
@@ -119,32 +119,38 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
                       key={i}
                       className={`h-12 rounded-b-md transition-all ${
                         isBlack
-                          ? 'w-3.5 bg-slate-950 -mx-1.5 z-10 h-7 border border-slate-700 shadow'
-                          : 'w-6 bg-white border border-slate-300'
+                          ? 'w-3.5 bg-slate-900 -mx-1.5 z-10 h-7 border border-slate-700 shadow'
+                          : 'w-6 bg-white border border-sky-200'
                       }`}
                     />
                   );
                 })}
               </div>
-              <p className="text-[11px] font-bold text-amber-300 tracking-wider uppercase">
+              <p className="text-[11px] font-bold text-sky-700 tracking-wider uppercase">
                 Teclado do Zero &bull; App Oficial no seu Dispositivo
               </p>
             </div>
 
+            {iosTipVisible && (
+              <div className="p-3.5 bg-sky-50 border border-sky-300 rounded-2xl text-xs text-sky-900 font-medium">
+                No iPhone/iPad, toque no botão <strong>Compartilhar</strong> no Safari e escolha <strong>"Adicionar à Tela de Início"</strong>.
+              </div>
+            )}
+
             {/* Direct Download / Install Action Button */}
-            <div className="p-5 bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-700 text-white rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="p-5 bg-gradient-to-r from-sky-600 to-sky-500 text-white rounded-2xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="space-y-1 text-center sm:text-left">
                 <h4 className="font-black text-base flex items-center justify-center sm:justify-start gap-2">
-                  <Download className="w-5 h-5 text-amber-300 animate-bounce" />
+                  <Download className="w-5 h-5 text-white animate-bounce" />
                   <span>{activePrompt ? 'Instalação Rápida Disponível' : 'Baixar / Instalar Agora'}</span>
                 </h4>
-                <p className="text-xs text-purple-100">
+                <p className="text-xs text-sky-100">
                   {activePrompt ? 'Seu navegador suporta instalação direta com 1 clique.' : 'Instale o aplicativo na sua tela inicial para acesso instantâneo e offline.'}
                 </p>
               </div>
               <button
                 onClick={handleInstallClick}
-                className="w-full sm:w-auto px-6 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 shrink-0 flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 bg-white hover:bg-sky-50 text-sky-700 font-black text-xs uppercase tracking-wider rounded-xl shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 shrink-0 flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 <span>{activePrompt ? 'Instalar Agora' : 'Iniciar Download'}</span>
@@ -153,7 +159,7 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
 
             <div className="space-y-4">
               <h4 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-purple-600" />
+                <Smartphone className="w-4 h-4 text-sky-600" />
                 <span>Instruções Manuais por Dispositivo:</span>
               </h4>
 
@@ -178,7 +184,7 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
                 </div>
                 <ol className="list-decimal list-inside text-xs text-slate-600 space-y-1 pl-1">
                   <li>Abra este site no navegador <strong>Safari</strong>.</li>
-                  <li>Toque no botão de <strong>Compartilhar</strong> <span className="inline-block px-1 bg-slate-200 rounded text-[10px]">⬆️</span> na barra inferior.</li>
+                  <li>Toque no botão de <strong>Compartilhar</strong> na barra inferior.</li>
                   <li>Role para baixo e selecione <strong>"Adicionar à Tela de Início"</strong> <PlusSquare className="w-3.5 h-3.5 inline text-slate-700" />.</li>
                   <li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>
                 </ol>
@@ -187,11 +193,11 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
               {/* Computador */}
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
                 <div className="flex items-center gap-2 font-bold text-slate-900 text-xs">
-                  <Monitor className="w-4 h-4 text-purple-600" />
+                  <Monitor className="w-4 h-4 text-sky-600" />
                   <span>Computador (Windows / Mac - Chrome / Edge)</span>
                 </div>
                 <p className="text-xs text-slate-600">
-                  Clique no ícone de instalação <Download className="w-3.5 h-3.5 inline text-purple-600" /> na barra de endereços do navegador (à direita) ou acesse o menu de opções e clique em <strong>"Instalar Teclado na Igreja..."</strong>.
+                  Clique no ícone de instalação <Download className="w-3.5 h-3.5 inline text-sky-600" /> na barra de endereços do navegador (à direita) ou acesse o menu de opções e clique em <strong>"Instalar Teclado na Igreja..."</strong>.
                 </p>
               </div>
             </div>
@@ -201,7 +207,7 @@ export function PwaInstallModal({ isOpen, onClose, deferredPrompt: propDeferredP
         <div className="flex items-center justify-end pt-3 border-t border-slate-100">
           <button
             onClick={onClose}
-            className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors"
+            className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0"
           >
             Entendido
           </button>

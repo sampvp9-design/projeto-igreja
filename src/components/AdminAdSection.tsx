@@ -260,10 +260,10 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
     <div className="space-y-8 animate-in fade-in duration-150">
       
       {/* Title & Banner */}
-      <div className="p-6 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-slate-900/10 border border-amber-500/20 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-6 bg-sky-50 border border-sky-200 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/20 text-amber-800 border border-amber-500/30 text-xs font-black rounded-full">
-            <HeartHandshake className="w-3.5 h-3.5 text-amber-600" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-sky-100 text-sky-800 border border-sky-200 text-xs font-black rounded-full">
+            <HeartHandshake className="w-3.5 h-3.5 text-sky-600" />
             <span>Regra de Ofertas e Manutenção da Obra</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
@@ -276,7 +276,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
 
         <button
           onClick={() => setShowManualModal(true)}
-          className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-2xl shadow-md transition-all flex items-center gap-2 cursor-pointer shrink-0"
+          className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-2xl shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
         >
           <DollarSign className="w-4 h-4" />
           <span>Lançar Oferta de Aluno</span>
@@ -288,15 +288,15 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div className="space-y-1">
             <h3 className="font-extrabold text-slate-950 text-base flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-amber-500" />
+              <BarChart3 className="w-5 h-5 text-sky-600" />
               <span>Painel de Monitoramento de Mensagens de Apoio</span>
             </h3>
             <p className="text-xs text-slate-500 font-semibold">
               Métricas de exibições de vídeos institucionais de incentivo e cliques de apoio por usuário em tempo real.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full font-bold">
-            <RefreshCw className="w-3 h-3 animate-spin text-amber-600 shrink-0" />
+          <div className="flex items-center gap-2 text-[10px] bg-sky-50 text-sky-700 border border-sky-200 px-3 py-1 rounded-full font-bold">
+            <RefreshCw className="w-3 h-3 animate-spin text-sky-600 shrink-0" />
             <span>Atualização Automática Ativa</span>
           </div>
         </div>
@@ -314,7 +314,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
           </div>
 
           <div className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center gap-3">
-            <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
+            <div className="p-3 bg-sky-50 text-sky-600 rounded-xl">
               <MousePointerClick className="w-5 h-5" />
             </div>
             <div>
@@ -347,7 +347,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             <div className="bg-slate-50/50 border border-slate-200/60 p-3.5 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                 <span>Aulas Assistidas</span>
-                <span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-md font-black">
+                <span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-md font-black">
                   {adStats.triggersTriggered?.lessonCount || 0}
                 </span>
               </div>
@@ -358,7 +358,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             <div className="bg-slate-50/50 border border-slate-200/60 p-3.5 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                 <span>Tempo Periódico</span>
-                <span className="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded-md font-black">
+                <span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-md font-black">
                   {adStats.triggersTriggered?.timeBased || 0}
                 </span>
               </div>
@@ -369,7 +369,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             <div className="bg-slate-50/50 border border-slate-200/60 p-3.5 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                 <span>Ao Efetuar Login</span>
-                <span className="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-md font-black">
+                <span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-md font-black">
                   {adStats.triggersTriggered?.afterLogin || 0}
                 </span>
               </div>
@@ -391,7 +391,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             <div className="bg-slate-50/50 border border-slate-200/60 p-3.5 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                 <span>Curso Concluído</span>
-                <span className="bg-indigo-100 text-indigo-800 text-[10px] px-2 py-0.5 rounded-md font-black">
+                <span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-md font-black">
                   {adStats.triggersTriggered?.afterCourseCompletion || 0}
                 </span>
               </div>
@@ -402,7 +402,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             <div className="bg-slate-50/50 border border-slate-200/60 p-3.5 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                 <span>Aula Concluída</span>
-                <span className="bg-pink-100 text-pink-800 text-[10px] px-2 py-0.5 rounded-md font-black">
+                <span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-md font-black">
                   {adStats.triggersTriggered?.afterLesson || 0}
                 </span>
               </div>
@@ -427,7 +427,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 placeholder="Buscar aluno por nome ou e-mail..."
                 value={studentSearchQuery}
                 onChange={(e) => setStudentSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all"
+                className="w-full pl-9 pr-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition-all"
               />
             </div>
           </div>
@@ -494,7 +494,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                         <td className="p-3 text-center">
                           <span className={`px-2.5 py-1 rounded-md text-[10px] font-extrabold ${
                             (item.clicksCount || 0) > 0 
-                              ? 'bg-amber-100 text-amber-800' 
+                              ? 'bg-sky-100 text-sky-800' 
                               : 'bg-slate-100 text-slate-500'
                           }`}>
                             {item.clicksCount || 0} cliques
@@ -517,7 +517,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
       <form onSubmit={handleSaveConfigForm} className="p-6 bg-white rounded-3xl border border-slate-200 shadow-xs space-y-6">
         <div className="flex items-center justify-between border-b border-slate-200 pb-4">
           <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+            <Sparkles className="w-5 h-5 text-sky-600" />
             <span>Configurações Gerais de Exibição de Anúncios</span>
           </h3>
 
@@ -527,7 +527,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 type="checkbox"
                 checked={disableContributionMessages}
                 onChange={(e) => setDisableContributionMessages(e.target.checked)}
-                className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                className="w-4 h-4 accent-sky-600 rounded cursor-pointer"
               />
               <span className="text-xs font-bold text-slate-800">
                 {disableContributionMessages ? 'Contribuição DESATIVADA' : 'Contribuição ATIVADA'}
@@ -539,7 +539,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                className="w-4 h-4 accent-sky-600 rounded cursor-pointer"
               />
               <span className="text-xs font-bold text-slate-800">
                 {enabled ? 'Anúncios ATIVADOS' : 'Anúncios DESATIVADOS'}
@@ -562,7 +562,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 max="10"
                 value={frequencyLessons}
                 onChange={(e) => setFrequencyLessons(parseInt(e.target.value) || 1)}
-                className="w-full bg-slate-50 text-slate-900 font-extrabold text-sm px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full bg-slate-50 text-slate-900 font-extrabold text-sm px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
               <span className="text-xs text-slate-500 font-bold shrink-0">aula(s)</span>
             </div>
@@ -584,7 +584,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 min="1"
                 value={centsPerAdFreeDay}
                 onChange={(e) => setCentsPerAdFreeDay(parseInt(e.target.value) || 10)}
-                className="w-full bg-slate-50 text-slate-900 font-extrabold text-sm px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full bg-slate-50 text-slate-900 font-extrabold text-sm px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
               <span className="text-xs text-slate-500 font-bold shrink-0">centavos / dia</span>
             </div>
@@ -601,7 +601,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             <select
               value={adOrderMode}
               onChange={(e) => setAdOrderMode(e.target.value as 'sequential' | 'random')}
-              className="w-full bg-slate-50 text-slate-900 font-extrabold text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full bg-slate-50 text-slate-900 font-extrabold text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               <option value="sequential">Sequencial (Ordem da Lista)</option>
               <option value="random">Aleatório (Sorteado)</option>
@@ -621,7 +621,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
               placeholder="E-mail, CPF, Telefone ou Chave Aleatória"
               value={pixKey}
               onChange={(e) => setPixKey(e.target.value)}
-              className="w-full bg-slate-50 text-slate-900 font-bold text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full bg-slate-50 text-slate-900 font-bold text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
             <p className="text-[11px] text-slate-500">
               Exibida para o aluno no modal de oferta.
@@ -634,7 +634,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
         <div className="pt-4 border-t border-slate-200 space-y-4">
           <div>
             <h4 className="text-xs uppercase font-extrabold text-slate-500 tracking-wider flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-amber-500" />
+              <Clock className="w-4 h-4 text-sky-600" />
               <span>Gatilhos e Frequência Personalizados de Anúncios</span>
             </h4>
             <p className="text-[11px] text-slate-500 font-medium">
@@ -653,7 +653,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                   type="checkbox"
                   checked={lessonCountEnabled}
                   onChange={(e) => setLessonCountEnabled(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
+                  className="w-4 h-4 mt-0.5 accent-sky-600 rounded cursor-pointer"
                 />
                 <div>
                   <span className="text-xs font-bold text-slate-800 block">A cada N videoaulas assistidas</span>
@@ -668,7 +668,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                     type="checkbox"
                     checked={timeBasedEnabled}
                     onChange={(e) => setTimeBasedEnabled(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
+                    className="w-4 h-4 mt-0.5 accent-sky-600 rounded cursor-pointer"
                   />
                   <div>
                     <span className="text-xs font-bold text-slate-800 block">Por Intervalo de Tempo Periódico</span>
@@ -684,12 +684,12 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                       min="1"
                       value={timeBasedIntervalValue}
                       onChange={(e) => setTimeBasedIntervalValue(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-20 bg-slate-50 text-slate-900 font-extrabold text-xs px-2 py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="w-20 bg-slate-50 text-slate-900 font-extrabold text-xs px-2 py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-sky-500"
                     />
                     <select
                       value={timeBasedIntervalUnit}
                       onChange={(e) => setTimeBasedIntervalUnit(e.target.value as any)}
-                      className="bg-slate-50 text-slate-900 font-bold text-xs px-2 py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="bg-slate-50 text-slate-900 font-bold text-xs px-2 py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-sky-500"
                     >
                       <option value="seconds">Segundos</option>
                       <option value="minutes">Minutos</option>
@@ -705,7 +705,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                   type="checkbox"
                   checked={afterLoginEnabled}
                   onChange={(e) => setAfterLoginEnabled(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
+                  className="w-4 h-4 mt-0.5 accent-sky-600 rounded cursor-pointer"
                 />
                 <div>
                   <span className="text-xs font-bold text-slate-800 block">Imediatamente após o Login</span>
@@ -724,7 +724,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                   type="checkbox"
                   checked={afterCourseCompletionEnabled}
                   onChange={(e) => setAfterCourseCompletionEnabled(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
+                  className="w-4 h-4 mt-0.5 accent-sky-600 rounded cursor-pointer"
                 />
                 <div>
                   <span className="text-xs font-bold text-slate-800 block">Após Finalizar um Curso Inteiro</span>
@@ -738,7 +738,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                   type="checkbox"
                   checked={afterQuizEnabled}
                   onChange={(e) => setAfterQuizEnabled(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
+                  className="w-4 h-4 mt-0.5 accent-sky-600 rounded cursor-pointer"
                 />
                 <div>
                   <span className="text-xs font-bold text-slate-800 block">Após Concluir um Questionário (Quiz)</span>
@@ -752,7 +752,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                   type="checkbox"
                   checked={afterLessonEnabled}
                   onChange={(e) => setAfterLessonEnabled(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 accent-amber-500 rounded cursor-pointer"
+                  className="w-4 h-4 mt-0.5 accent-sky-600 rounded cursor-pointer"
                 />
                 <div>
                   <span className="text-xs font-bold text-slate-800 block">Após Concluir/Assistir uma Aula</span>
@@ -760,8 +760,8 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 </div>
               </label>
 
-              <div className="p-3 bg-amber-50/50 rounded-xl border border-dashed border-amber-300/60 text-[10px] text-amber-900 leading-relaxed font-medium">
-                <strong>💡 Dica do Sistema:</strong> Ativar múltiplos gatilhos permite que os anúncios alcancem os alunos em momentos estratégicos de aprendizado, enquanto a regra de ofertas (centavos) incentiva o apoio financeiro ao seu ministério!
+              <div className="p-3 bg-sky-50 rounded-xl border border-dashed border-sky-200 text-[10px] text-sky-900 leading-relaxed font-medium">
+                <strong>Dica do Sistema:</strong> Ativar múltiplos gatilhos permite que os anúncios alcancem os alunos em momentos estratégicos de aprendizado, enquanto a regra de ofertas (centavos) incentiva o apoio financeiro ao seu ministério!
               </div>
 
             </div>
@@ -770,21 +770,21 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
         </div>
 
         {/* Live Simulation Box */}
-        <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div className="p-4 bg-sky-50 rounded-2xl border border-sky-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="space-y-0.5">
-            <p className="font-extrabold text-amber-950 flex items-center gap-1">
-              <Sparkles className="w-4 h-4 text-amber-600" />
+            <p className="font-extrabold text-sky-900 flex items-center gap-1">
+              <Sparkles className="w-4 h-4 text-sky-600" />
               <span>Simulação em Tempo Real da Sua Regra:</span>
             </p>
-            <p className="text-slate-800 font-medium">
-              Na regra atual (R$ {(centsPerAdFreeDay / 100).toFixed(2).replace('.', ',')} por dia), uma oferta de <strong>R$ {simValue.toFixed(2).replace('.', ',')}</strong> garantirá exatamente <strong className="text-amber-900 font-bold">{simDays} dias de isenção de anúncios</strong>!
+            <p className="text-slate-700 font-medium">
+              Na regra atual (R$ {(centsPerAdFreeDay / 100).toFixed(2).replace('.', ',')} por dia), uma oferta de <strong>R$ {simValue.toFixed(2).replace('.', ',')}</strong> garantirá exatamente <strong className="text-sky-700 font-bold">{simDays} dias de isenção de anúncios</strong>!
             </p>
           </div>
 
           <button
             type="submit"
             disabled={isSaving}
-            className="px-5 py-2.5 bg-slate-900 hover:bg-black text-amber-400 font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Save className="w-4 h-4" />
             <span>{isSaving ? 'Salvando...' : 'Salvar Regras de Anúncio'}</span>
@@ -835,7 +835,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                       <span className="text-xs font-black text-slate-400">#{idx + 1}</span>
                       <span className="font-black text-slate-900 text-sm">{vid.title}</span>
                     </div>
-                    <span className="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-200">
+                    <span className="text-[10px] font-extrabold bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full border border-sky-200">
                       Pula em {vid.skipAfterSeconds}s
                     </span>
                   </div>
@@ -856,11 +856,11 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                         {vid.allowedTriggers.map(t => {
                           let label = '';
                           let color = 'bg-slate-100 text-slate-700';
-                          if (t === 'afterLogin') { label = 'Pós-Login'; color = 'bg-blue-100 text-blue-800 border border-blue-200'; }
-                          else if (t === 'afterLesson') { label = 'Pós-Aula'; color = 'bg-pink-100 text-pink-800 border border-pink-200'; }
-                          else if (t === 'afterCourseCompletion') { label = 'Fim-Curso'; color = 'bg-indigo-100 text-indigo-800 border border-indigo-200'; }
-                          else if (t === 'lessonCount') { label = 'Frequência'; color = 'bg-purple-100 text-purple-800 border border-purple-200'; }
-                          else if (t === 'timeBased') { label = 'Tempo'; color = 'bg-amber-100 text-amber-800 border border-amber-200'; }
+                          if (t === 'afterLogin') { label = 'Pós-Login'; color = 'bg-sky-100 text-sky-800 border border-sky-200'; }
+                          else if (t === 'afterLesson') { label = 'Pós-Aula'; color = 'bg-sky-100 text-sky-800 border border-sky-200'; }
+                          else if (t === 'afterCourseCompletion') { label = 'Fim-Curso'; color = 'bg-sky-100 text-sky-800 border border-sky-200'; }
+                          else if (t === 'lessonCount') { label = 'Frequência'; color = 'bg-sky-100 text-sky-800 border border-sky-200'; }
+                          else if (t === 'timeBased') { label = 'Tempo'; color = 'bg-sky-100 text-sky-800 border border-sky-200'; }
                           else if (t === 'afterQuiz') { label = 'Pós-Quiz'; color = 'bg-emerald-100 text-emerald-800 border border-emerald-200'; }
                           return (
                             <span key={t} className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md ${color}`}>
@@ -880,7 +880,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                       type="button"
                       disabled={idx === 0}
                       onClick={() => handleMoveVideo(idx, 'up')}
-                      className="p-1.5 text-slate-600 hover:text-amber-600 hover:bg-amber-50 disabled:opacity-20 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-600 hover:text-sky-600 hover:bg-sky-50 disabled:opacity-20 rounded-lg transition-colors cursor-pointer"
                       title="Subir na Ordem"
                     >
                       <ArrowUp className="w-4 h-4" />
@@ -889,7 +889,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                       type="button"
                       disabled={idx === videos.length - 1}
                       onClick={() => handleMoveVideo(idx, 'down')}
-                      className="p-1.5 text-slate-600 hover:text-amber-600 hover:bg-amber-50 disabled:opacity-20 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-600 hover:text-sky-600 hover:bg-sky-50 disabled:opacity-20 rounded-lg transition-colors cursor-pointer"
                       title="Descer na Ordem"
                     >
                       <ArrowDown className="w-4 h-4" />
@@ -959,7 +959,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                     <td className="p-3 font-extrabold text-emerald-700">
                       R$ {off.amountReais.toFixed(2).replace('.', ',')}
                     </td>
-                    <td className="p-3 font-bold text-amber-700">
+                    <td className="p-3 font-bold text-sky-700">
                       +{off.adFreeDaysGranted} dia{off.adFreeDaysGranted !== 1 ? 's' : ''}
                     </td>
                     <td className="p-3 text-slate-500 text-[11px]">
@@ -975,7 +975,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                           <XCircle className="w-3 h-3" /> Rejeitada
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-sky-100 text-sky-800 border border-sky-200 inline-flex items-center gap-1">
                           <Clock className="w-3 h-3" /> Pendente
                         </span>
                       )}
@@ -1008,7 +1008,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
 
       {/* Modal: Create/Edit Ad Video */}
       {showVideoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 border border-slate-200 shadow-2xl">
             <h3 className="font-black text-slate-900 text-lg">
               {editingVideo ? 'Editar Vídeo de Anúncio' : 'Novo Vídeo de Anúncio'}
@@ -1171,8 +1171,8 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                   </label>
                 </div>
                 {videoAllowedTriggers.length === 0 && (
-                  <p className="text-[10px] font-bold text-amber-600 animate-pulse">
-                    ⚠️ Atenção: Nenhuma regra selecionada. O anúncio não será exibido. Selecione ao menos um momento de exibição.
+                  <p className="text-[10px] font-bold text-rose-600 animate-pulse">
+                    Atenção: Nenhuma regra selecionada. O anúncio não será exibido. Selecione ao menos um momento de exibição.
                   </p>
                 )}
               </div>
@@ -1199,7 +1199,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
 
       {/* Modal: Manual Offering Registration */}
       {showManualModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 border border-slate-200 shadow-2xl">
             <h3 className="font-black text-slate-900 text-lg flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-emerald-600" />
@@ -1235,8 +1235,8 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                   onChange={(e) => setManualAmount(parseFloat(e.target.value) || 0)}
                   className="w-full bg-slate-50 text-slate-900 font-extrabold text-sm px-3 py-2.5 rounded-xl border border-slate-300"
                 />
-                <p className="text-[11px] text-amber-800 font-bold mt-1">
-                  💡 Pela regra atual, este valor concederá automaticamente {Math.floor((manualAmount * 100) / (centsPerAdFreeDay || 10))} dias sem anúncios para o aluno!
+                <p className="text-[11px] text-sky-700 font-bold mt-1">
+                  Pela regra atual, este valor concederá automaticamente {Math.floor((manualAmount * 100) / (centsPerAdFreeDay || 10))} dias sem anúncios para o aluno!
                 </p>
               </div>
 

@@ -3,8 +3,8 @@
   "short_name": "Teclado na Igreja",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#7c3aed",
+  "background_color": "#f0f9ff",
+  "theme_color": "#0284c7",
   "description": "Plataforma de ensino de teclado para congregações e músicos de louvor",
   "icons": [
     {

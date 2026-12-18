@@ -6,6 +6,7 @@ export interface StudentLessonProgress {
   quizScore: number; // 0 to 100
   attempts: number;
   interactiveActivityPassed?: boolean;
+  passwordUnlocked?: boolean;
   completedAt?: string;
 }
 
@@ -96,6 +97,9 @@ export interface Lesson {
   description?: string; // Video lesson detailed description
   chordsHighlight?: string[]; // e.g., ['C', 'G', 'Am', 'F']
   quiz: QuizQuestion[];
+  passingScorePercentage?: number; // 0 to 100, default 70
+  passwordLockEnabled?: boolean;
+  unlockPassword?: string;
   interactiveActivity?: InteractiveActivity;
   order: number;
 }

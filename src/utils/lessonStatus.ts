@@ -1,6 +1,6 @@
 import { StudentLessonProgress } from '../types';
 
-export type LessonProgressStatus = 'LOCKED' | 'NOT_STARTED' | 'VIDEO_WATCHED' | 'QUIZ_FAILED' | 'APPROVED';
+export type LessonProgressStatus = 'LOCKED' | 'PASSWORD_LOCKED' | 'NOT_STARTED' | 'VIDEO_WATCHED' | 'QUIZ_FAILED' | 'APPROVED';
 
 export interface StatusInfo {
   status: LessonProgressStatus;
@@ -15,7 +15,12 @@ export interface StatusInfo {
   quizStatusLabel: string;
 }
 
-export function getLessonStatusInfo(isUnlocked: boolean, prog?: StudentLessonProgress): StatusInfo {
+export function getLessonStatusInfo(
+  isUnlocked: boolean,
+  prog?: StudentLessonProgress,
+  passingScorePercentage = 70,
+  isPasswordLockedPending = false
+): StatusInfo {
   if (!isUnlocked) {
     return {
       status: 'LOCKED',
@@ -28,6 +33,21 @@ export function getLessonStatusInfo(isUnlocked: boolean, prog?: StudentLessonPro
       iconType: 'lock',
       description: 'Conclua as aulas anteriores para desbloquear esta aula.',
       quizStatusLabel: 'Bloqueado'
+    };
+  }
+
+  if (isPasswordLockedPending) {
+    return {
+      status: 'PASSWORD_LOCKED',
+      label: 'Aguardando Senha',
+      shortLabel: 'Senha',
+      badgeBg: 'bg-sky-50',
+      badgeText: 'text-sky-900 font-bold',
+      badgeBorder: 'border-sky-300',
+      dotColor: 'bg-sky-600',
+      iconType: 'lock',
+      description: 'Esta aula é protegida. Insira a senha de liberação obtida após concluir a atividade correspondente.',
+      quizStatusLabel: 'Aguardando Senha'
     };
   }
 
@@ -48,7 +68,7 @@ export function getLessonStatusInfo(isUnlocked: boolean, prog?: StudentLessonPro
     };
   }
 
-  // If attempted quiz but failed (score < 70 or quizPassed is false despite attempts > 0 or score existing)
+  // If attempted quiz but failed (score < passingScorePercentage or quizPassed is false despite attempts > 0 or score existing)
   const hasQuizAttempt = (prog?.attempts && prog.attempts > 0) || (prog?.quizScore !== undefined && prog?.quizScore !== null && prog.quizScore > 0);
   
   if (hasQuizAttempt && !prog?.quizPassed) {
@@ -59,10 +79,10 @@ export function getLessonStatusInfo(isUnlocked: boolean, prog?: StudentLessonPro
       shortLabel: `Reprovado (${score}%)`,
       badgeBg: 'bg-slate-100',
       badgeText: 'text-slate-900 font-bold',
-      badgeBorder: 'border-slate-350',
+      badgeBorder: 'border-slate-300',
       dotColor: 'bg-slate-700',
       iconType: 'x',
-      description: `Atenção: Sua nota no Quiz foi ${score}%. É necessário no mínimo 70% para ser aprovado. Revise o vídeo e refaça o Quiz!`,
+      description: `Atenção: Sua nota no Quiz foi ${score}%. É necessário no mínimo ${passingScorePercentage}% para ser aprovado. Revise o vídeo e refaça o Quiz!`,
       quizStatusLabel: `Reprovado (${score}%) - Refazer`
     };
   }
@@ -78,7 +98,7 @@ export function getLessonStatusInfo(isUnlocked: boolean, prog?: StudentLessonPro
       badgeBorder: 'border-sky-300',
       dotColor: 'bg-sky-600',
       iconType: 'clock',
-      description: 'Vídeo assistido com sucesso! Para concluir a aula e liberar o PDF, responda o Quiz de Fixação.',
+      description: `Vídeo assistido com sucesso! Para concluir a aula, responda o Quiz de Fixação (mínimo ${passingScorePercentage}%).`,
       quizStatusLabel: 'Não Iniciado (Pendente)'
     };
   }
@@ -93,7 +113,7 @@ export function getLessonStatusInfo(isUnlocked: boolean, prog?: StudentLessonPro
     badgeBorder: 'border-slate-300',
     dotColor: 'bg-slate-500',
     iconType: 'play',
-    description: 'Aula disponível. Assista ao vídeo explicativo e realize o Quiz ao final.',
+    description: `Aula disponível. Assista ao vídeo explicativo e realize o Quiz ao final (mínimo ${passingScorePercentage}%).`,
     quizStatusLabel: 'Não Iniciado'
   };
 }

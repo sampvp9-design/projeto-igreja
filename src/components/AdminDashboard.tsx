@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User, CourseModule, CourseSubModule, Lesson, UserRole, QuizQuestion, StudentLessonProgress, PastorCode, AppThemeConfig, CourseThemeId, AdConfig, OfferingRecord } from '../types';
-import { Shield, Users, BookOpen, Award, Search, Filter, Plus, Edit, Trash2, Eye, CheckCircle2, KeyRound, BarChart2, TrendingUp, Sparkles, Youtube, FileText, Upload, FileUp, FileCheck, Pencil, Paperclip, X, Phone, UserCheck, Check, Church, Clock, Printer, Save, RefreshCw, CloudUpload, AlertCircle, ArrowUp, ArrowDown, ListOrdered, Palette, Layers, FolderPlus, HeartHandshake, Database } from 'lucide-react';
+import { Shield, Users, BookOpen, Award, Search, Filter, Plus, Edit, Trash2, Eye, EyeOff, CheckCircle2, KeyRound, BarChart2, TrendingUp, Sparkles, Youtube, FileText, Upload, FileUp, FileCheck, Pencil, Paperclip, X, Phone, UserCheck, Check, Church, Clock, Printer, Save, RefreshCw, CloudUpload, AlertCircle, ArrowUp, ArrowDown, ListOrdered, Palette, Layers, FolderPlus, HeartHandshake, Database, HelpCircle, Lock } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid } from 'recharts';
 import { StudentReportModal } from './StudentReportModal';
 import { ClassReportPrintModal } from './ClassReportPrintModal';
@@ -67,6 +67,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Deletion confirmation modals state
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [moduleToDelete, setModuleToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [subModuleToDelete, setSubModuleToDelete] = useState<{ courseId: string; subModuleId: string; title: string } | null>(null);
   const [lessonToDelete, setLessonToDelete] = useState<{ moduleId: string; lessonId: string; title: string } | null>(null);
 
   // Admin user edit modal state
@@ -103,7 +104,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Appearance & Theme management state
   const [selectedStudentTheme, setSelectedStudentTheme] = useState<CourseThemeId>(appThemes?.studentThemeId || 'nordic_slate');
-  const [selectedPastorTheme, setSelectedPastorTheme] = useState<CourseThemeId>(appThemes?.pastorThemeId || 'midnight_blue');
+  const [selectedPastorTheme, setSelectedPastorTheme] = useState<CourseThemeId>(appThemes?.pastorThemeId || 'nordic_slate');
   const [selectedAdminTheme, setSelectedAdminTheme] = useState<CourseThemeId>(appThemes?.adminThemeId || 'nordic_slate');
   const [applyStudentThemeToAllModules, setApplyStudentThemeToAllModules] = useState<boolean>(true);
   const [savingThemes, setSavingThemes] = useState<boolean>(false);
@@ -164,6 +165,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [lessonPdfSummary, setLessonPdfSummary] = useState('');
   const [pdfFileName, setPdfFileName] = useState('');
   const [lessonPdfEnabled, setLessonPdfEnabled] = useState(true);
+  const [lessonModalTab, setLessonModalTab] = useState<'video' | 'quiz' | 'security'>('video');
+  const [lessonQuiz, setLessonQuiz] = useState<QuizQuestion[]>([]);
+  const [lessonPassingScore, setLessonPassingScore] = useState<number>(70);
+  const [lessonPasswordLockEnabled, setLessonPasswordLockEnabled] = useState<boolean>(false);
+  const [lessonUnlockPassword, setLessonUnlockPassword] = useState<string>('');
+  const [showLessonUnlockPassword, setShowLessonUnlockPassword] = useState<boolean>(false);
+  const [lessonFormError, setLessonFormError] = useState<string | null>(null);
 
   // Professor & pricing state for Add/Edit Module
   const [newModuleProfessorId, setNewModuleProfessorId] = useState('');
@@ -462,9 +470,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   // Handlers for Lesson Modal
+  const createDefaultQuizQuestion = (titleHint = ''): QuizQuestion => ({
+    id: `q_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+    question: titleHint ? `Qual o conceito principal abordado na aula "${titleHint}"?` : 'Nova pergunta de fixação da aula?',
+    options: ['Opção Correta 1', 'Opção Incorreta 2', 'Opção Incorreta 3', 'Opção Incorreta 4'],
+    correctOptionIndex: 0,
+    explanation: 'Esta é a resposta correta de acordo com o conteúdo ensinado na aula.'
+  });
+
   const handleOpenNewLessonModal = (moduleId: string, subModuleId?: string) => {
     setShowAddLessonModal({ moduleId, subModuleId });
     setEditingLessonData(null);
+    setLessonModalTab('video');
+    setLessonFormError(null);
     setLessonTitle('');
     setLessonSub('');
     setLessonDescription('');
@@ -475,11 +493,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLessonPdfSummary('');
     setPdfFileName('');
     setLessonPdfEnabled(true);
+    setLessonQuiz([createDefaultQuizQuestion()]);
+    setLessonPassingScore(70);
+    setLessonPasswordLockEnabled(false);
+    setLessonUnlockPassword('');
+    setShowLessonUnlockPassword(false);
   };
 
   const handleOpenEditLessonModal = (moduleId: string, lesson: Lesson, subModuleId?: string) => {
     setShowAddLessonModal({ moduleId, subModuleId });
     setEditingLessonData({ moduleId, subModuleId, lesson });
+    setLessonModalTab('video');
+    setLessonFormError(null);
     setLessonTitle(lesson.title);
     setLessonSub(lesson.subtitle || '');
     setLessonDescription(lesson.description || '');
@@ -490,19 +515,62 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLessonPdfSummary(lesson.pdfSummary || '');
     setPdfFileName(lesson.pdfUrl && lesson.pdfUrl.startsWith('data:') ? (lesson.pdfTitle || 'pdf_anexado.pdf') : '');
     setLessonPdfEnabled(lesson.pdfEnabled !== false);
+    setLessonQuiz(
+      lesson.quiz && lesson.quiz.length > 0
+        ? lesson.quiz.map(q => ({ ...q, options: [...(q.options || ['', '', '', ''])] }))
+        : [createDefaultQuizQuestion(lesson.title)]
+    );
+    setLessonPassingScore(
+      typeof lesson.passingScorePercentage === 'number'
+        ? Math.min(100, Math.max(0, lesson.passingScorePercentage))
+        : 70
+    );
+    setLessonPasswordLockEnabled(Boolean(lesson.passwordLockEnabled));
+    setLessonUnlockPassword(lesson.unlockPassword || '');
+    setShowLessonUnlockPassword(false);
+  };
+
+  const handleAddLessonQuizQuestion = () => {
+    setLessonFormError(null);
+    setLessonQuiz(prev => [...prev, createDefaultQuizQuestion()]);
+  };
+
+  const handleUpdateLessonQuizQuestion = (qIndex: number, updated: Partial<QuizQuestion>) => {
+    setLessonQuiz(prev => prev.map((q, idx) => (idx === qIndex ? { ...q, ...updated } : q)));
+  };
+
+  const handleUpdateLessonQuizOption = (qIndex: number, optIndex: number, value: string) => {
+    setLessonQuiz(prev =>
+      prev.map((q, idx) => {
+        if (idx !== qIndex) return q;
+        const nextOpts = [...q.options];
+        nextOpts[optIndex] = value;
+        return { ...q, options: nextOpts };
+      })
+    );
+  };
+
+  const handleDeleteLessonQuizQuestion = (qIndex: number) => {
+    if (lessonQuiz.length <= 1) {
+      setLessonFormError('A aula deve possuir pelo menos 1 pergunta no quiz.');
+      return;
+    }
+    setLessonFormError(null);
+    setLessonQuiz(prev => prev.filter((_, idx) => idx !== qIndex));
   };
 
   const handlePdfFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        alert('Por favor, escolha um arquivo PDF válido.');
+        setLessonFormError('Por favor, escolha um arquivo PDF válido.');
         return;
       }
       if (file.size > 15 * 1024 * 1024) {
-        alert('O arquivo PDF ultrapassa o limite de 15MB.');
+        setLessonFormError('O arquivo PDF ultrapassa o limite de 15MB.');
         return;
       }
+      setLessonFormError(null);
       const reader = new FileReader();
       reader.onload = (event) => {
         const result = event.target?.result as string;
@@ -522,9 +590,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const { moduleId, subModuleId } = showAddLessonModal;
 
     if (!lessonTitle.trim()) {
-      alert('Por favor, informe o título da aula.');
+      setLessonFormError('Por favor, informe o título da aula na aba 1. Vídeo & Material PDF.');
+      setLessonModalTab('video');
       return;
     }
+
+    const sanitizedQuiz = lessonQuiz.map(q => ({
+      ...q,
+      question: q.question.trim(),
+      options: q.options.map(opt => opt.trim()),
+      explanation: (q.explanation || '').trim()
+    }));
+
+    if (
+      sanitizedQuiz.length === 0 ||
+      sanitizedQuiz.some(q => !q.question || q.options.some(opt => !opt))
+    ) {
+      setLessonFormError('Preencha o enunciado e todas as 4 alternativas de cada pergunta do Quiz.');
+      setLessonModalTab('quiz');
+      return;
+    }
+
+    const clampedPassingScore = Math.min(100, Math.max(0, Math.round(Number(lessonPassingScore) || 0)));
+
+    if (lessonPasswordLockEnabled && !lessonUnlockPassword.trim()) {
+      setLessonFormError('Informe uma senha de desbloqueio para esta aula ou desative a proteção por senha.');
+      setLessonModalTab('security');
+      return;
+    }
+
+    setLessonFormError(null);
 
     // Accurately extract YouTube Video ID or allow completely empty video
     const trimmedYtUrl = lessonYtUrl.trim();
@@ -554,7 +649,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         pdfTitle: finalPdfTitle,
         pdfUrl: trimmedPdfUrl,
         pdfSummary: lessonPdfSummary.trim(),
-        pdfEnabled: lessonPdfEnabled
+        pdfEnabled: lessonPdfEnabled,
+        quiz: sanitizedQuiz,
+        passingScorePercentage: clampedPassingScore,
+        passwordLockEnabled: lessonPasswordLockEnabled,
+        unlockPassword: lessonPasswordLockEnabled ? lessonUnlockPassword.trim() : undefined
       };
 
       updated = modules.map(m => {
@@ -594,15 +693,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         pdfEnabled: lessonPdfEnabled,
         chordsHighlight: ['C', 'G', 'Am', 'F'],
         order: 10,
-        quiz: [
-          {
-            id: `q_${Date.now()}_1`,
-            question: `Pergunta de Fixação da Aula: ${lessonTitle}?`,
-            options: ['Opção Correta 1', 'Opção Incorreta 2', 'Opção Incorreta 3', 'Opção Incorreta 4'],
-            correctOptionIndex: 0,
-            explanation: 'Esta é a resposta correta de acordo com a aula ensinada.'
-          }
-        ]
+        quiz: sanitizedQuiz,
+        passingScorePercentage: clampedPassingScore,
+        passwordLockEnabled: lessonPasswordLockEnabled,
+        unlockPassword: lessonPasswordLockEnabled ? lessonUnlockPassword.trim() : undefined
       };
 
       updated = modules.map(m => {
@@ -659,7 +753,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       backdropImage: 'https://images.unsplash.com/photo-1519892300165-cb5542fb47c7?w=1600&auto=format&fit=crop&q=80',
       trailerVideoId: 'J---aiyznGQ',
       tags: ['#Bateria', '#Groove', '#Louvor', '#Dinâmica'],
-      colorPaletteId: 'warm_sepia' as CourseThemeId
+      colorPaletteId: 'nordic_slate' as CourseThemeId
     },
     {
       label: '🎸 Curso de Contrabaixo Gospel',
@@ -672,7 +766,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       backdropImage: 'https://images.unsplash.com/photo-1559418386-8bba9c5ec89d?w=1600&auto=format&fit=crop&q=80',
       trailerVideoId: 'J---aiyznGQ',
       tags: ['#Baixo', '#Groove', '#Harmonia', '#Slap'],
-      colorPaletteId: 'emerald_sanctuary' as CourseThemeId
+      colorPaletteId: 'nordic_slate' as CourseThemeId
     },
     {
       label: '🎤 Curso de Vocal & Backing Vocal',
@@ -685,7 +779,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       backdropImage: 'https://images.unsplash.com/photo-1516280440503-6618a03f4aa1?w=1600&auto=format&fit=crop&q=80',
       trailerVideoId: 'J---aiyznGQ',
       tags: ['#Canto', '#Voz', '#BackingVocal', '#HarmoniaVocal'],
-      colorPaletteId: 'royal_amethyst' as CourseThemeId
+      colorPaletteId: 'nordic_slate' as CourseThemeId
     },
     {
       label: '🎹 Curso de Teclado Louvor do Zero',
@@ -767,14 +861,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
   };
 
-  const handleDeleteSubModule = async (courseId: string, subModuleId: string, subModuleTitle: string) => {
-    if (!confirm(`Tem certeza que deseja excluir o módulo "${subModuleTitle}" e todas as suas aulas?`)) return;
+  const handleDeleteSubModule = (courseId: string, subModuleId: string, subModuleTitle: string) => {
+    setSubModuleToDelete({ courseId, subModuleId, title: subModuleTitle });
+  };
+
+  const handleConfirmDeleteSubModule = async () => {
+    if (!subModuleToDelete) return;
+    const { courseId, subModuleId, title } = subModuleToDelete;
     const targetCourse = modules.find(m => m.id === courseId);
-    if (!targetCourse) return;
+    if (!targetCourse) {
+      setSubModuleToDelete(null);
+      return;
+    }
 
     const updatedSubModules = (targetCourse.subModules || []).filter(sm => sm.id !== subModuleId);
     const updatedModules = modules.map(m => m.id === courseId ? { ...m, subModules: updatedSubModules } : m);
-    await handleTriggerSaveSystem(updatedModules, `Módulo "${subModuleTitle}" excluído com sucesso!`);
+    setSubModuleToDelete(null);
+    await handleTriggerSaveSystem(updatedModules, `Módulo "${title}" excluído com sucesso!`);
   };
 
   const handleMoveSubModuleInline = async (courseId: string, subModuleIndex: number, direction: 'up' | 'down') => {
@@ -939,7 +1042,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
             <span>Total de Alunos</span>
-            <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+            <div className="p-2 bg-sky-50 text-sky-600 rounded-xl border border-sky-100">
               <Users className="w-4 h-4" />
             </div>
           </div>
@@ -952,12 +1055,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
             <span>Acessos Liberados</span>
-            <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
+            <div className="p-2 bg-sky-50 text-sky-600 rounded-xl border border-sky-100">
               <KeyRound className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-3xl font-black text-amber-900">{activeStudentsInCult}</p>
-          <p className="text-xs text-amber-700 font-semibold mt-1">
+          <p className="text-3xl font-black text-sky-950">{activeStudentsInCult}</p>
+          <p className="text-xs text-sky-700 font-semibold mt-1">
             Alunos com acesso ativo
           </p>
         </div>
@@ -965,7 +1068,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
             <span>Aulas Assistidas</span>
-            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl border border-emerald-100">
               <BookOpen className="w-4 h-4" />
             </div>
           </div>
@@ -976,12 +1079,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
             <span>Taxa de Aprov. em Quizzes</span>
-            <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
+            <div className="p-2 bg-sky-50 text-sky-600 rounded-xl border border-sky-100">
               <Award className="w-4 h-4" />
             </div>
           </div>
           <p className="text-3xl font-black text-slate-900">{quizPassRate}%</p>
-          <p className="text-xs text-purple-700 font-semibold mt-1">Média geral dos alunos</p>
+          <p className="text-xs text-sky-700 font-semibold mt-1">Média geral dos alunos</p>
         </div>
       </div>
 
@@ -1076,7 +1179,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
-              <HeartHandshake className="w-4 h-4 text-amber-500" />
+              <HeartHandshake className="w-4 h-4 text-sky-600" />
               <span>Anúncios & Ofertas</span>
             </button>
 
@@ -1129,13 +1232,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                  <Church className="w-5 h-5 text-purple-600" />
+                  <Church className="w-5 h-5 text-sky-600" />
                   Dashboard de Pastores & Alunos Afiliados
                 </h3>
                 <p className="text-xs text-slate-500">Visão completa de todos os pastores, permissões concedidas e o progresso dos alunos afiliados.</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold bg-purple-100 text-purple-900 px-3 py-1 rounded-xl border border-purple-200">
+                <span className="text-xs font-bold bg-sky-50 text-sky-900 px-3 py-1 rounded-xl border border-sky-200">
                   {users.filter(u => u.role === 'pastor').length} Pastor(es) Cadastrados
                 </span>
               </div>
@@ -1164,18 +1267,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <img
                           src={pastor.avatar}
                           alt={pastor.name}
-                          className="w-14 h-14 rounded-full object-cover border-2 border-purple-400 shrink-0"
+                          className="w-14 h-14 rounded-full object-cover border-2 border-sky-400 shrink-0"
                         />
                         <div>
                           <div className="flex items-center gap-2">
                             <h4 className="font-extrabold text-slate-900 text-base">{pastor.name}</h4>
-                            <span className="text-[10px] bg-purple-100 text-purple-800 font-bold px-2.5 py-0.5 rounded-full border border-purple-200">
+                            <span className="text-[10px] bg-sky-100 text-sky-800 font-bold px-2.5 py-0.5 rounded-full border border-sky-200">
                               Pastor Responsável
                             </span>
                           </div>
                           <p className="text-xs text-slate-600 font-medium">{pastor.congregation} • {pastor.email} {pastor.phone ? `• ${pastor.phone}` : ''}</p>
                           {pastor.pastorMessage && (
-                            <p className="text-xs text-amber-900 bg-amber-50 p-2 rounded-xl border border-amber-200 mt-2 italic">
+                            <p className="text-xs text-sky-900 bg-sky-50 p-2 rounded-xl border border-sky-200 mt-2 italic">
                               💬 "<strong>Mensagem pastoral ativa:</strong> {pastor.pastorMessage}"
                             </p>
                           )}
@@ -1193,11 +1296,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-slate-200 text-center">
                           <p className="text-[10px] uppercase font-bold text-slate-400">Permissões (Códigos)</p>
-                          <p className="text-lg font-black text-purple-600">{codesByPastor.length} ({totalUsages} usos)</p>
+                          <p className="text-lg font-black text-sky-600">{codesByPastor.length} ({totalUsages} usos)</p>
                         </div>
                         <div className="bg-white p-3 rounded-2xl border border-slate-200 text-center">
                           <p className="text-[10px] uppercase font-bold text-slate-400">Aulas Concluídas</p>
-                          <p className="text-lg font-black text-blue-600">{pastorCompletedLessons}</p>
+                          <p className="text-lg font-black text-sky-600">{pastorCompletedLessons}</p>
                         </div>
                       </div>
                     </div>
@@ -1207,7 +1310,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {/* Affiliated Students */}
                       <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
                         <h5 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-purple-600" />
+                          <Users className="w-3.5 h-3.5 text-sky-600" />
                           Alunos Afiliados a este Pastor ({affiliatedStudents.length})
                         </h5>
                         {affiliatedStudents.length > 0 ? (
@@ -1236,9 +1339,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       {isStActive ? (
                                         <span className="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">Liberado</span>
                                       ) : (
-                                        <span className="text-[9px] bg-amber-50 text-amber-900 font-bold px-2 py-0.5 rounded-full">Pendente</span>
+                                        <span className="text-[9px] bg-sky-50 text-sky-900 font-bold px-2 py-0.5 rounded-full border border-sky-200">Pendente</span>
                                       )}
-                                      <span className="font-bold text-purple-800 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 text-[10px]">
+                                      <span className="font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200 text-[10px]">
                                         ⏱️ {stStudyTime}
                                       </span>
                                     </div>
@@ -1259,7 +1362,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {/* Codes Created */}
                       <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
                         <h5 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                          <KeyRound className="w-3.5 h-3.5 text-purple-600" />
+                          <KeyRound className="w-3.5 h-3.5 text-sky-600" />
                           Códigos de Acesso Concedidos por este Pastor ({codesByPastor.length})
                         </h5>
                         {codesByPastor.length > 0 ? (
@@ -1308,7 +1411,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0 overflow-hidden">
             <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-xs overflow-hidden">
               <h3 className="font-bold text-slate-900 text-sm mb-4 flex items-center gap-2">
-                <BarChart2 className="w-4 h-4 text-purple-600" />
+                <BarChart2 className="w-4 h-4 text-sky-600" />
                 Média de Pontuação nos Quizzes por Módulo (%)
               </h3>
               <div className="w-full" style={{ height: 250, minHeight: 250, minWidth: 0 }}>
@@ -1318,7 +1421,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                     <Tooltip />
-                    <Bar dataKey="mediaQuiz" fill="#a855f7" radius={[8, 8, 0, 0]} name="Média %" />
+                    <Bar dataKey="mediaQuiz" fill="#0284c7" radius={[8, 8, 0, 0]} name="Média %" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1360,7 +1463,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                      value={searchTerm}
                      onChange={(e) => setSearchTerm(e.target.value)}
                      placeholder="Buscar aluno por nome..."
-                     className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                     className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                    />
                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                  </div>
@@ -1368,9 +1471,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                  <button
                    id="btn-admin-export-pdf-report"
                    onClick={() => setIsClassReportOpen(true)}
-                   className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                   className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-xs hover:shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"
                  >
-                   <Printer className="w-4 h-4 text-amber-400" />
+                   <Printer className="w-4 h-4 text-sky-100" />
                    <span>Exportar Relatório PDF</span>
                  </button>
                </div>
@@ -1410,7 +1513,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td className="py-3 px-4">
                           <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                            isActive ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'
+                            isActive ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-sky-50 text-sky-800 border-sky-200'
                           }`}>
                             {isActive ? 'Acesso Ativo' : 'Acesso Pendente'}
                           </span>
@@ -1419,7 +1522,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             id={`btn-view-report-${st.id}`}
                             onClick={() => setSelectedStudentForReport(st)}
-                            className="px-3 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-950 font-bold rounded-xl transition-colors inline-flex items-center gap-1"
+                            className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold rounded-xl transition-colors inline-flex items-center gap-1 border border-sky-200"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Ver Relatório</span>
@@ -1461,10 +1564,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 id="btn-open-reorder-structure"
                 type="button"
                 onClick={() => setIsReorderModalOpen(true)}
-                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-purple-300 border border-slate-700 font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 font-bold text-xs rounded-xl shadow-xs transition-all active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 title="Abrir painel para alterar ordem de todos os cursos, módulos e aulas"
               >
-                <ListOrdered className="w-4 h-4 text-purple-400" />
+                <ListOrdered className="w-4 h-4 text-sky-600" />
                 <span>Reorganizar Ordem Geral</span>
               </button>
 
@@ -1473,7 +1576,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 onClick={() => handleTriggerSaveSystem(modules, 'Todas as alterações dos cursos foram salvas no sistema com sucesso!')}
                 disabled={isSavingModules}
-                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 {isSavingModules ? (
                   <RefreshCw className="w-4 h-4 animate-spin text-emerald-200" />
@@ -1487,7 +1590,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 id="btn-open-add-module"
                 type="button"
                 onClick={handleOpenAddModuleModal}
-                className="px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ Adicionar Novo Curso</span>
@@ -1526,11 +1629,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         onClick={() => handleMoveModuleInline(mIdx, 'up')}
                         disabled={mIdx === 0}
                         title="Subir Ordem do Módulo"
-                        className="p-1 text-slate-600 hover:text-purple-700 hover:bg-white disabled:opacity-25 rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed"
+                        className="p-1 text-slate-600 hover:text-sky-700 hover:bg-white disabled:opacity-25 rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
-                      <span className="text-[10px] font-black text-purple-900 px-1 my-0.5">
+                      <span className="text-[10px] font-black text-sky-900 px-1 my-0.5">
                         #{mIdx + 1}
                       </span>
                       <button
@@ -1539,7 +1642,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         onClick={() => handleMoveModuleInline(mIdx, 'down')}
                         disabled={mIdx === modules.length - 1}
                         title="Descer Ordem do Módulo"
-                        className="p-1 text-slate-600 hover:text-purple-700 hover:bg-white disabled:opacity-25 rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed"
+                        className="p-1 text-slate-600 hover:text-sky-700 hover:bg-white disabled:opacity-25 rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -1547,7 +1650,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] font-extrabold bg-purple-100 text-purple-900 px-2.5 py-0.5 rounded-md uppercase">
+                        <span className="text-[10px] font-extrabold bg-sky-100 text-sky-900 px-2.5 py-0.5 rounded-md uppercase">
                           {m.level}
                         </span>
                         {m.professorName && (
@@ -1556,8 +1659,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </span>
                         )}
                         {m.coProfessorNames && m.coProfessorNames.length > 0 && (
-                          <span className="text-[10px] font-extrabold bg-indigo-100 text-indigo-950 px-2.5 py-0.5 rounded-md uppercase flex items-center gap-1">
-                            <Users className="w-3 h-3 text-indigo-600" />
+                          <span className="text-[10px] font-extrabold bg-sky-50 text-sky-900 border border-sky-200 px-2.5 py-0.5 rounded-md uppercase flex items-center gap-1">
+                            <Users className="w-3 h-3 text-sky-600" />
                             Co-Profs/Pastores ({m.coProfessorNames.length}): {m.coProfessorNames.join(', ')}
                           </span>
                         )}
@@ -1566,7 +1669,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             Gratuito
                           </span>
                         ) : m.price ? (
-                          <span className="text-[10px] font-extrabold bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-md uppercase">
+                          <span className="text-[10px] font-extrabold bg-sky-100 text-sky-950 px-2.5 py-0.5 rounded-md uppercase">
                             R$ {Number(m.price).toFixed(2)}
                           </span>
                         ) : (
@@ -1578,7 +1681,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           const modTheme = getCourseTheme(m.colorPaletteId);
                           return (
                             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-slate-100 border border-slate-200 rounded-md text-[11px] text-slate-700">
-                              <Palette className="w-3 h-3 text-purple-600" />
+                              <Palette className="w-3 h-3 text-sky-600" />
                               <div className="flex items-center -space-x-1">
                                 {modTheme.swatches.map((colorHex, sIdx) => (
                                   <span
@@ -1603,9 +1706,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <button
                       id={`btn-open-add-submodule-${m.id}`}
                       onClick={() => handleOpenAddSubModuleModal(m.id)}
-                      className="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-xs rounded-xl transition-colors border border-purple-200 flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-xs rounded-xl transition-colors border border-sky-200 flex items-center gap-1.5 cursor-pointer"
                     >
-                      <FolderPlus className="w-3.5 h-3.5 text-purple-600" />
+                      <FolderPlus className="w-3.5 h-3.5 text-sky-600" />
                       <span>+ Novo Módulo de Estudo</span>
                     </button>
 
@@ -1622,9 +1725,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       id={`btn-assign-profs-module-${m.id}`}
                       onClick={() => handleOpenAssignProfessorsModal(m)}
                       title="Atribuir Professores e Pastores para ensinar este curso"
-                      className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-950 font-bold text-xs rounded-xl transition-colors border border-indigo-200 flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-950 font-bold text-xs rounded-xl transition-colors border border-sky-200 flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Users className="w-3.5 h-3.5 text-indigo-600" />
+                      <Users className="w-3.5 h-3.5 text-sky-600" />
                       <span>Relacionar Professores ({m.coProfessorIds?.length || 0})</span>
                     </button>
 
@@ -1634,7 +1737,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       title="Editar Detalhes do Curso e Landing Page"
                       className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl transition-colors border border-slate-200 flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Pencil className="w-3.5 h-3.5 text-purple-600" />
+                      <Pencil className="w-3.5 h-3.5 text-sky-600" />
                       <span>Editar Curso</span>
                     </button>
 
@@ -1665,11 +1768,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 onClick={() => handleMoveSubModuleInline(m.id, smIdx, 'up')}
                                 disabled={smIdx === 0}
                                 title="Subir Módulo"
-                                className="p-1 text-slate-600 hover:text-purple-700 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                className="p-1 text-slate-600 hover:text-sky-700 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
                               >
                                 <ArrowUp className="w-3 h-3" />
                               </button>
-                              <span className="text-[10px] font-black text-purple-900 px-1">
+                              <span className="text-[10px] font-black text-sky-900 px-1">
                                 #{smIdx + 1}
                               </span>
                               <button
@@ -1677,13 +1780,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 onClick={() => handleMoveSubModuleInline(m.id, smIdx, 'down')}
                                 disabled={smIdx === (m.subModules?.length || 1) - 1}
                                 title="Descer Módulo"
-                                className="p-1 text-slate-600 hover:text-purple-700 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                className="p-1 text-slate-600 hover:text-sky-700 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
                               >
                                 <ArrowDown className="w-3 h-3" />
                               </button>
                             </div>
 
-                            <div className="p-1.5 bg-purple-100 text-purple-900 rounded-lg shrink-0">
+                            <div className="p-1.5 bg-sky-100 text-sky-800 rounded-lg shrink-0">
                               <Layers className="w-4 h-4" />
                             </div>
 
@@ -1697,7 +1800,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <button
                               id={`btn-add-lesson-submod-${sm.id}`}
                               onClick={() => handleOpenNewLessonModal(m.id, sm.id)}
-                              className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-lg transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-lg transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>+ Adicionar Aula</span>
@@ -1740,7 +1843,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       onClick={() => handleMoveLessonInline(m.id, lesIdx, 'up', sm.id)}
                                       disabled={lesIdx === 0}
                                       title="Subir Ordem da Aula"
-                                      className="p-1 text-slate-600 hover:text-amber-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                      className="p-1 text-slate-600 hover:text-sky-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
                                     >
                                       <ArrowUp className="w-3 h-3" />
                                     </button>
@@ -1753,7 +1856,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       onClick={() => handleMoveLessonInline(m.id, lesIdx, 'down', sm.id)}
                                       disabled={lesIdx === (sm.lessons || []).length - 1}
                                       title="Descer Ordem da Aula"
-                                      className="p-1 text-slate-600 hover:text-amber-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                      className="p-1 text-slate-600 hover:text-sky-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
                                     >
                                       <ArrowDown className="w-3 h-3" />
                                     </button>
@@ -1769,26 +1872,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                         <strong>Descrição:</strong> {les.description}
                                       </p>
                                     )}
-                                    <p className="text-slate-400 text-[10px] flex items-center gap-2 pt-0.5">
-                                      <span>ID YouTube: <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
+                                    <p className="text-slate-500 text-[11px] flex flex-wrap items-center gap-2 pt-0.5 font-medium">
+                                      <span>ID YouTube: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
                                       <span>• {les.durationMinutes || 20} min</span>
-                                      <span>• {les.quiz.length} Pergunta(s) de Quiz</span>
+                                      <span>• {les.quiz.length} Pergunta(s) de Quiz (Mín. {les.passingScorePercentage ?? 70}%)</span>
                                     </p>
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-slate-500 text-[11px]">
-                                  <span className={`px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border ${
-                                    les.pdfUrl ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+                                  {les.passwordLockEnabled && (
+                                    <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border bg-sky-50 text-sky-900 border-sky-200 whitespace-nowrap">
+                                      <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                      <span>Bloqueada por Senha</span>
+                                    </span>
+                                  )}
+                                  <span className={`px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border whitespace-nowrap ${
+                                    les.pdfUrl ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'
                                   }`}>
-                                    <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                                    <FileText className={`w-3.5 h-3.5 shrink-0 ${les.pdfUrl ? 'text-emerald-600' : 'text-slate-400'}`} />
                                     <span>{les.pdfUrl ? 'PDF Anexado' : 'Sem PDF'}</span>
                                   </span>
                                   <button
                                     id={`btn-edit-lesson-${les.id}`}
                                     onClick={() => handleOpenEditLessonModal(m.id, les, sm.id)}
-                                    className="px-2.5 py-1.5 bg-white hover:bg-purple-50 text-purple-900 font-bold rounded-lg transition-colors border border-purple-200 flex items-center gap-1.5 text-[11px] cursor-pointer"
+                                    className="px-2.5 py-1.5 bg-white hover:bg-sky-50 text-sky-900 font-bold rounded-lg transition-colors border border-sky-200 flex items-center gap-1.5 text-[11px] cursor-pointer whitespace-nowrap"
                                   >
-                                    <Pencil className="w-3.5 h-3.5 text-purple-600" />
+                                    <Pencil className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                                     <span>Editar Aula</span>
                                   </button>
                                   <button
@@ -1823,7 +1932,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   onClick={() => handleMoveLessonInline(m.id, lesIdx, 'up')}
                                   disabled={lesIdx === 0}
                                   title="Subir Ordem da Aula"
-                                  className="p-1 text-slate-600 hover:text-amber-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                  className="p-1 text-slate-600 hover:text-sky-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
                                 >
                                   <ArrowUp className="w-3 h-3" />
                                 </button>
@@ -1836,7 +1945,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   onClick={() => handleMoveLessonInline(m.id, lesIdx, 'down')}
                                   disabled={lesIdx === (m.lessons || []).length - 1}
                                   title="Descer Ordem da Aula"
-                                  className="p-1 text-slate-600 hover:text-amber-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                  className="p-1 text-slate-600 hover:text-sky-700 hover:bg-slate-50 disabled:opacity-25 rounded transition-colors cursor-pointer disabled:cursor-not-allowed"
                                 >
                                   <ArrowDown className="w-3 h-3" />
                                 </button>
@@ -1852,26 +1961,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <strong>Descrição:</strong> {les.description}
                                   </p>
                                 )}
-                                <p className="text-slate-400 text-[10px] flex items-center gap-2 pt-0.5">
-                                  <span>ID YouTube: <code className="bg-slate-200/70 px-1 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
+                                <p className="text-slate-500 text-[11px] flex flex-wrap items-center gap-2 pt-0.5 font-medium">
+                                  <span>ID YouTube: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
                                   <span>• {les.durationMinutes || 20} min</span>
-                                  <span>• {les.quiz.length} Pergunta(s) de Quiz</span>
+                                  <span>• {les.quiz.length} Pergunta(s) de Quiz (Mín. {les.passingScorePercentage ?? 70}%)</span>
                                 </p>
                               </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 text-slate-500 text-[11px]">
-                              <span className={`px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border ${
-                                les.pdfUrl ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+                              {les.passwordLockEnabled && (
+                                <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border bg-sky-50 text-sky-900 border-sky-200 whitespace-nowrap">
+                                  <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                  <span>Bloqueada por Senha</span>
+                                </span>
+                              )}
+                              <span className={`px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border whitespace-nowrap ${
+                                les.pdfUrl ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'
                               }`}>
-                                <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                                <FileText className={`w-3.5 h-3.5 shrink-0 ${les.pdfUrl ? 'text-emerald-600' : 'text-slate-400'}`} />
                                 <span>{les.pdfUrl ? 'PDF Anexado' : 'Sem PDF'}</span>
                               </span>
                               <button
                                 id={`btn-edit-lesson-${les.id}`}
                                 onClick={() => handleOpenEditLessonModal(m.id, les)}
-                                className="px-2.5 py-1.5 bg-white hover:bg-purple-50 text-purple-900 font-bold rounded-lg transition-colors border border-purple-200 flex items-center gap-1.5 text-[11px] cursor-pointer"
+                                className="px-2.5 py-1.5 bg-white hover:bg-sky-50 text-sky-900 font-bold rounded-lg transition-colors border border-sky-200 flex items-center gap-1.5 text-[11px] cursor-pointer whitespace-nowrap"
                               >
-                                <Pencil className="w-3.5 h-3.5 text-purple-600" />
+                                <Pencil className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                                 <span>Editar Aula</span>
                               </button>
                               <button
@@ -1898,7 +2013,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="flex items-center justify-center gap-3">
                         <button
                           onClick={() => handleOpenAddSubModuleModal(m.id)}
-                          className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                          className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
                           <FolderPlus className="w-4 h-4" />
                           <span>+ Criar Primeiro Módulo de Estudo</span>
@@ -1943,7 +2058,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   churchRole: ''
                 });
               }}
-              className="px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-center"
+              className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-center whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Adicionar Professor / Admin</span>
@@ -1997,7 +2112,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             id={`btn-admin-approve-${u.id}`}
                             onClick={() => setApprovingUserForAdmin(u)}
-                            className="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold rounded-xl transition-colors"
+                            className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-colors"
                           >
                             Aprovar Acesso
                           </button>
@@ -2006,7 +2121,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <button
                               id={`btn-admin-renew-${u.id}`}
                               onClick={() => setApprovingUserForAdmin(u)}
-                              className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold rounded-xl transition-colors border border-amber-300"
+                              className="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold rounded-xl transition-colors border border-sky-200"
                               title="Alterar ou renovar tempo de acesso"
                             >
                               Renovar
@@ -2038,9 +2153,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         });
                       }}
                       title="Editar Dados e Senha do Usuário"
-                      className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-xl transition-colors flex items-center gap-1 text-xs border border-amber-300/80"
+                      className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold rounded-xl transition-colors flex items-center gap-1 text-xs border border-sky-200"
                     >
-                      <Pencil className="w-3.5 h-3.5 text-amber-700" />
+                      <Pencil className="w-3.5 h-3.5 text-sky-600" />
                       <span>Editar Dados & Senha</span>
                     </button>
 
@@ -2063,11 +2178,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal for adding/editing a Module */}
       {showAddModuleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-sky-200 max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-100 text-purple-900 rounded-xl">
+                <div className="p-2 bg-sky-100 text-sky-700 rounded-xl border border-sky-200">
                   {editingModule ? <Pencil className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
                 </div>
                 <div>
@@ -2075,7 +2190,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {editingModule ? 'Editar Detalhes do Curso' : 'Cadastrar Novo Curso na Plataforma'}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    {editingModule ? 'Atualize as informações, nível e paleta visual do curso.' : 'Preencha os dados e escolha um padrão de cor minimalista.'}
+                    {editingModule ? 'Atualize as informações e vitrine do curso.' : 'Preencha os dados do novo curso.'}
                   </p>
                 </div>
               </div>
@@ -2098,7 +2213,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={newModuleTitle}
                   onChange={(e) => setNewModuleTitle(e.target.value)}
                   placeholder="Ex: Curso de Teclado do Zero, Formação de Tecladistas para o Louvor"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -2110,7 +2225,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={newModuleDesc}
                   onChange={(e) => setNewModuleDesc(e.target.value)}
                   placeholder="Explique o objetivo deste curso para os alunos..."
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -2151,10 +2266,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div>
                     <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
                       <span className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-purple-600" />
+                        <Users className="w-3.5 h-3.5 text-sky-600" />
                         Professores Auxiliares / Pastores Co-Instrutores:
                       </span>
-                      <span className="text-[10px] text-purple-700 font-extrabold bg-purple-100 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] text-sky-800 font-extrabold bg-sky-100 px-2 py-0.5 rounded-full">
                         {newModuleCoProfessorIds.length} Selecionado(s)
                       </span>
                     </label>
@@ -2170,7 +2285,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <label
                               key={u.id}
                               className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors ${
-                                isChecked ? 'bg-purple-50 border border-purple-200 text-purple-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                                isChecked ? 'bg-sky-50 border border-sky-200 text-sky-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
                               }`}
                             >
                               <div className="flex items-center gap-2">
@@ -2182,7 +2297,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id]
                                     );
                                   }}
-                                  className="w-4 h-4 text-purple-600 border-slate-300 rounded focus:ring-purple-500"
+                                  className="w-4 h-4 accent-sky-600 text-sky-600 border-slate-300 rounded focus:ring-sky-500"
                                 />
                                 <span className="text-xs">{u.name}</span>
                               </div>
@@ -2212,7 +2327,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={newModuleIsFree ? 0 : newModulePrice}
                     onChange={(e) => setNewModulePrice(parseFloat(e.target.value) || 0)}
                     placeholder="Ex: 197.00"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600 disabled:opacity-50"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600 disabled:opacity-50"
                   />
                 </div>
                 <div className="flex items-center gap-2 pt-5">
@@ -2224,7 +2339,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       setNewModuleIsFree(e.target.checked);
                       if (e.target.checked) setNewModulePrice(0);
                     }}
-                    className="w-4 h-4 text-purple-600 border-slate-300 rounded focus:ring-purple-500"
+                    className="w-4 h-4 accent-sky-600 text-sky-600 border-slate-300 rounded focus:ring-sky-500"
                   />
                   <label htmlFor="input-new-module-isfree" className="text-xs font-semibold text-slate-700 cursor-pointer">
                     Disponibilizar este curso de graça (Gratuito)
@@ -2275,7 +2390,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={newModuleCoverImage}
                       onChange={(e) => setNewModuleCoverImage(e.target.value)}
                       placeholder="Ex: https://images.unsplash.com/photo-..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                     />
                     <span className="text-[10px] text-slate-400 mt-0.5 block">Recomendado proporção vertical 3:4 ou similar.</span>
                   </div>
@@ -2287,7 +2402,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={newModuleBackdropImage}
                       onChange={(e) => setNewModuleBackdropImage(e.target.value)}
                       placeholder="Ex: https://images.unsplash.com/photo-..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                     />
                     <span className="text-[10px] text-slate-400 mt-0.5 block">Recomendado proporção widescreen 16:9.</span>
                   </div>
@@ -2301,7 +2416,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={newModuleTrailerVideoId}
                       onChange={(e) => setNewModuleTrailerVideoId(e.target.value)}
                       placeholder="Ex: J---aiyznGQ"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                     />
                     <span className="text-[10px] text-slate-400 mt-0.5 block">Apenas o código final do vídeo do YouTube.</span>
                   </div>
@@ -2313,7 +2428,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={newModuleBadgeText}
                       onChange={(e) => setNewModuleBadgeText(e.target.value)}
                       placeholder="Ex: TOP 1 NO BRASIL, NOVO, RECOMENDADO"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                     />
                   </div>
                 </div>
@@ -2325,7 +2440,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="checkbox"
                       checked={newModuleIsOriginal}
                       onChange={(e) => setNewModuleIsOriginal(e.target.checked)}
-                      className="w-4 h-4 text-sky-600 border-slate-300 rounded focus:ring-sky-500"
+                      className="w-4 h-4 accent-sky-600 text-sky-600 border-slate-300 rounded focus:ring-sky-500"
                     />
                     <label htmlFor="input-course-featured" className="text-xs font-semibold text-slate-700 cursor-pointer select-none">
                       Curso em Destaque (Selo na Vitrine)
@@ -2338,7 +2453,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="checkbox"
                       checked={newModuleIsComingSoon}
                       onChange={(e) => setNewModuleIsComingSoon(e.target.checked)}
-                      className="w-4 h-4 text-sky-600 border-slate-300 rounded focus:ring-sky-500"
+                      className="w-4 h-4 accent-sky-600 text-sky-600 border-slate-300 rounded focus:ring-sky-500"
                     />
                     <label htmlFor="input-course-comingsoon" className="text-xs font-semibold text-slate-700 cursor-pointer select-none">
                       Marcar como "Em Breve" na Vitrine
@@ -2354,7 +2469,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={newModuleTagsStr}
                       onChange={(e) => setNewModuleTagsStr(e.target.value)}
                       placeholder="Ex: #Teclado, #Harmonia, #Worship"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                     />
                   </div>
 
@@ -2365,7 +2480,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={newModuleFeaturesStr}
                       onChange={(e) => setNewModuleFeaturesStr(e.target.value)}
                       placeholder="Ex: Acesso completo a videoaulas&#10;Teclado interativo 3D&#10;Material PDF e Cifras"
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-purple-600"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                     />
                   </div>
                 </div>
@@ -2383,7 +2498,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   id="btn-save-module-submit"
                   type="submit"
                   disabled={isSavingModules}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-75 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-700 disabled:opacity-75 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>{editingModule ? 'Salvar Mudanças no Sistema' : 'Criar e Salvar no Sistema'}</span>
@@ -2396,11 +2511,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal for Adding/Editing a SubModule (Módulo do Curso) */}
       {showAddSubModuleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-sky-200 max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 bg-purple-100 text-purple-700 rounded-xl">
+                <div className="p-2.5 bg-sky-100 text-sky-700 rounded-xl border border-sky-200">
                   <FolderPlus className="w-5 h-5" />
                 </div>
                 <div>
@@ -2436,7 +2551,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   placeholder="Ex: Módulo 1 - Fundamentos & Harmonia Inicial, Módulo 2 - Campo Harmônico Maior"
                   value={subModuleTitle}
                   onChange={(e) => setSubModuleTitle(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -2449,7 +2564,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   placeholder="Descreva o conteúdo ou objetivos das aulas deste módulo..."
                   value={subModuleDesc}
                   onChange={(e) => setSubModuleDesc(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -2468,7 +2583,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="submit"
                   disabled={isSavingModules || !subModuleTitle.trim()}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>{showAddSubModuleModal.subModule ? 'Salvar Módulo' : 'Adicionar Módulo'}</span>
@@ -2479,290 +2594,567 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      {/* Modal for adding/editing a Lesson */}
+      {/* Modal for adding/editing a Lesson (Video, PDF, Quiz & Threshold, Password Lock) */}
       {showAddLessonModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-100 text-purple-900 rounded-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-sky-200 max-h-[92vh] flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="p-5 sm:p-6 border-b border-sky-100 bg-sky-50/70 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 bg-sky-100 text-sky-700 rounded-xl border border-sky-200 shrink-0">
                   {editingLessonData ? <Pencil className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-base sm:text-lg">
-                    {editingLessonData ? 'Editar Aula Postada' : 'Adicionar Nova Videoaula'}
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 text-base sm:text-lg truncate">
+                    {editingLessonData ? 'Editar Aula, Quiz & Segurança' : 'Adicionar Nova Aula Completa'}
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    {editingLessonData ? 'Modifique os dados da aula, descrição ou PDF anexado.' : 'Preencha as informações para publicar uma nova aula.'}
+                  <p className="text-xs text-slate-600 truncate">
+                    Configure vídeo, apostila PDF, questões do quiz, nota mínima e proteção por senha.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => { setShowAddLessonModal(null); setEditingLessonData(null); }}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+                onClick={() => { setShowAddLessonModal(null); setEditingLessonData(null); setLessonFormError(null); }}
+                className="p-2 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-sky-100 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-4">
-              {/* Título */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Título da Aula *</label>
-                <input
-                  id="input-lesson-title"
-                  type="text"
-                  value={lessonTitle}
-                  onChange={(e) => setLessonTitle(e.target.value)}
-                  placeholder="Ex: Aula 04: Acordes Relativos e Passagens no Louvor"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 outline-none"
-                />
+            {/* Inline Validation Error Banner */}
+            {lessonFormError && (
+              <div className="px-6 py-3 bg-rose-50 border-b border-rose-200 text-rose-800 text-xs font-bold flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{lessonFormError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLessonFormError(null)}
+                  className="p-1 text-rose-600 hover:text-rose-900 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
+            )}
 
-              {/* Subtítulo & Duração */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Subtítulo / Objetivo Curto</label>
-                  <input
-                    id="input-lesson-sub"
-                    type="text"
-                    value={lessonSub}
-                    onChange={(e) => setLessonSub(e.target.value)}
-                    placeholder="Ex: Como transitar de C para Am com suavidade"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Duração (Minutos)</label>
-                  <input
-                    id="input-lesson-duration"
-                    type="number"
-                    min={1}
-                    max={180}
-                    value={lessonDuration}
-                    onChange={(e) => setLessonDuration(Number(e.target.value))}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 outline-none"
-                  />
-                </div>
-              </div>
+            {/* Tabs */}
+            <div className="flex border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 overflow-x-auto no-scrollbar gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setLessonModalTab('video')}
+                className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  lessonModalTab === 'video'
+                    ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Youtube className="w-4 h-4" />
+                <span>1. Vídeo & Material PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLessonModalTab('quiz')}
+                className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  lessonModalTab === 'quiz'
+                    ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <HelpCircle className="w-4 h-4" />
+                <span>2. Quiz & Nota Mínima ({lessonQuiz.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLessonModalTab('security')}
+                className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  lessonModalTab === 'security'
+                    ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Lock className="w-4 h-4" />
+                <span>3. Bloqueio por Senha {lessonPasswordLockEnabled ? '(Ativo)' : ''}</span>
+              </button>
+            </div>
 
-              {/* Descrição Detalhada da Videoaula */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
-                  <span>Descrição Detalhada da Videoaula:</span>
-                  <span className="text-[10px] text-slate-400 font-normal">Exibido na página do aluno</span>
-                </label>
-                <textarea
-                  id="textarea-lesson-desc"
-                  rows={3}
-                  value={lessonDescription}
-                  onChange={(e) => setLessonDescription(e.target.value)}
-                  placeholder="Escreva uma orientação completa sobre os tópicos da aula, trechos de cifras, dicas harmônicas e orientações para o culto de louvor..."
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 outline-none resize-none"
-                />
-              </div>
-
-              {/* Link do Vídeo do YouTube */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1">
-                    <Youtube className="w-3.5 h-3.5 text-sky-600" />
-                    <span>Link do Vídeo do YouTube (Opcional)</span>
-                  </label>
-                  {lessonYtUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setLessonYtUrl('')}
-                      className="text-[11px] text-sky-600 hover:text-sky-800 font-bold hover:underline"
-                    >
-                      Limpar / Apagar Link
-                    </button>
-                  )}
-                </div>
-                <div className="relative">
-                  <input
-                    id="input-lesson-yt"
-                    type="text"
-                    value={lessonYtUrl}
-                    onChange={(e) => setLessonYtUrl(e.target.value)}
-                    placeholder="Ex: https://www.youtube.com/watch?v=J---aiyznGQ ou deixe em branco"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 outline-none pr-10"
-                  />
-                  {lessonYtUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setLessonYtUrl('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-md transition-colors"
-                      title="Apagar link do vídeo"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Status do Vídeo */}
-                <div className="mt-1.5 flex items-center justify-between text-[11px]">
-                  {(() => {
-                    const detectedId = extractYouTubeVideoId(lessonYtUrl);
-                    if (detectedId) {
-                      return (
-                        <span className="text-emerald-700 font-medium flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Vídeo válido detectado (ID: <code className="font-mono bg-emerald-100/70 px-1 py-0.5 rounded text-emerald-900">{detectedId}</code>)</span>
-                        </span>
-                      );
-                    }
-                    if (lessonYtUrl.trim()) {
-                      return (
-                        <span className="text-amber-700 font-medium flex items-center gap-1">
-                          <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                          <span>Link personalizado informado (será salvo normalmente)</span>
-                        </span>
-                      );
-                    }
-                    return (
-                      <span className="text-slate-400 font-medium italic">
-                        Nenhum vídeo configurado (a aula será salva sem vídeo)
-                      </span>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* SEÇÃO PDF: UPLOAD DE ARQUIVO PDF E TÍTULO */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                  <label className="flex items-center gap-2 cursor-pointer">
+            {/* Modal Body */}
+            <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
+              {lessonModalTab === 'video' && (
+                <div className="space-y-4">
+                  {/* Título */}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Título da Aula *</label>
                     <input
-                      type="checkbox"
-                      checked={lessonPdfEnabled}
-                      onChange={(e) => setLessonPdfEnabled(e.target.checked)}
-                      className="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-500"
+                      id="input-lesson-title"
+                      type="text"
+                      value={lessonTitle}
+                      onChange={(e) => setLessonTitle(e.target.value)}
+                      placeholder="Ex: Aula 04: Acordes Relativos e Passagens no Louvor"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none"
                     />
-                    <span className="text-xs font-bold text-slate-800">Exibir material de apoio PDF nesta aula</span>
-                  </label>
-                  <span className="text-[10px] text-slate-500 font-medium">
-                    {lessonPdfEnabled ? 'Visível' : 'Oculto'}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-emerald-600" />
-                    <span>Material de Apoio e Cifra em PDF</span>
-                  </span>
-                  {lessonPdfUrl && (
-                    <span className="text-[10px] bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-md font-bold">
-                      ✓ PDF Configurado
-                    </span>
-                  )}
-                </div>
-
-                {/* Upload box */}
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Anexar / Fazer Upload de Arquivo PDF:
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="file"
-                      id="input-pdf-upload"
-                      accept="application/pdf"
-                      onChange={handlePdfFileUpload}
-                      className="hidden"
-                    />
-                    <label
-                      htmlFor="input-pdf-upload"
-                      className="flex-1 cursor-pointer bg-white hover:bg-emerald-50/50 border-2 border-dashed border-slate-300 hover:border-emerald-500 p-3 rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-slate-700 transition-all shadow-xs"
-                    >
-                      <Upload className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>{pdfFileName ? `Substituir PDF (${pdfFileName})` : 'Clique para Escolher e Carregar PDF (máx. 15MB)'}</span>
-                    </label>
                   </div>
-                  {pdfFileName && (
-                    <div className="mt-1.5 flex items-center justify-between bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-1.5 rounded-lg text-[11px]">
-                      <span className="font-semibold truncate flex items-center gap-1.5">
-                        <FileCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>PDF carregado: <strong>{pdfFileName}</strong></span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => { setLessonPdfUrl(''); setPdfFileName(''); }}
-                        className="text-sky-600 hover:text-sky-800 font-bold ml-2 text-[10px]"
-                      >
-                        Remover PDF
-                      </button>
+
+                  {/* Subtítulo & Duração */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Subtítulo / Objetivo Curto</label>
+                      <input
+                        id="input-lesson-sub"
+                        type="text"
+                        value={lessonSub}
+                        onChange={(e) => setLessonSub(e.target.value)}
+                        placeholder="Ex: Como transitar de C para Am com suavidade"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none"
+                      />
                     </div>
-                  )}
-                </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Duração (Minutos)</label>
+                      <input
+                        id="input-lesson-duration"
+                        type="number"
+                        min={1}
+                        max={180}
+                        value={lessonDuration}
+                        onChange={(e) => setLessonDuration(Number(e.target.value))}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none"
+                      />
+                    </div>
+                  </div>
 
-                {/* Ou URL Externa do PDF */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Descrição Detalhada da Videoaula */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Nome de Exibição do PDF:</label>
-                    <input
-                      id="input-lesson-pdf-title"
-                      type="text"
-                      value={lessonPdfTitle}
-                      onChange={(e) => setLessonPdfTitle(e.target.value)}
-                      placeholder="Ex: Cifra de Louvor - Dó Maior.pdf"
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                    <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center justify-between">
+                      <span>Descrição Detalhada da Videoaula:</span>
+                      <span className="text-[10px] text-slate-500 font-normal">Exibido na página do aluno</span>
+                    </label>
+                    <textarea
+                      id="textarea-lesson-desc"
+                      rows={3}
+                      value={lessonDescription}
+                      onChange={(e) => setLessonDescription(e.target.value)}
+                      placeholder="Escreva uma orientação completa sobre os tópicos da aula, trechos de cifras, dicas harmônicas e orientações para o culto de louvor..."
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none resize-none"
                     />
                   </div>
+
+                  {/* Link do Vídeo do YouTube */}
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Link Alternativo / URL do PDF:</label>
-                    <input
-                      id="input-lesson-pdf-url"
-                      type="text"
-                      value={lessonPdfUrl.startsWith('data:') ? '(Arquivo PDF Carregado do Computador)' : lessonPdfUrl}
-                      onChange={(e) => {
-                        if (!lessonPdfUrl.startsWith('data:')) {
-                          setLessonPdfUrl(e.target.value);
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1">
+                        <Youtube className="w-3.5 h-3.5 text-sky-600" />
+                        <span>Link do Vídeo do YouTube (Opcional)</span>
+                      </label>
+                      {lessonYtUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setLessonYtUrl('')}
+                          className="text-[11px] text-sky-600 hover:text-sky-800 font-bold hover:underline cursor-pointer"
+                        >
+                          Limpar / Apagar Link
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="input-lesson-yt"
+                        type="text"
+                        value={lessonYtUrl}
+                        onChange={(e) => setLessonYtUrl(e.target.value)}
+                        placeholder="Ex: https://www.youtube.com/watch?v=J---aiyznGQ ou deixe em branco"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none pr-10"
+                      />
+                      {lessonYtUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setLessonYtUrl('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-md transition-colors cursor-pointer"
+                          title="Apagar link do vídeo"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Status do Vídeo */}
+                    <div className="mt-1.5 flex items-center justify-between text-[11px]">
+                      {(() => {
+                        const detectedId = extractYouTubeVideoId(lessonYtUrl);
+                        if (detectedId) {
+                          return (
+                            <span className="text-emerald-700 font-medium flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>Vídeo válido detectado (ID: <code className="font-mono bg-emerald-100/70 px-1 py-0.5 rounded text-emerald-900">{detectedId}</code>)</span>
+                            </span>
+                          );
                         }
-                      }}
-                      disabled={lessonPdfUrl.startsWith('data:')}
-                      placeholder="Ex: https://meusite.com/apostila.pdf"
-                      className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 disabled:opacity-60"
-                    />
+                        if (lessonYtUrl.trim()) {
+                          return (
+                            <span className="text-sky-700 font-medium flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5 text-sky-600" />
+                              <span>Link personalizado informado (será salvo normalmente)</span>
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="text-slate-500 font-medium italic">
+                            Nenhum vídeo configurado (a aula será salva sem vídeo)
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  </div>
+
+                  {/* SEÇÃO PDF: UPLOAD DE ARQUIVO PDF E TÍTULO */}
+                  <div className="bg-sky-50/50 border border-sky-200 rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-sky-200/70">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={lessonPdfEnabled}
+                          onChange={(e) => setLessonPdfEnabled(e.target.checked)}
+                          className="w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500"
+                        />
+                        <span className="text-xs font-bold text-slate-800">Exibir material de apoio PDF nesta aula</span>
+                      </label>
+                      <span className="text-[10px] text-slate-600 font-semibold">
+                        {lessonPdfEnabled ? 'Visível' : 'Oculto'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-sky-600" />
+                        <span>Material de Apoio e Cifra em PDF</span>
+                      </span>
+                      {lessonPdfUrl && (
+                        <span className="text-[10px] bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-md font-bold">
+                          PDF Configurado
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Upload box */}
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Anexar / Fazer Upload de Arquivo PDF:
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="file"
+                          id="input-pdf-upload"
+                          accept="application/pdf"
+                          onChange={handlePdfFileUpload}
+                          className="hidden"
+                        />
+                        <label
+                          htmlFor="input-pdf-upload"
+                          className="flex-1 cursor-pointer bg-white hover:bg-sky-50 border-2 border-dashed border-sky-300 hover:border-sky-500 p-3 rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-slate-700 transition-all shadow-xs"
+                        >
+                          <Upload className="w-4 h-4 text-sky-600 shrink-0" />
+                          <span>{pdfFileName ? `Substituir PDF (${pdfFileName})` : 'Clique para Escolher e Carregar PDF (máx. 15MB)'}</span>
+                        </label>
+                      </div>
+                      {pdfFileName && (
+                        <div className="mt-1.5 flex items-center justify-between bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-1.5 rounded-lg text-[11px]">
+                          <span className="font-semibold truncate flex items-center gap-1.5">
+                            <FileCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span>PDF carregado: <strong>{pdfFileName}</strong></span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => { setLessonPdfUrl(''); setPdfFileName(''); }}
+                            className="text-sky-700 hover:text-sky-900 font-bold ml-2 text-[10px] cursor-pointer"
+                          >
+                            Remover PDF
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Ou URL Externa do PDF */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">Nome de Exibição do PDF:</label>
+                        <input
+                          id="input-lesson-pdf-title"
+                          type="text"
+                          value={lessonPdfTitle}
+                          onChange={(e) => setLessonPdfTitle(e.target.value)}
+                          placeholder="Ex: Cifra de Louvor - Dó Maior.pdf"
+                          className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">Link Alternativo / URL do PDF:</label>
+                        <input
+                          id="input-lesson-pdf-url"
+                          type="text"
+                          value={lessonPdfUrl.startsWith('data:') ? '(Arquivo PDF Carregado do Computador)' : lessonPdfUrl}
+                          onChange={(e) => {
+                            if (!lessonPdfUrl.startsWith('data:')) {
+                              setLessonPdfUrl(e.target.value);
+                            }
+                          }}
+                          disabled={lessonPdfUrl.startsWith('data:')}
+                          placeholder="Ex: https://meusite.com/apostila.pdf"
+                          className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 disabled:opacity-60"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Resumo / Conteúdo do PDF:</label>
+                      <input
+                        id="input-lesson-pdf-summary"
+                        type="text"
+                        value={lessonPdfSummary}
+                        onChange={(e) => setLessonPdfSummary(e.target.value)}
+                        placeholder="Ex: Tabela de posições de mãos, inversões e trechos cifrados do louvor."
+                        className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
+                      />
+                    </div>
                   </div>
                 </div>
+              )}
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Resumo / Conteúdo do PDF:</label>
-                  <input
-                    id="input-lesson-pdf-summary"
-                    type="text"
-                    value={lessonPdfSummary}
-                    onChange={(e) => setLessonPdfSummary(e.target.value)}
-                    placeholder="Ex: Tabela de posições de mãos, inversões e trechos cifrados do louvor."
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900"
-                  />
+              {lessonModalTab === 'quiz' && (
+                <div className="space-y-5">
+                  {/* Passing Score Threshold Card */}
+                  <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                          <Award className="w-4 h-4 text-sky-600" />
+                          <span>Porcentagem Mínima para Passar para a Próxima Aula</span>
+                        </h4>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          Defina individualmente a nota mínima necessária nesta aula para liberar a próxima aula ao aluno.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          id="input-lesson-passing-score"
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={lessonPassingScore}
+                          onChange={(e) => setLessonPassingScore(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+                          className="w-20 p-2 bg-white border border-sky-300 rounded-xl text-sm font-black text-sky-900 text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500"
+                        />
+                        <span className="text-sm font-extrabold text-sky-900">%</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {[50, 60, 70, 80, 100].map(preset => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setLessonPassingScore(preset)}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer whitespace-nowrap ${
+                            lessonPassingScore === preset
+                              ? 'bg-sky-600 text-white border-sky-600'
+                              : 'bg-white text-slate-700 border-slate-300 hover:bg-sky-100'
+                          }`}
+                        >
+                          {preset}%
+                        </button>
+                      ))}
+                      <span className="text-[11px] font-semibold text-sky-900 ml-auto">
+                        Com {lessonQuiz.length} pergunta(s) e {lessonPassingScore}%, o aluno precisa acertar pelo menos{' '}
+                        <strong className="tabular-nums">
+                          {Math.ceil((lessonPassingScore / 100) * lessonQuiz.length)} de {lessonQuiz.length}
+                        </strong>.
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Quiz Questions Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                        <HelpCircle className="w-4 h-4 text-sky-600" />
+                        <span>Questões do Quiz da Aula ({lessonQuiz.length})</span>
+                      </h4>
+                      <p className="text-xs text-slate-600">Adicione, edite ou remova perguntas e escolha a alternativa correta.</p>
+                    </div>
+                    <button
+                      id="btn-admin-add-quiz-question"
+                      type="button"
+                      onClick={handleAddLessonQuizQuestion}
+                      className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Adicionar Pergunta</span>
+                    </button>
+                  </div>
+
+                  {/* Questions List */}
+                  <div className="space-y-4">
+                    {lessonQuiz.map((q, qIdx) => (
+                      <div key={q.id || qIdx} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                          <span className="text-xs font-extrabold text-sky-900 uppercase tracking-wider">
+                            Questão #{qIdx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLessonQuizQuestion(qIdx)}
+                            className="p-1.5 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title="Remover Pergunta"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Enunciado da Pergunta *</label>
+                          <input
+                            type="text"
+                            value={q.question}
+                            onChange={(e) => handleUpdateLessonQuizQuestion(qIdx, { question: e.target.value })}
+                            placeholder="Digite a pergunta para o aluno..."
+                            className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="block text-xs font-semibold text-slate-700">
+                            Alternativas (marque a resposta correta):
+                          </label>
+                          {q.options.map((opt, optIdx) => {
+                            const isCorrect = q.correctOptionIndex === optIdx;
+                            return (
+                              <div key={optIdx} className="flex items-center gap-2.5">
+                                <input
+                                  type="radio"
+                                  name={`admin_quiz_correct_${q.id || qIdx}`}
+                                  checked={isCorrect}
+                                  onChange={() => handleUpdateLessonQuizQuestion(qIdx, { correctOptionIndex: optIdx })}
+                                  className="w-4 h-4 text-sky-600 focus:ring-sky-500 cursor-pointer shrink-0"
+                                />
+                                <input
+                                  type="text"
+                                  value={opt}
+                                  onChange={(e) => handleUpdateLessonQuizOption(qIdx, optIdx, e.target.value)}
+                                  placeholder={`Alternativa ${optIdx + 1}`}
+                                  className={`flex-1 p-2 rounded-xl border text-xs text-slate-900 outline-none transition-colors ${
+                                    isCorrect
+                                      ? 'bg-emerald-50 border-emerald-400 font-semibold'
+                                      : 'bg-white border-slate-300 focus:border-sky-500'
+                                  }`}
+                                />
+                                {isCorrect && (
+                                  <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-md whitespace-nowrap shrink-0">
+                                    Correta
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">Explicação da Resposta Correta</label>
+                          <input
+                            type="text"
+                            value={q.explanation}
+                            onChange={(e) => handleUpdateLessonQuizQuestion(qIdx, { explanation: e.target.value })}
+                            placeholder="Explique por que esta alternativa é a correta..."
+                            className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
+              {lessonModalTab === 'security' && (
+                <div className="space-y-4">
+                  <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2.5 bg-sky-100 text-sky-700 rounded-xl border border-sky-200 shrink-0">
+                          <KeyRound className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-sm text-slate-900">Bloqueio Seletivo por Senha</h4>
+                          <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                            Ative esta opção somente nas aulas que exigem a senha obtida pelo aluno ao concluir a atividade em seu outro aplicativo externo.
+                          </p>
+                        </div>
+                      </div>
 
+                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input
+                          id="toggle-lesson-password-lock"
+                          type="checkbox"
+                          checked={lessonPasswordLockEnabled}
+                          onChange={(e) => setLessonPasswordLockEnabled(e.target.checked)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
+                      </label>
+                    </div>
 
-              {/* Ações do Modal */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => { setShowAddLessonModal(null); setEditingLessonData(null); }}
-                  className="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  id="btn-save-lesson-submit"
-                  type="button"
-                  disabled={isSavingModules}
-                  onClick={() => handleSaveLesson()}
-                  className="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-75 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{editingLessonData ? 'Salvar Mudanças da Aula no Sistema' : 'Criar e Salvar Aula no Sistema'}</span>
-                </button>
-              </div>
+                    {lessonPasswordLockEnabled && (
+                      <div className="pt-3 border-t border-sky-200 space-y-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-800 mb-1">
+                            Senha para Desbloquear Esta Aula *
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="input-lesson-unlock-password"
+                              type={showLessonUnlockPassword ? 'text' : 'password'}
+                              value={lessonUnlockPassword}
+                              onChange={(e) => setLessonUnlockPassword(e.target.value)}
+                              placeholder="Digite a senha secreta que o aluno precisará informar"
+                              className="w-full p-2.5 pr-10 bg-white border border-sky-300 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowLessonUnlockPassword(prev => !prev)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                              title={showLessonUnlockPassword ? 'Ocultar senha' : 'Visualizar senha'}
+                            >
+                              {showLessonUnlockPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="p-3 bg-white border border-sky-200 rounded-xl text-xs text-slate-700 leading-relaxed">
+                          Esta plataforma <strong>nunca exibe nem dá dicas da senha aos alunos</strong>. O conteúdo da aula ficará bloqueado até o aluno digitar exatamente a senha definida acima.
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 sm:p-5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => { setShowAddLessonModal(null); setEditingLessonData(null); setLessonFormError(null); }}
+                className="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Cancelar
+              </button>
+              <button
+                id="btn-save-lesson-submit"
+                type="button"
+                disabled={isSavingModules}
+                onClick={() => handleSaveLesson()}
+                className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-75 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
+              >
+                <Save className="w-4 h-4" />
+                <span>{editingLessonData ? 'Salvar Mudanças da Aula no Sistema' : 'Criar e Salvar Aula no Sistema'}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -2778,22 +3170,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Admin User Edit Modal */}
       {editingUserForAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-sky-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-5 bg-sky-50 border-b border-sky-100 text-slate-900 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/30">
+                <div className="p-2.5 bg-white text-sky-600 rounded-xl border border-sky-200 shadow-2xs">
                   <Pencil className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base sm:text-lg">Editar Usuário (Painel Admin)</h3>
-                  <p className="text-xs text-slate-400">Modifique dados cadastrais, cargo e defina nova senha</p>
+                  <h3 className="font-extrabold text-base sm:text-lg text-slate-900">Editar Usuário (Painel Admin)</h3>
+                  <p className="text-xs text-slate-600">Modifique dados cadastrais, cargo e defina nova senha</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingUserForAdmin(null)}
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"
+                className="p-2 text-slate-500 hover:text-slate-800 hover:bg-white rounded-full transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2842,7 +3234,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    <Phone className="w-3.5 h-3.5 text-amber-600" /> Telefone / WhatsApp *
+                    <Phone className="w-3.5 h-3.5 text-sky-600" /> Telefone / WhatsApp *
                   </label>
                   <input
                     type="tel"
@@ -2855,9 +3247,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2">
-                <label className="block font-bold text-amber-950 flex items-center gap-1.5">
-                  <KeyRound className="w-4 h-4 text-amber-600" /> Redefinir Senha do Usuário
+              <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-2xl space-y-2">
+                <label className="block font-bold text-sky-950 flex items-center gap-1.5">
+                  <KeyRound className="w-4 h-4 text-sky-600" /> Redefinir Senha do Usuário
                 </label>
                 <input
                   type="text"
@@ -2866,7 +3258,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) => setAdminUserForm({ ...adminUserForm, password: e.target.value })}
                   className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 font-bold"
                 />
-                <p className="text-[10px] text-amber-800">
+                <p className="text-[10px] text-sky-800">
                   Como admin, você pode alterar diretamente a senha deste usuário.
                 </p>
               </div>
@@ -2932,7 +3324,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                  className="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Salvar Dados do Usuário</span>
@@ -2945,7 +3337,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* User Deletion Confirmation Modal */}
       {userToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="p-3 bg-rose-50 text-rose-600 rounded-2xl w-fit border border-rose-200">
               <Trash2 className="w-6 h-6" />
@@ -2982,9 +3374,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Module Deletion Confirmation Modal */}
       {moduleToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="p-3 bg-sky-50 text-sky-600 rounded-2xl w-fit border border-sky-200">
+            <div className="p-3 bg-rose-50 text-rose-600 rounded-2xl w-fit border border-rose-200">
               <Trash2 className="w-6 h-6" />
             </div>
             <div>
@@ -3006,7 +3398,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 disabled={isSavingModules}
                 onClick={handleConfirmDeleteModule}
-                className="px-5 py-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Excluir e Salvar Mudanças no Sistema</span>
@@ -3016,11 +3408,46 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
+      {/* SubModule Deletion Confirmation Modal */}
+      {subModuleToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="p-3 bg-rose-50 text-rose-600 rounded-2xl w-fit border border-rose-200">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-slate-900 text-base">Excluir Submódulo</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Tem certeza que deseja excluir o módulo <strong className="text-slate-800">"{subModuleToDelete.title}"</strong> e todas as suas aulas? As mudanças serão salvas no sistema.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setSubModuleToDelete(null)}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors whitespace-nowrap shrink-0"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isSavingModules}
+                onClick={handleConfirmDeleteSubModule}
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Excluir Módulo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Lesson Deletion Confirmation Modal */}
       {lessonToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="p-3 bg-sky-50 text-sky-600 rounded-2xl w-fit border border-sky-200">
+            <div className="p-3 bg-rose-50 text-rose-600 rounded-2xl w-fit border border-rose-200">
               <Trash2 className="w-6 h-6" />
             </div>
             <div>
@@ -3042,7 +3469,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 disabled={isSavingModules}
                 onClick={handleConfirmDeleteLesson}
-                className="px-5 py-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>Excluir e Salvar Mudanças no Sistema</span>
@@ -3092,7 +3519,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             Curso Gratuito
                           </span>
                         ) : (
-                          <span className="px-3 py-1 bg-amber-100 text-amber-950 rounded-xl text-xs font-black border border-amber-300">
+                          <span className="px-3 py-1 bg-sky-100 text-sky-950 rounded-xl text-xs font-black border border-sky-300">
                             Curso Pago: R$ {Number(m.price || 0).toFixed(2)}
                           </span>
                         )}
@@ -3245,8 +3672,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs animate-in fade-in duration-200 space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-purple-500/20 text-purple-900 rounded-full text-xs font-bold mb-1">
-                <Clock className="w-3.5 h-3.5 text-purple-700" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-sky-100 text-sky-900 rounded-full text-xs font-bold mb-1 border border-sky-200">
+                <Clock className="w-3.5 h-3.5 text-sky-700" />
                 <span>Auditoria Geral & Acessos</span>
               </div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900">Histórico de Login de Todos os Alunos</h2>
@@ -3332,7 +3759,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 key={sess.id || i}
                                 className={`text-[10px] px-2 py-0.5 rounded font-mono ${
                                   i === 0
-                                    ? 'bg-purple-100 text-purple-950 font-bold border border-purple-300 shadow-2xs'
+                                    ? 'bg-sky-100 text-sky-950 font-bold border border-sky-300 shadow-2xs'
                                     : 'bg-slate-100 text-slate-600 border border-slate-200'
                                 }`}
                                 title={`Login em ${new Date(sess.loginAt).toLocaleString('pt-BR')}`}
@@ -3353,7 +3780,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <td className="py-4 px-3 text-right">
                         <button
                           onClick={() => setSelectedStudentForReport(student)}
-                          className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-950 rounded-xl text-xs font-bold transition-colors border border-purple-200 inline-flex items-center gap-1"
+                          className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-950 rounded-xl text-xs font-bold transition-colors border border-sky-200 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <span>Ver Relatório</span>
                         </button>
@@ -3410,11 +3837,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal for adding a new user (Professor/Admin/Pastor) */}
       {showAddUserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-sky-200 max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-100 text-purple-900 rounded-xl">
+                <div className="p-2 bg-sky-100 text-sky-700 rounded-xl border border-sky-200">
                   <Plus className="w-5 h-5" />
                 </div>
                 <div>
@@ -3469,7 +3896,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={addUserForm.name}
                   onChange={(e) => setAddUserForm({ ...addUserForm, name: e.target.value })}
                   placeholder="Ex: Pr. Cláudio Duarte"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -3481,7 +3908,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={addUserForm.email}
                   onChange={(e) => setAddUserForm({ ...addUserForm, email: e.target.value })}
                   placeholder="professor@email.com"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -3492,7 +3919,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={addUserForm.phone}
                   onChange={(e) => setAddUserForm({ ...addUserForm, phone: e.target.value })}
                   placeholder="(11) 99999-9999"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -3504,7 +3931,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={addUserForm.password}
                   onChange={(e) => setAddUserForm({ ...addUserForm, password: e.target.value })}
                   placeholder="Senha forte"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -3526,7 +3953,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       churchRole: addUserForm.churchRole ? addUserForm.churchRole : roleLabels[newRole]
                     });
                   }}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-950 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-950 focus:bg-white focus:outline-sky-600"
                 >
                   <option value="aluno">Aluno (Acesso aos cursos e materiais)</option>
                   <option value="pastor">Pastor (Aprova acessos para alunos locais)</option>
@@ -3542,7 +3969,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={addUserForm.congregation}
                   onChange={(e) => setAddUserForm({ ...addUserForm, congregation: e.target.value })}
                   placeholder="Ex: Assembleia de Deus Sede"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-950 focus:bg-white focus:outline-sky-600"
                 />
               </div>
 
@@ -3556,7 +3983,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Cadastrar Conta</span>
@@ -3568,12 +3995,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
       {/* Modal to Assign Co-Professors and Pastors to a Specific Course */}
       {courseToAssignProfessors && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] flex flex-col space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-sky-200 max-h-[90vh] flex flex-col space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-indigo-100 text-indigo-900 rounded-2xl">
-                  <Users className="w-5 h-5 text-indigo-600" />
+                <div className="p-2.5 bg-sky-100 text-sky-900 rounded-2xl border border-sky-200">
+                  <Users className="w-5 h-5 text-sky-600" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 text-base sm:text-lg">
@@ -3594,12 +4021,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             {/* Primary Professor Info */}
-            <div className="p-3 bg-indigo-50/60 border border-indigo-100 rounded-2xl flex items-center justify-between text-xs">
+            <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-2xl flex items-center justify-between text-xs">
               <div>
-                <span className="text-[10px] font-extrabold uppercase text-indigo-800 tracking-wider">Professor Principal (Criador)</span>
+                <span className="text-[10px] font-extrabold uppercase text-sky-800 tracking-wider">Professor Principal (Criador)</span>
                 <p className="font-bold text-slate-900">{courseToAssignProfessors.professorName || 'Coordenação Geral'}</p>
               </div>
-              <span className="px-2.5 py-1 bg-indigo-100 text-indigo-900 font-bold rounded-lg text-[10px]">
+              <span className="px-2.5 py-1 bg-sky-100 text-sky-900 font-bold rounded-lg text-[10px] border border-sky-200">
                 Gestor Principal
               </span>
             </div>
@@ -3616,7 +4043,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={coProfSearchTerm}
                   onChange={(e) => setCoProfSearchTerm(e.target.value)}
                   placeholder="Buscar por nome, e-mail ou congregação..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-indigo-600"
+                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
                 />
               </div>
             </div>
@@ -3641,7 +4068,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         isPrimary
                           ? 'bg-slate-100 opacity-60 cursor-not-allowed'
                           : isChecked
-                            ? 'bg-indigo-50 border border-indigo-200 text-indigo-950 font-bold'
+                            ? 'bg-sky-50 border border-sky-200 text-sky-950 font-bold'
                             : 'hover:bg-slate-50 text-slate-700 cursor-pointer'
                       }`}
                     >
@@ -3651,7 +4078,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           disabled={isPrimary}
                           checked={isPrimary || isChecked}
                           onChange={() => handleToggleCoProfInModal(u.id)}
-                          className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer"
+                          className="w-4 h-4 text-sky-600 border-slate-300 rounded focus:ring-sky-500 cursor-pointer"
                         />
                         <img
                           src={u.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
@@ -3682,7 +4109,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Footer Buttons */}
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-              <span className="text-xs font-bold text-indigo-900 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
+              <span className="text-xs font-bold text-sky-900 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">
                 {selectedCoProfIds.length} professor(es)/pastor(es) selecionado(s)
               </span>
               <div className="flex items-center gap-2">
@@ -3696,7 +4123,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveCoProfessors}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Save className="w-4 h-4" />
                   <span>Salvar Relação</span>

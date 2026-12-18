@@ -409,11 +409,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
     <div className="max-w-7xl mx-auto px-4 py-8 text-slate-800 space-y-8 animate-in fade-in duration-300">
       
       {/* Top Banner & Profile */}
-      <div className="bg-linear-to-r from-slate-900 via-slate-800 to-sky-950 p-6 sm:p-8 rounded-3xl text-white shadow-xl border border-slate-700/60 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+      <div className="bg-sky-50 p-6 sm:p-8 rounded-3xl text-slate-900 shadow-sm border-2 border-sky-200 relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-sky-600 border-2 border-sky-400/40 overflow-hidden shadow-lg shrink-0 flex items-center justify-center font-black text-2xl text-white">
+            <div className="w-16 h-16 rounded-2xl bg-sky-600 border-2 border-sky-300 overflow-hidden shadow-md shrink-0 flex items-center justify-center font-black text-2xl text-white">
               {currentUser.avatar ? (
                 <img src={currentUser.avatar} alt={currentUser.name} className="w-full h-full object-cover" />
               ) : (
@@ -421,25 +420,25 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               )}
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-200">
                   Estúdio do Professor / Mestre
                 </span>
                 {syncStatus === 'syncing' && (
-                  <span className="text-[11px] font-bold text-amber-400 flex items-center gap-1">
+                  <span className="text-[11px] font-bold text-sky-700 flex items-center gap-1">
                     <RefreshCw className="w-3 h-3 animate-spin" /> Sincronizando...
                   </span>
                 )}
                 {syncStatus === 'saved' && (
-                  <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+                  <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" /> Salvo no Firestore
                   </span>
                 )}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black mt-1 text-white">
+              <h1 className="text-2xl sm:text-3xl font-black mt-1 text-slate-900">
                 {currentUser.name}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300">
+              <p className="text-xs sm:text-sm text-slate-600">
                 Gerencie todos os cursos, módulos, vídeos do YouTube, apostilas em PDF, atividades interativas de piano e quizzes.
               </p>
             </div>
@@ -449,7 +448,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <button
               id="btn-teacher-create-course"
               onClick={handleOpenCreateCourse}
-              className="px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm transition-all shadow-lg shadow-sky-500/30 flex items-center gap-2 active:scale-95 cursor-pointer"
+              className="px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm transition-all shadow-md flex items-center gap-2 active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
             >
               <PlusCircle className="w-5 h-5" />
               <span>Criar Novo Curso</span>
@@ -458,30 +457,30 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
         </div>
 
         {/* Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-6 border-t border-slate-700/60 text-center">
-          <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-            <div className="text-xl sm:text-2xl font-black text-white">{totalCourses}</div>
-            <div className="text-[11px] text-slate-400 font-semibold">Cursos no Sistema</div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-6 border-t border-sky-200 text-center">
+          <div className="bg-white p-3 rounded-2xl border border-sky-200 shadow-2xs">
+            <div className="text-xl sm:text-2xl font-black text-slate-900">{totalCourses}</div>
+            <div className="text-[11px] text-slate-500 font-semibold">Cursos no Sistema</div>
           </div>
-          <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-            <div className="text-xl sm:text-2xl font-black text-sky-400">{totalSubModules}</div>
-            <div className="text-[11px] text-slate-400 font-semibold">Módulos Estruturados</div>
+          <div className="bg-white p-3 rounded-2xl border border-sky-200 shadow-2xs">
+            <div className="text-xl sm:text-2xl font-black text-sky-700">{totalSubModules}</div>
+            <div className="text-[11px] text-slate-500 font-semibold">Módulos Estruturados</div>
           </div>
-          <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-            <div className="text-xl sm:text-2xl font-black text-emerald-400">{totalLessons}</div>
-            <div className="text-[11px] text-slate-400 font-semibold">Aulas Totais</div>
+          <div className="bg-white p-3 rounded-2xl border border-sky-200 shadow-2xs">
+            <div className="text-xl sm:text-2xl font-black text-emerald-700">{totalLessons}</div>
+            <div className="text-[11px] text-slate-500 font-semibold">Aulas Totais</div>
           </div>
-          <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-            <div className="text-xl sm:text-2xl font-black text-purple-400">{totalPdfs}</div>
-            <div className="text-[11px] text-slate-400 font-semibold">Apostilas PDF</div>
+          <div className="bg-white p-3 rounded-2xl border border-sky-200 shadow-2xs">
+            <div className="text-xl sm:text-2xl font-black text-sky-700">{totalPdfs}</div>
+            <div className="text-[11px] text-slate-500 font-semibold">Apostilas PDF</div>
           </div>
-          <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-            <div className="text-xl sm:text-2xl font-black text-amber-400">{totalActivities}</div>
-            <div className="text-[11px] text-slate-400 font-semibold">Teclado Interativo</div>
+          <div className="bg-white p-3 rounded-2xl border border-sky-200 shadow-2xs">
+            <div className="text-xl sm:text-2xl font-black text-sky-700">{totalActivities}</div>
+            <div className="text-[11px] text-slate-500 font-semibold">Teclado Interativo</div>
           </div>
-          <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-            <div className="text-xl sm:text-2xl font-black text-rose-400">{totalQuizzes}</div>
-            <div className="text-[11px] text-slate-400 font-semibold">Quizzes Criados</div>
+          <div className="bg-white p-3 rounded-2xl border border-sky-200 shadow-2xs">
+            <div className="text-xl sm:text-2xl font-black text-sky-700">{totalQuizzes}</div>
+            <div className="text-[11px] text-slate-500 font-semibold">Quizzes Criados</div>
           </div>
         </div>
       </div>
@@ -494,7 +493,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           className={`px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             activeTeacherTab === 'courses'
               ? 'bg-sky-600 text-white shadow-sm'
-              : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
+              : 'bg-white hover:bg-sky-50 text-slate-700 border border-slate-200'
           }`}
         >
           <BookOpen className="w-4 h-4" />
@@ -507,10 +506,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           className={`px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
             activeTeacherTab === 'pastors'
               ? 'bg-sky-600 text-white shadow-sm'
-              : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
+              : 'bg-white hover:bg-sky-50 text-slate-700 border border-slate-200'
           }`}
         >
-          <KeyRound className="w-4 h-4 text-amber-500" />
+          <KeyRound className={`w-4 h-4 ${activeTeacherTab === 'pastors' ? 'text-white' : 'text-sky-600'}`} />
           <span>Autorização de Pastores & Cupons</span>
         </button>
       </div>
@@ -597,7 +596,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-slate-100">
                   <div className="flex items-start gap-4">
                     {/* Cover Thumbnail */}
-                    <div className="w-20 h-24 sm:w-24 sm:h-32 rounded-2xl overflow-hidden bg-slate-900 shrink-0 relative shadow-sm border border-slate-200">
+                    <div className="w-20 h-24 sm:w-24 sm:h-32 rounded-2xl overflow-hidden bg-sky-50 shrink-0 relative shadow-sm border border-sky-200">
                       <img 
                         src={course.coverImage || 'https://images.unsplash.com/photo-1520523839898-507127053c37?w=800'} 
                         alt={course.title}
@@ -745,17 +744,17 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                       </span>
                                     )}
                                     {lesson.chordsHighlight && lesson.chordsHighlight.length > 0 && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
                                         <Music className="w-2.5 h-2.5" /> {lesson.chordsHighlight.length} Cifras
                                       </span>
                                     )}
                                     {lesson.interactiveActivity?.enabled && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
                                         <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
                                       </span>
                                     )}
                                     {lesson.quiz && lesson.quiz.length > 0 && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md">
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
                                         <HelpCircle className="w-2.5 h-2.5" /> Quiz ({lesson.quiz.length})
                                       </span>
                                     )}
@@ -851,7 +850,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                               {/* Submodule Bar */}
                               <div className="p-4 bg-slate-100/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 flex-1 min-w-[240px]">
-                                  <span className="w-7 h-7 rounded-xl bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0">
+                                  <span className="w-7 h-7 rounded-xl bg-sky-600 text-white font-black text-xs flex items-center justify-center shrink-0">
                                     {smIndex + 1}
                                   </span>
 
@@ -976,17 +975,17 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                                 </span>
                                               )}
                                               {lesson.chordsHighlight && lesson.chordsHighlight.length > 0 && (
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
                                                   <Music className="w-2.5 h-2.5" /> {lesson.chordsHighlight.length} Cifras
                                                 </span>
                                               )}
                                               {lesson.interactiveActivity?.enabled && (
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
                                                   <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
                                                 </span>
                                               )}
                                               {lesson.quiz && lesson.quiz.length > 0 && (
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-600 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md">
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
                                                   <HelpCircle className="w-2.5 h-2.5" /> Quiz ({lesson.quiz.length})
                                                 </span>
                                               )}
@@ -1105,7 +1104,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
       {/* Course Delete Confirmation Modal */}
       {courseToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="p-3 bg-rose-50 text-rose-600 rounded-2xl w-fit border border-rose-200">
               <Trash2 className="w-6 h-6" />
@@ -1139,7 +1138,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
       {/* SubModule Delete Confirmation Modal */}
       {subModuleToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="p-3 bg-rose-50 text-rose-600 rounded-2xl w-fit border border-rose-200">
               <Trash2 className="w-6 h-6" />
@@ -1173,7 +1172,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
       {/* Lesson Delete Confirmation Modal */}
       {lessonToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="p-3 bg-rose-50 text-rose-600 rounded-2xl w-fit border border-rose-200">
               <Trash2 className="w-6 h-6" />

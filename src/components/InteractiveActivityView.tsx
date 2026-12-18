@@ -302,16 +302,16 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
   const allCompleted = passedQuestions.length >= questions.length || isCompleted;
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 text-white shadow-2xl space-y-6 animate-in fade-in">
+    <div className="bg-white border border-sky-200 rounded-3xl p-5 sm:p-7 text-slate-900 shadow-sm space-y-6 animate-in fade-in">
       {/* Activity Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-sky-100 pb-5">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-amber-500/20 text-amber-400 rounded-2xl border border-amber-500/30 shrink-0">
+          <div className="p-3 bg-sky-50 text-sky-600 rounded-2xl border border-sky-200 shrink-0">
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400 font-medium">
-              <span className="text-amber-300 font-extrabold uppercase tracking-wider">
+            <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 font-medium">
+              <span className="text-sky-700 font-extrabold uppercase tracking-wider">
                 {currentQ.type === 'single_note' ? 'Nota Única' : currentQ.type === 'chord' ? 'Montar Acorde' : currentQ.type === 'scale' ? 'Executar Escala' : 'Campo Harmônico'}
               </span>
               <span>·</span>
@@ -319,7 +319,7 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
               <span>·</span>
               <span>{lessonTitle}</span>
             </div>
-            <h3 className="text-lg sm:text-xl font-black text-white mt-1">
+            <h3 className="text-lg sm:text-xl font-black text-slate-900 mt-1">
               {activity.title || 'Desafio Prático no Teclado'}
             </h3>
           </div>
@@ -328,17 +328,17 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
         {/* Completion Badge or Mode Toggle */}
         <div className="flex items-center gap-2 shrink-0">
           {allCompleted ? (
-            <div className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3.5 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 shadow-sm">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Desafio Concluído ✓</span>
+            <div className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 shadow-xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>Desafio Concluído</span>
             </div>
           ) : (
             <button
               onClick={() => setFreePlayMode(!freePlayMode)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 cursor-pointer ${
                 freePlayMode
-                  ? 'bg-amber-400 text-slate-950 border-amber-300'
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                  ? 'bg-sky-600 text-white border-sky-600'
+                  : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200'
               }`}
             >
               <Music className="w-3.5 h-3.5" />
@@ -349,24 +349,24 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
       </div>
 
       {/* Question Prompt & Orientations Box */}
-      <div className="bg-gradient-to-r from-slate-800/90 to-slate-850/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 space-y-2 relative overflow-hidden">
+      <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 sm:p-5 space-y-2 relative overflow-hidden">
         <div className="flex items-start gap-3">
-          <div className="p-2.5 bg-amber-400 text-slate-950 rounded-xl font-extrabold shrink-0 text-xs">
+          <div className="p-2.5 bg-sky-600 text-white rounded-xl font-extrabold shrink-0 text-xs">
             Exercício {currentQuestionIndex + 1}
           </div>
           <div className="space-y-1">
-            <h4 className="font-extrabold text-amber-300 text-sm sm:text-base leading-snug">
+            <h4 className="font-extrabold text-sky-900 text-sm sm:text-base leading-snug">
               {currentQ.prompt}
             </h4>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-medium">
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
               {currentQ.instructions || 'Toque as notas correspondentes no teclado virtual abaixo.'}
             </p>
           </div>
         </div>
 
         {currentQ.explanation && isCurrentPassed && (
-          <div className="pt-3 border-t border-slate-700/60 mt-3 text-xs text-amber-200/90 flex items-start gap-2">
-            <HelpCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="pt-3 border-t border-sky-200 mt-3 text-xs text-sky-900 flex items-start gap-2">
+            <HelpCircle className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <span><strong>Explicação Teórica:</strong> {currentQ.explanation}</span>
           </div>
         )}
@@ -374,8 +374,8 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
 
       {/* Goal Tracker / Step Progress */}
       {!freePlayMode && (
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
+        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+          <div className="flex items-center justify-between text-xs text-slate-600 font-semibold">
             <span>Progresso da Questão:</span>
             {currentQ.type === 'scale' && (
               <span>Passo {Math.min(scaleStepIndex + 1, currentQ.targetNotes.length)} de {currentQ.targetNotes.length}</span>
@@ -398,15 +398,15 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
                     key={idx}
                     className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 shrink-0 transition-all ${
                       isPassedStep
-                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                        ? 'bg-emerald-500 text-white shadow-xs'
                         : isCurrentStep
-                        ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-300 animate-pulse'
-                        : 'bg-slate-800 text-slate-500 border border-slate-700'
+                        ? 'bg-sky-600 text-white ring-2 ring-sky-300 animate-pulse'
+                        : 'bg-white text-slate-500 border border-slate-200'
                     }`}
                   >
                     <span>{idx + 1}.</span>
                     <span>{matchNoteKey ? `${matchNoteKey.namePt} (${matchNoteKey.label})` : nNote}</span>
-                    {isPassedStep && <CheckCircle2 className="w-3.5 h-3.5 text-slate-950" />}
+                    {isPassedStep && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
                   </div>
                 );
               })}
@@ -425,15 +425,15 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
                     key={idx}
                     className={`px-3 py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 shrink-0 transition-all border ${
                       isPassedStep
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                        ? 'bg-emerald-500 text-white border-emerald-500'
                         : isCurrentStep
-                        ? 'bg-amber-400 text-slate-950 border-amber-300 ring-2 ring-amber-300 animate-pulse'
-                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                        ? 'bg-sky-600 text-white border-sky-600 ring-2 ring-sky-300 animate-pulse'
+                        : 'bg-white text-slate-600 border-slate-200'
                     }`}
                   >
                     <span className="text-[10px] uppercase">{step.degreeLabel}</span>
                     <span className="text-sm font-black">{step.chordName}</span>
-                    {isPassedStep && <CheckCircle2 className="w-3.5 h-3.5 text-slate-950 mt-0.5" />}
+                    {isPassedStep && <CheckCircle2 className="w-3.5 h-3.5 text-white mt-0.5" />}
                   </div>
                 );
               })}
@@ -443,7 +443,7 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
           {/* Chord Targets List */}
           {currentQ.type === 'chord' && (
             <div className="flex items-center gap-2 flex-wrap pt-1">
-              <span className="text-xs text-slate-300 font-bold">Notas Requeridas no Acorde:</span>
+              <span className="text-xs text-slate-700 font-bold">Notas Requeridas no Acorde:</span>
               {currentQ.targetNotes.map((tn, idx) => {
                 const matchKey = PIANO_NOTES.find(pn => pn.note.toUpperCase() === tn.toUpperCase() || pn.label.toUpperCase() === tn.toUpperCase());
                 const isSelected = selectedNotes.some(sn => sn.toUpperCase() === tn.toUpperCase() || getPitchClass(sn) === getPitchClass(tn));
@@ -453,12 +453,12 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
                     key={idx}
                     className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
                       isSelected
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                        : 'bg-slate-800 text-slate-300 border-slate-700'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        : 'bg-white text-slate-700 border-slate-200'
                     }`}
                   >
                     <span>{matchKey ? `${matchKey.namePt} (${matchKey.label})` : tn}</span>
-                    {isSelected ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> : <span className="text-slate-500">◯</span>}
+                    {isSelected ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <span className="text-slate-400">◯</span>}
                   </span>
                 );
               })}
@@ -469,20 +469,20 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
 
       {/* Interactive Piano Keyboard */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
+        <div className="flex items-center justify-between text-xs text-slate-600 font-semibold">
           <span className="flex items-center gap-1.5">
-            <Volume2 className="w-4 h-4 text-amber-400" />
+            <Volume2 className="w-4 h-4 text-sky-600" />
             <span>Teclado Interativo (Toque nas teclas para emitir som e responder):</span>
           </span>
           <div className="flex items-center gap-3">
             {currentQ.hideKeyLabels && (
-              <span className="text-[10px] bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30 font-bold">
-                🔒 Nomes das teclas ocultos pelo professor
+              <span className="text-[10px] bg-sky-50 text-sky-800 px-2 py-0.5 rounded border border-sky-200 font-bold">
+                Nomes das teclas ocultos pelo professor
               </span>
             )}
             <button
               onClick={handleResetQuestion}
-              className="text-amber-400 hover:text-amber-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="text-sky-600 hover:text-sky-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Limpar Teclas</span>
@@ -492,7 +492,7 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
 
         {/* Scrollable Drag Keyboard */}
         <div ref={pianoScrollRef} className="relative overflow-x-auto pb-2 select-none">
-          <div className="flex min-w-[720px] h-36 bg-slate-950 p-2 rounded-2xl border border-slate-800 relative justify-center shadow-inner">
+          <div className="flex min-w-[720px] h-36 bg-slate-100 p-2 rounded-2xl border border-slate-200 relative justify-center shadow-inner">
             {PIANO_NOTES.filter(n => !n.isBlack).map((whiteKey) => {
               const isSelectedChordNote = selectedNotes.includes(whiteKey.note);
               const isTargetForScale = currentQ.type === 'scale' && getPitchClass(currentQ.targetNotes[scaleStepIndex] || '') === getPitchClass(whiteKey.note);
@@ -502,18 +502,18 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
                   {/* White Key */}
                   <button
                     onClick={() => handleKeyClick(whiteKey)}
-                    className={`w-full h-full rounded-b-xl transition-all duration-100 flex flex-col justify-end pb-2.5 items-center shadow-md active:translate-y-1 cursor-pointer ${
+                    className={`w-full h-full rounded-b-xl transition-all duration-100 flex flex-col justify-end pb-2.5 items-center shadow-sm active:translate-y-1 cursor-pointer ${
                       isSelectedChordNote
-                        ? 'bg-amber-400 text-slate-950 font-black ring-4 ring-amber-300/60'
+                        ? 'bg-sky-600 text-white font-black ring-2 ring-sky-300'
                         : isTargetForScale
-                        ? 'bg-amber-100 text-slate-950 border-2 border-amber-400 animate-pulse'
-                        : 'bg-white hover:bg-slate-100 text-slate-900 border border-slate-300'
+                        ? 'bg-sky-100 text-sky-950 border-2 border-sky-500 animate-pulse'
+                        : 'bg-white hover:bg-sky-50 text-slate-900 border border-slate-300'
                     }`}
                   >
                     {!currentQ.hideKeyLabels && (
                       <>
                         <span className="text-[10px] font-extrabold">{whiteKey.namePt}</span>
-                        <span className="text-[9px] font-black text-slate-500 leading-none">{whiteKey.label}</span>
+                        <span className={`text-[9px] font-black leading-none ${isSelectedChordNote ? 'text-sky-100' : 'text-slate-500'}`}>{whiteKey.label}</span>
                       </>
                     )}
                   </button>
@@ -538,12 +538,12 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
                         style={{ left: '62%', width: '72%', height: '60%' }}
                         className={`absolute top-0 z-20 rounded-b-lg transition-all duration-100 flex flex-col justify-end pb-2 items-center shadow-lg active:translate-y-0.5 cursor-pointer ${
                           isSelectedBlack
-                            ? 'bg-amber-400 text-slate-950 font-bold ring-2 ring-amber-300'
-                            : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700'
+                            ? 'bg-sky-600 text-white font-bold ring-2 ring-sky-300 border border-sky-500'
+                            : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
                         }`}
                       >
                         {!currentQ.hideKeyLabels && (
-                          <span className="text-[8px] font-bold text-amber-300 leading-none mb-0.5">{blackNote.namePt}</span>
+                          <span className="text-[8px] font-bold text-sky-200 leading-none mb-0.5">{blackNote.namePt}</span>
                         )}
                       </button>
                     );
@@ -560,7 +560,7 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
         <div className="flex justify-end pt-1">
           <button
             onClick={handleConfirmAnswer}
-            className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm rounded-2xl shadow-lg transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+            className="px-6 py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
           >
             <Check className="w-4 h-4" />
             <span>
@@ -572,20 +572,20 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
 
       {/* Feedback & Result Card / Next Question */}
       {feedbackMessage && (
-        <div className={`p-4 rounded-2xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md animate-in zoom-in-95 duration-200 ${
+        <div className={`p-4 rounded-2xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs animate-in zoom-in-95 duration-200 ${
           isCurrentPassed
-            ? 'bg-emerald-500 text-slate-950 border border-emerald-400'
+            ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
             : status === 'error'
-            ? 'bg-slate-900 text-slate-100 border border-slate-700'
-            : 'bg-slate-800 text-amber-300 border border-slate-700'
+            ? 'bg-rose-50 text-rose-900 border border-rose-200'
+            : 'bg-sky-50 text-sky-900 border border-sky-200'
         }`}>
           <div className="flex items-center gap-2.5">
             {isCurrentPassed ? (
-              <Award className="w-6 h-6 text-slate-950 shrink-0" />
+              <Award className="w-6 h-6 text-emerald-600 shrink-0" />
             ) : status === 'error' ? (
-              <AlertCircle className="w-6 h-6 text-amber-400 shrink-0" />
+              <AlertCircle className="w-6 h-6 text-rose-600 shrink-0" />
             ) : (
-              <Volume2 className="w-5 h-5 text-amber-400 shrink-0" />
+              <Volume2 className="w-5 h-5 text-sky-600 shrink-0" />
             )}
             <span>{feedbackMessage}</span>
           </div>
@@ -596,7 +596,7 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
               {currentQuestionIndex < questions.length - 1 ? (
                 <button
                   onClick={handleNextQuestion}
-                  className="px-5 py-2.5 bg-slate-950 hover:bg-slate-900 text-amber-400 font-black text-xs rounded-xl transition-transform active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-transform active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Próxima Pergunta</span>
                   <ArrowRight className="w-4 h-4" />
@@ -604,9 +604,9 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
               ) : (
                 <button
                   onClick={onActivityCompleted}
-                  className="px-5 py-2.5 bg-slate-950 hover:bg-slate-900 text-emerald-400 font-black text-xs rounded-xl transition-transform active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-transform active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Concluir Atividade Prática ✓</span>
+                  <span>Concluir Atividade Prática</span>
                 </button>
               )}
             </div>

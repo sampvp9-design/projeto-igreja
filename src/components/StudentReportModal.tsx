@@ -41,8 +41,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   const isPastorCodeActive = Boolean(student.activeCodeUntil && new Date(student.activeCodeUntil) > new Date());
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-sky-100 relative max-h-[90vh] overflow-y-auto">
         <button
           id="btn-close-report-modal"
           onClick={onClose}
@@ -52,17 +52,17 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
         </button>
 
         {/* Header Profile */}
-        <div className="flex items-center gap-4 pb-6 border-b border-slate-100">
+        <div className="flex items-center gap-4 pb-6 border-b border-sky-100">
           <img
             src={student.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
             alt={student.name}
-            className="w-16 h-16 rounded-full object-cover border-2 border-amber-400 shrink-0"
+            className="w-16 h-16 rounded-full object-cover border-2 border-sky-400 shrink-0"
           />
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-xl font-extrabold text-slate-900">{student.name}</h3>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase border ${
-                isPastorCodeActive ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'
+                isPastorCodeActive ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-sky-100 text-sky-800 border-sky-300'
               }`}>
                 {isPastorCodeActive ? 'Acesso Ativo' : 'Acesso Pendente'}
               </span>
@@ -79,9 +79,9 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
             <p className="text-2xl font-black text-slate-900 mt-1">{completedCount} / {allLessons.length}</p>
           </div>
 
-          <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200 text-center">
-            <p className="text-xs font-semibold text-amber-800">Média Geral nos Quizzes</p>
-            <p className="text-2xl font-black text-amber-900 mt-1">{avgScore}%</p>
+          <div className="bg-sky-50 p-4 rounded-2xl border border-sky-200 text-center">
+            <p className="text-xs font-semibold text-sky-800">Média Geral nos Quizzes</p>
+            <p className="text-2xl font-black text-sky-900 mt-1">{avgScore}%</p>
           </div>
 
           <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 text-center">
@@ -94,20 +94,20 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
 
         {/* Certificate Completion Badge if 100% */}
         {completedCount === allLessons.length && allLessons.length > 0 && (
-          <div className="mb-6 p-4 bg-gradient-to-r from-amber-500 to-amber-400 rounded-2xl text-slate-950 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
+          <div className="mb-6 p-4 bg-gradient-to-r from-sky-600 to-sky-500 rounded-2xl text-white flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-slate-950 text-amber-400 rounded-xl shrink-0">
+              <div className="p-2.5 bg-white/20 text-white rounded-xl shrink-0">
                 <Award className="w-6 h-6" />
               </div>
               <div>
                 <h4 className="font-extrabold text-sm">Certificado Liberado (100% Concluído)</h4>
-                <p className="text-xs text-slate-900 font-medium">Este aluno concluiu a grade completa e possui certificado válido.</p>
+                <p className="text-xs text-sky-100 font-medium">Este aluno concluiu a grade completa e possui certificado válido.</p>
               </div>
             </div>
             <button
               id="btn-report-view-certificate"
               onClick={() => setIsCertOpen(true)}
-              className="w-full sm:w-auto px-4 py-2 bg-slate-950 hover:bg-slate-900 text-amber-400 font-black text-xs rounded-xl transition-transform active:scale-95 shrink-0 flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto px-4 py-2 bg-white hover:bg-sky-50 text-sky-700 font-black text-xs rounded-xl transition-transform active:scale-95 shrink-0 flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Award className="w-4 h-4" />
               <span>Ver Certificado PDF</span>
@@ -118,7 +118,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
         {/* Detailed Lesson Breakdown */}
         <div className="space-y-4">
           <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-amber-600" /> Relatório Detalhado por Aula
+            <BookOpen className="w-4 h-4 text-sky-600" /> Relatório Detalhado por Aula
           </h4>
 
           <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
@@ -145,7 +145,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                     </span>
 
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                      prog?.quizPassed ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-500'
+                      prog?.quizPassed ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-500'
                     }`}>
                       Quiz: {prog?.quizPassed ? `${prog.quizScore}%` : 'Não feito'}
                     </span>

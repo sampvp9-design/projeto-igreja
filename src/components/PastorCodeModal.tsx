@@ -16,11 +16,11 @@ export const PastorCodeModal: React.FC<PastorCodeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-sky-100 relative overflow-hidden">
         {/* Decorative corner glow */}
         <div className={`absolute top-0 right-0 w-32 h-32 -mr-16 -mt-16 rounded-full opacity-10 pointer-events-none ${
-          currentStatus.isValid ? 'bg-emerald-500' : 'bg-amber-500'
+          currentStatus.isValid ? 'bg-emerald-500' : 'bg-sky-500'
         }`} />
 
         <button
@@ -35,7 +35,7 @@ export const PastorCodeModal: React.FC<PastorCodeModalProps> = ({
           <div className={`p-3 rounded-2xl border ${
             currentStatus.isValid 
               ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' 
-              : 'bg-amber-500/10 text-amber-600 border-amber-500/20'
+              : 'bg-sky-500/10 text-sky-600 border-sky-500/20'
           }`}>
             <ShieldCheck className="w-6 h-6" />
           </div>
@@ -61,16 +61,16 @@ export const PastorCodeModal: React.FC<PastorCodeModalProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="inline-flex p-4 bg-amber-50 text-amber-600 rounded-full border border-amber-100">
+              <div className="inline-flex p-4 bg-sky-50 text-sky-600 rounded-full border border-sky-100">
                 <Clock className="w-12 h-12" />
               </div>
               <div className="space-y-2">
-                <h4 className="text-lg font-black text-amber-950">Acesso Pendente de Liberação</h4>
+                <h4 className="text-lg font-black text-sky-950">Acesso Pendente de Liberação</h4>
                 <p className="text-xs text-slate-600 leading-relaxed max-w-xs mx-auto">
                   O acesso à plataforma de estudos é liberado diretamente pelo pastor responsável pela sua congregação ou pela coordenação de música.
                 </p>
-                <div className="p-3 bg-amber-50/50 border border-amber-200/50 rounded-2xl text-[11px] text-amber-900 font-medium text-left mt-3">
-                  💡 <strong>Como funciona?</strong> Seu pastor pode aprovar o seu cadastro no painel pastoral <strong>a qualquer momento</strong>. Assim que ele clicar em aprovar, o curso será desbloqueado instantaneamente!
+                <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-2xl text-[11px] text-sky-900 font-medium text-left mt-3">
+                  <strong>Como funciona?</strong> Seu pastor pode aprovar o seu cadastro no painel pastoral <strong>a qualquer momento</strong>. Assim que ele clicar em aprovar, o curso será desbloqueado instantaneamente!
                 </div>
               </div>
             </div>
@@ -85,7 +85,7 @@ export const PastorCodeModal: React.FC<PastorCodeModalProps> = ({
             className={`w-full py-2.5 text-xs font-bold rounded-xl transition-all shadow-xs ${
               currentStatus.isValid
                 ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                : 'bg-slate-800 hover:bg-slate-700 text-white'
+                : 'bg-sky-600 hover:bg-sky-700 text-white'
             }`}
           >
             {currentStatus.isValid ? 'Entendido, Bons Estudos!' : 'Fechar e Aguardar'}

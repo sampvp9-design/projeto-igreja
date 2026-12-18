@@ -72,23 +72,23 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-100 relative overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-sky-100 relative overflow-hidden">
         
         {/* Fixed Header */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-50/50 shrink-0">
+        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-sky-100 bg-sky-50/70 shrink-0">
           <div className="flex items-center gap-3">
             <img
               src={student.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
               alt={student.name}
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover border-2 border-amber-400 shrink-0"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-cover border-2 border-sky-400 shrink-0"
             />
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
                   Liberar Acesso
                 </h3>
-                <span className="px-2 py-0.5 bg-amber-100 text-amber-950 font-bold text-[10px] rounded-md border border-amber-300">
+                <span className="px-2 py-0.5 bg-sky-100 text-sky-800 font-bold text-[10px] rounded-md border border-sky-200">
                   Defina o Tempo
                 </span>
               </div>
@@ -110,8 +110,8 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
         {/* Scrollable Body */}
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto custom-scrollbar">
           {/* Mandatory Selection Notice */}
-          <div className="bg-amber-50 border border-amber-200/80 p-3 rounded-2xl text-xs text-amber-950 flex items-start gap-2.5">
-            <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="bg-sky-50 border border-sky-200 p-3 rounded-2xl text-xs text-sky-900 flex items-start gap-2.5">
+            <Clock className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               Defina o tempo em <strong>Horas</strong> ou <strong>Dias</strong>. Após o prazo expirar, o aluno precisará de nova autorização para assistir às aulas.
             </p>
@@ -121,7 +121,7 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between text-xs font-bold text-slate-800">
               <span className="uppercase tracking-wider">Tempo de Validade:</span>
-              <span className="text-amber-600 font-black text-xs sm:text-sm bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200">
+              <span className="text-sky-700 font-black text-xs sm:text-sm bg-sky-50 px-2.5 py-0.5 rounded-lg border border-sky-200">
                 {durationSummaryText}
               </span>
             </div>
@@ -140,13 +140,13 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
                     }}
                     className={`p-2.5 sm:p-3 rounded-2xl border text-left transition-all relative ${
                       isSelected
-                        ? 'bg-amber-50 border-amber-500 text-amber-950 font-bold shadow-sm ring-2 ring-amber-400/30'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-sky-50 border-sky-500 text-sky-950 font-bold shadow-sm ring-2 ring-sky-400/30'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50/50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs sm:text-sm font-black">{opt.label}</span>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
                     </div>
                     <span className="text-[10px] text-slate-500 block mt-0.5">{opt.desc}</span>
                   </button>
@@ -160,13 +160,13 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
                 onClick={() => setIsCustomMode(true)}
                 className={`p-2.5 sm:p-3 rounded-2xl border text-left transition-all ${
                   isCustomMode
-                    ? 'bg-amber-50 border-amber-500 text-amber-950 font-bold shadow-sm ring-2 ring-amber-400/30'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    ? 'bg-sky-50 border-sky-500 text-sky-950 font-bold shadow-sm ring-2 ring-sky-400/30'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50/50'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs sm:text-sm font-black">Personalizado</span>
-                  {isCustomMode && <Check className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                  {isCustomMode && <Check className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
                 </div>
                 <span className="text-[10px] text-slate-500 block mt-0.5">Horas / Dias</span>
               </button>
@@ -180,14 +180,14 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
                 </label>
 
                 {/* Unit Switcher: Horas / Dias */}
-                <div className="flex items-center gap-1.5 p-1 bg-slate-200/70 rounded-xl">
+                <div className="flex items-center gap-1.5 p-1 bg-sky-100/70 rounded-xl">
                   <button
                     type="button"
                     id="btn-unit-hours"
                     onClick={() => setCustomUnit('hours')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
                       customUnit === 'hours'
-                        ? 'bg-amber-400 text-slate-950 shadow-sm'
+                        ? 'bg-sky-600 text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -199,7 +199,7 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
                     onClick={() => setCustomUnit('days')}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${
                       customUnit === 'days'
-                        ? 'bg-amber-400 text-slate-950 shadow-sm'
+                        ? 'bg-sky-600 text-white shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -215,7 +215,7 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
                     max="10000"
                     value={customValue}
                     onChange={(e) => setCustomValue(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                     placeholder={customUnit === 'hours' ? 'Ex: 6 (horas)' : 'Ex: 30 (dias)'}
                   />
                   <span className="text-xs font-extrabold text-slate-700 shrink-0 px-2 py-1 bg-slate-200 rounded-lg">
@@ -227,27 +227,27 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
           </div>
 
           {/* Expiration Preview Card */}
-          <div className="bg-slate-900 text-white p-3.5 sm:p-4 rounded-2xl space-y-1 border border-slate-800 shadow-inner">
-            <div className="flex items-center gap-2 text-amber-400 text-[11px] font-bold uppercase tracking-wider">
+          <div className="bg-sky-50 text-slate-900 p-3.5 sm:p-4 rounded-2xl space-y-1 border border-sky-200">
+            <div className="flex items-center gap-2 text-sky-700 text-[11px] font-bold uppercase tracking-wider">
               <Calendar className="w-3.5 h-3.5" />
               <span>Vencimento do Acesso:</span>
             </div>
-            <p className="text-sm sm:text-base font-black text-amber-300">
+            <p className="text-sm sm:text-base font-black text-sky-900">
               {formattedExpiration}
             </p>
-            <p className="text-[10px] sm:text-[11px] text-slate-400">
+            <p className="text-[10px] sm:text-[11px] text-slate-600">
               Após esta data/hora ({formattedExpiration}), o acesso expira automaticamente.
             </p>
           </div>
         </div>
 
         {/* Fixed Footer */}
-        <div className="p-3 sm:p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-2.5 shrink-0">
+        <div className="p-3 sm:p-4 border-t border-sky-100 bg-sky-50/50 flex items-center justify-end gap-2.5 shrink-0">
           <button
             id="btn-cancel-duration-modal"
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200/60 rounded-xl transition-colors"
+            className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200/60 rounded-xl transition-colors whitespace-nowrap shrink-0"
           >
             Cancelar
           </button>
@@ -255,9 +255,9 @@ export const ApprovalDurationModal: React.FC<ApprovalDurationModalProps> = ({
             id="btn-confirm-duration-modal"
             type="button"
             onClick={handleConfirm}
-            className="px-5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-1.5"
+            className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            <ShieldCheck className="w-4 h-4 text-slate-950" />
+            <ShieldCheck className="w-4 h-4 text-white" />
             <span>Confirmar Liberação ({durationSummaryText})</span>
           </button>
         </div>

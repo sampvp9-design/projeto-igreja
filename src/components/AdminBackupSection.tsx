@@ -578,16 +578,26 @@ export const AdminBackupSection: React.FC<AdminBackupSectionProps> = ({
                   </span>
                 </button>
               ) : (
-                <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 space-y-3">
-                  <div className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className={`p-4 rounded-xl border space-y-3 ${
+                  restoreMode === 'replace'
+                    ? 'border-rose-200 bg-rose-50'
+                    : 'border-sky-200 bg-sky-50'
+                }`}>
+                  <div className={`text-xs font-bold flex items-center gap-1.5 ${
+                    restoreMode === 'replace' ? 'text-rose-900' : 'text-sky-900'
+                  }`}>
+                    <AlertTriangle className={`w-4 h-4 shrink-0 ${
+                      restoreMode === 'replace' ? 'text-rose-600' : 'text-sky-600'
+                    }`} />
                     <span>
                       {restoreMode === 'replace'
                         ? 'Confirmação de Substituição Total'
                         : 'Confirmação de Mesclagem de Dados'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-amber-900">
+                  <p className={`text-[11px] ${
+                    restoreMode === 'replace' ? 'text-rose-800' : 'text-sky-800'
+                  }`}>
                     {restoreMode === 'replace'
                       ? 'Todos os cursos, usuários, códigos, ofertas e configurações serão substituídos pelo conteúdo deste arquivo (preservando sua conta admin atual e salvando um backup de segurança antes).'
                       : 'Os registros do arquivo serão restaurados e sobrescreverão itens com o mesmo ID, preservando cadastros novos criados depois do backup.'}

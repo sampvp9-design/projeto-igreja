@@ -208,10 +208,10 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
       {/* Main Upload / Preview Area */}
       {value ? (
         /* Preview Card */
-        <div className="relative group bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+        <div className="relative group bg-sky-50 rounded-2xl overflow-hidden border border-sky-200 shadow-sm">
           {/* Image Container with Dynamic Aspect Ratio */}
           <div 
-            className={`relative w-full flex items-center justify-center bg-slate-950 overflow-hidden ${
+            className={`relative w-full flex items-center justify-center bg-sky-50 overflow-hidden ${
               isAvatar ? 'h-36 sm:h-44' : aspectRatio === '21:9' ? 'aspect-[21/9]' : 'aspect-video'
             }`}
           >
@@ -322,9 +322,9 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
                   type="button"
                   id="btn-upload-camera"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-black rounded-xl shadow-md transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
+                  className="px-4 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-black rounded-xl shadow-xs transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
                 >
-                  <Camera className="w-4 h-4 text-sky-400" />
+                  <Camera className="w-4 h-4 text-sky-600" />
                   <span>Tirar com a Câmera</span>
                 </button>
               </div>
@@ -337,7 +337,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
       {showPresets && presets.length > 0 && (
         <div className="pt-1">
           <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-amber-500" />
+            <Sparkles className="w-3 h-3 text-sky-600" />
             <span>Ou escolha uma sugestão temática de capa:</span>
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

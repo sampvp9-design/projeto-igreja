@@ -54,21 +54,21 @@ export const AdModal: React.FC<AdModalProps> = ({
   const embedUrl = getYouTubeEmbedUrl(adVideo.youtubeVideoId || adVideo.youtubeUrl, true);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl bg-[#141414] rounded-2xl border border-amber-500/30 shadow-2xl overflow-y-auto max-h-[96vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-2 sm:p-4 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-3xl bg-white rounded-2xl border border-sky-200 shadow-2xl overflow-y-auto max-h-[96vh] flex flex-col">
         
         {/* Header Bar - Highly Compact and Responsive */}
-        <div className="px-3 py-2.5 sm:px-4 sm:py-3 bg-gradient-to-r from-amber-950/60 via-slate-900 to-amber-950/60 border-b border-amber-500/20 flex flex-col xs:flex-row xs:items-center justify-between gap-2.5">
+        <div className="px-3 py-2.5 sm:px-4 sm:py-3 bg-sky-50 border-b border-sky-200 flex flex-col xs:flex-row xs:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider uppercase bg-amber-500 text-slate-950 border border-amber-400 shrink-0">
-              Apoio à Obra 💖
+            <span className="px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider uppercase bg-sky-600 text-white shrink-0">
+              Apoio à Obra
             </span>
-            <span className="text-[11px] sm:text-xs font-bold text-slate-200 truncate">
+            <span className="text-[11px] sm:text-xs font-bold text-slate-900 truncate">
               {adVideo.title || 'Manter o Canal de Pé'}
             </span>
           </div>
  
-  <div className="flex items-center justify-between xs:justify-end gap-2 shrink-0">
+          <div className="flex items-center justify-between xs:justify-end gap-2 shrink-0">
             {/* Voluntary Donation Button */}
             {!disableContributionMessages && (
               <button
@@ -77,23 +77,23 @@ export const AdModal: React.FC<AdModalProps> = ({
                   onSkipAd();
                   onOpenOfferingModal();
                 }}
-                className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px] sm:text-xs rounded-lg shadow-md transition-all flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white font-bold text-[10px] sm:text-xs rounded-lg shadow-xs transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                <span>Ajuda Voluntária 🤝</span>
+                <span>Ajuda Voluntária</span>
               </button>
             )}
  
             {canSkip ? (
               <button
                 onClick={onSkipAd}
-                className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white font-black text-[10px] sm:text-xs rounded-lg shadow-md transition-all flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 bg-white hover:bg-sky-100 text-slate-800 border border-sky-200 font-bold text-[10px] sm:text-xs rounded-lg shadow-xs transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <span>Avançar Aula</span>
                 <SkipForward className="w-3 h-3 sm:w-4 sm:h-4" />
               </button>
             ) : (
-              <div className="px-2.5 py-1 bg-white/5 text-slate-300 font-bold text-[10px] sm:text-xs rounded-lg border border-white/10 flex items-center gap-1 shrink-0">
-                <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 animate-bounce" />
+              <div className="px-2.5 py-1 bg-white text-slate-700 font-bold text-[10px] sm:text-xs rounded-lg border border-sky-200 flex items-center gap-1 shrink-0">
+                <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-sky-600 animate-bounce" />
                 <span>Pular em {countdown}s</span>
               </div>
             )}
@@ -101,7 +101,7 @@ export const AdModal: React.FC<AdModalProps> = ({
         </div>
  
         {/* Video Player Box */}
-        <div className="relative aspect-video w-full bg-black">
+        <div className="relative aspect-video w-full bg-slate-900">
           {embedUrl ? (
             <iframe
               src={`${embedUrl}?autoplay=1&mute=0`}
@@ -111,7 +111,7 @@ export const AdModal: React.FC<AdModalProps> = ({
               allowFullScreen
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs sm:text-sm">
+            <div className="w-full h-full flex items-center justify-center text-slate-300 text-xs sm:text-sm">
               Carregando mensagem de apoio...
             </div>
           )}
@@ -119,13 +119,13 @@ export const AdModal: React.FC<AdModalProps> = ({
  
         {/* Bottom Banner: How to support */}
         {!disableContributionMessages && (
-          <div className="p-3.5 sm:p-4 bg-slate-900/90 border-t border-amber-500/20 flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
+          <div className="p-3.5 sm:p-4 bg-sky-50 border-t border-sky-200 flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
             <div className="space-y-0.5 text-center md:text-left">
-              <p className="font-extrabold text-amber-400 text-[11px] sm:text-xs flex items-center justify-center md:justify-start gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+              <p className="font-extrabold text-sky-900 text-[11px] sm:text-xs flex items-center justify-center md:justify-start gap-1.5">
+                <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
                 <span>Deseja apoiar nosso ministério e remover as mensagens?</span>
               </p>
-              <p className="text-slate-300 text-[10px] sm:text-[11px] font-medium leading-relaxed">
+              <p className="text-slate-600 text-[10px] sm:text-[11px] font-medium leading-relaxed">
                 Sua ajuda voluntária mantém este projeto de pé! Insira o código do seu pastor ou faça uma pequena oferta solidária a partir de <strong>R$ 0,10</strong> para isenção.
               </p>
             </div>
@@ -137,9 +137,9 @@ export const AdModal: React.FC<AdModalProps> = ({
                   onSkipAd();
                   onOpenCodeModal();
                 }}
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] sm:text-[11px] rounded-lg border border-slate-700 transition-colors flex items-center gap-1 cursor-pointer w-1/2 md:w-auto justify-center"
+                className="px-3 py-1.5 bg-white hover:bg-sky-100 text-slate-800 font-bold text-[10px] sm:text-[11px] rounded-lg border border-sky-200 transition-colors flex items-center gap-1 cursor-pointer w-1/2 md:w-auto justify-center whitespace-nowrap"
               >
-                <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                <KeyRound className="w-3.5 h-3.5 text-sky-600" />
                 <span>Código Pastor</span>
               </button>
  
@@ -149,7 +149,7 @@ export const AdModal: React.FC<AdModalProps> = ({
                   onSkipAd();
                   onOpenOfferingModal();
                 }}
-                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px] sm:text-[11px] rounded-lg shadow-md transition-colors flex items-center gap-1 cursor-pointer w-1/2 md:w-auto justify-center"
+                className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-[10px] sm:text-[11px] rounded-lg shadow-xs transition-colors flex items-center gap-1 cursor-pointer w-1/2 md:w-auto justify-center whitespace-nowrap"
               >
                 <HeartHandshake className="w-3.5 h-3.5" />
                 <span>Ofertar p/ Isentar</span>

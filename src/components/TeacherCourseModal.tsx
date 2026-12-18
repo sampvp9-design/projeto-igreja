@@ -510,7 +510,7 @@ export const TeacherCourseModal: React.FC<TeacherCourseModalProps> = ({
                     type="checkbox"
                     checked={isComingSoon}
                     onChange={e => setIsComingSoon(e.target.checked)}
-                    className="w-5 h-5 rounded text-amber-500 focus:ring-amber-500 cursor-pointer"
+                    className="w-5 h-5 rounded text-sky-600 focus:ring-sky-500 cursor-pointer"
                   />
                 </label>
               </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Lesson, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
 import { 
   X, Save, Video, Youtube, FileText, Upload, Paperclip, Music, 
-  HelpCircle, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle, Eye, Image as ImageIcon, Camera
+  HelpCircle, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle, Eye, EyeOff, Image as ImageIcon, Lock, KeyRound, Award
 } from 'lucide-react';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl, getYouTubeEmbedUrl } from '../utils/youtube';
 import { PhotoUploader } from './PhotoUploader';
@@ -117,6 +117,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
   // Quiz
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+  const [passingScorePercentage, setPassingScorePercentage] = useState<number>(70);
+
+  // Selective Password Lock
+  const [passwordLockEnabled, setPasswordLockEnabled] = useState<boolean>(false);
+  const [unlockPassword, setUnlockPassword] = useState<string>('');
+  const [showUnlockPassword, setShowUnlockPassword] = useState<boolean>(false);
 
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -187,6 +193,14 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           explanation: 'A compreensão prática e a aplicação congregacional são fundamentais para o ministério de louvor.'
         }
       ]);
+      setPassingScorePercentage(
+        typeof editingLesson.passingScorePercentage === 'number'
+          ? Math.min(100, Math.max(0, editingLesson.passingScorePercentage))
+          : 70
+      );
+      setPasswordLockEnabled(Boolean(editingLesson.passwordLockEnabled));
+      setUnlockPassword(editingLesson.unlockPassword || '');
+      setShowUnlockPassword(false);
     } else {
       // Default new lesson
       setTitle('');
@@ -233,6 +247,10 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           explanation: 'O estudo de postura, harmonia e dinâmica garante uma execução perfeita no ministério de louvor.'
         }
       ]);
+      setPassingScorePercentage(70);
+      setPasswordLockEnabled(false);
+      setUnlockPassword('');
+      setShowUnlockPassword(false);
     }
   }, [editingLesson, isOpen]);
 
@@ -362,6 +380,11 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       setActiveTab('video');
       return;
     }
+    if (passwordLockEnabled && !unlockPassword.trim()) {
+      setValidationError('Informe a senha de desbloqueio ou desative o bloqueio por senha na aba 1.');
+      setActiveTab('video');
+      return;
+    }
     setValidationError(null);
 
     const trimmedYt = youtubeUrl.trim();
@@ -369,6 +392,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
     const finalYtWatchUrl = finalExtractedId
       ? (trimmedYt.startsWith('http') ? trimmedYt : formatYouTubeWatchUrl(finalExtractedId))
       : (trimmedYt || '');
+
+    const clampedPassingScore = Math.min(100, Math.max(0, Math.round(Number(passingScorePercentage) || 0)));
 
     const finalLesson: Lesson = {
       id: editingLesson?.id || `les_${Date.now()}`,
@@ -386,6 +411,9 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       pdfEnabled: pdfEnabled,
       chordsHighlight: chords,
       order: Number(order) || 1,
+      passingScorePercentage: clampedPassingScore,
+      passwordLockEnabled,
+      unlockPassword: passwordLockEnabled ? unlockPassword.trim() : undefined,
       interactiveActivity: activityEnabled ? {
         enabled: true,
         requiredToPass: activityRequiredToPass,
@@ -414,27 +442,27 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100 animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
+      <div className="bg-white border border-sky-200 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-900 animate-in fade-in zoom-in-95">
         
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 shrink-0">
+        <div className="p-5 sm:p-6 border-b border-sky-100 flex items-center justify-between bg-sky-50/70 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400">
+            <div className="w-10 h-10 rounded-2xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-700 shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-white">
+              <h2 className="text-lg sm:text-xl font-black text-slate-900">
                 {editingLesson ? 'Estúdio da Aula: Editar Conteúdo' : 'Estúdio da Aula: Nova Aula Completa'}
               </h2>
-              <p className="text-xs text-slate-400">
-                Personalize vídeo, PDF, cifras, atividade prática no piano e quiz de avaliação.
+              <p className="text-xs text-slate-600">
+                Personalize vídeo, PDF, cifras, senha de desbloqueio, atividade prática e quiz de avaliação.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer"
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-sky-100 rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -442,15 +470,15 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
         {/* Validation Error Banner */}
         {validationError && (
-          <div className="p-3.5 bg-rose-500/20 border-b border-rose-500/40 text-rose-300 text-xs font-bold flex items-center justify-between gap-2 px-6">
+          <div className="p-3.5 bg-rose-50 border-b border-rose-200 text-rose-800 text-xs font-bold flex items-center justify-between gap-2 px-6">
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
               <span>{validationError}</span>
             </div>
             <button
               type="button"
               onClick={() => setValidationError(null)}
-              className="text-rose-400 hover:text-white p-1"
+              className="text-rose-600 hover:text-rose-900 p-1"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -458,133 +486,181 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
         )}
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-800 bg-slate-950/40 px-4 sm:px-6 overflow-x-auto no-scrollbar gap-2 shrink-0">
+        <div className="flex border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 overflow-x-auto no-scrollbar gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('video')}
-            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'video'
-                ? 'border-sky-500 text-sky-400 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <Video className="w-4 h-4" />
-            <span>1. Vídeo Aula & Geral</span>
+            <span>1. Vídeo Aula & Senha</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('pdf')}
-            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'pdf'
-                ? 'border-sky-500 text-sky-400 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <FileText className="w-4 h-4" />
             <span>2. Material PDF</span>
-            {pdfUrl && <span className="w-2 h-2 rounded-full bg-emerald-400"></span>}
+            {pdfUrl && <span className="w-2 h-2 rounded-full bg-emerald-500"></span>}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('chords')}
-            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'chords'
-                ? 'border-sky-500 text-sky-400 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <Music className="w-4 h-4" />
-            <span>3. Acordes & Cifras</span>
-            <span className="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded-full text-slate-300">{chords.length}</span>
+            <span>3. Acordes & Cifras ({chords.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('activity')}
-            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'activity'
-                ? 'border-sky-500 text-sky-400 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles className="w-4 h-4 text-sky-600" />
             <span>4. Teclado Interativo</span>
-            {activityEnabled && <span className="w-2 h-2 rounded-full bg-amber-400"></span>}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('quiz')}
-            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap ${
+            className={`py-3.5 px-4 font-bold text-xs sm:text-sm border-b-2 flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'quiz'
-                ? 'border-sky-500 text-sky-400 bg-sky-500/10 rounded-t-xl'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-sky-600 text-sky-700 bg-white rounded-t-xl'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            <HelpCircle className="w-4 h-4 text-purple-400" />
-            <span>5. Quiz de Fixação</span>
-            <span className="text-[10px] bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded-full">{quizQuestions.length}</span>
+            <HelpCircle className="w-4 h-4 text-sky-600" />
+            <span>5. Quiz ({quizQuestions.length})</span>
           </button>
         </div>
 
         {/* Modal Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
           
-          {/* TAB 1: VIDEO & GERAL */}
+          {/* TAB 1: VIDEO & GERAL & PASSWORD LOCK */}
           {activeTab === 'video' && (
             <div className="space-y-5 animate-in fade-in">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label className="text-xs font-bold text-slate-300">Título da Aula *</label>
+                  <label className="text-xs font-bold text-slate-700">Título da Aula *</label>
                   <input
                     type="text"
                     required
                     placeholder="Ex: Aula 01 - Postura das Mãos e Acordes Maiores"
                     value={title}
                     onChange={e => setTitle(e.target.value)}
-                    className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-300">Duração Estimada (Minutos)</label>
+                  <label className="text-xs font-bold text-slate-700">Duração Estimada (Minutos)</label>
                   <input
                     type="number"
                     min="1"
                     max="300"
                     value={durationMinutes}
                     onChange={e => setDurationMinutes(Number(e.target.value))}
-                    className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">Subtítulo / Resumo Rápido</label>
+                <label className="text-xs font-bold text-slate-700">Subtítulo / Resumo Rápido</label>
                 <input
                   type="text"
                   placeholder="Ex: Fundamentos essenciais para tocar teclado no louvor com segurança"
                   value={subtitle}
                   onChange={e => setSubtitle(e.target.value)}
-                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">Descrição Detalhada da Aula & Conteúdo</label>
+                <label className="text-xs font-bold text-slate-700">Descrição Detalhada da Aula & Conteúdo</label>
                 <textarea
                   rows={4}
                   placeholder="Explique detalhadamente o que o aluno aprenderá neste vídeo, técnicas explicadas, passagens bíblicas sobre louvor, etc."
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"
                 />
               </div>
 
+              {/* Bloqueio Seletivo por Senha */}
+              <div className="bg-sky-50 border border-sky-200 p-4 sm:p-5 rounded-2xl space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-xl bg-sky-100 text-sky-700 border border-sky-200 shrink-0">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-sm text-slate-900">Bloqueio Seletivo por Senha</h4>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Exija uma senha para desbloquear esta aula (fornecida pelo seu app externo após concluir a atividade). A plataforma nunca revela a senha ao aluno.
+                      </p>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={passwordLockEnabled}
+                      onChange={e => setPasswordLockEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
+                  </label>
+                </div>
+
+                {passwordLockEnabled && (
+                  <div className="pt-2 border-t border-sky-200 space-y-1.5">
+                    <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-sky-600" />
+                      <span>Senha de Desbloqueio desta Aula *</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showUnlockPassword ? 'text' : 'password'}
+                        value={unlockPassword}
+                        onChange={e => setUnlockPassword(e.target.value)}
+                        placeholder="Digite a senha secreta que desbloqueará esta aula"
+                        className="w-full bg-white border border-sky-300 rounded-xl px-4 py-2.5 pr-10 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowUnlockPassword(prev => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        {showUnlockPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Lesson Custom Photo Cover / Thumbnail Uploader */}
-              <div className="bg-slate-950/70 border border-slate-800 p-4 sm:p-5 rounded-2xl space-y-3">
+              <div className="bg-slate-50 border border-slate-200 p-4 sm:p-5 rounded-2xl space-y-3">
                 <PhotoUploader
                   value={thumbnailUrl}
                   onChange={(newThumb) => setThumbnailUrl(newThumb)}
@@ -599,30 +675,30 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setThumbnailUrl(`https://img.youtube.com/vi/${currentYtId}/hqdefault.jpg`)}
-                    className="mt-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold rounded-xl border border-slate-700 transition-all flex items-center gap-1.5"
+                    className="mt-2 px-3 py-1.5 bg-white hover:bg-sky-50 text-sky-700 text-xs font-bold rounded-xl border border-sky-200 transition-all flex items-center gap-1.5 cursor-pointer"
                   >
-                    <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
+                    <ImageIcon className="w-3.5 h-3.5 text-sky-600" />
                     <span>Usar Thumbnail Padrão do YouTube</span>
                   </button>
                 )}
               </div>
 
               {/* YouTube Video Link & Preview */}
-              <div className="bg-slate-950/70 border border-slate-800 p-4 sm:p-5 rounded-2xl space-y-4">
+              <div className="bg-slate-50 border border-slate-200 p-4 sm:p-5 rounded-2xl space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-red-400 font-bold text-sm">
+                  <div className="flex items-center gap-2 text-sky-700 font-bold text-sm">
                     <Youtube className="w-5 h-5" />
                     <span>Vídeo Aula no YouTube</span>
                   </div>
                   {currentYtId && (
-                    <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> ID: {currentYtId}
+                    <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> ID: {currentYtId}
                     </span>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-400">
+                  <label className="text-xs font-semibold text-slate-600">
                     URL do Vídeo no YouTube ou Código ID do Vídeo
                   </label>
                   <input
@@ -630,17 +706,17 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                     placeholder="https://www.youtube.com/watch?v=J---aiyznGQ ou apenas o ID"
                     value={youtubeUrl}
                     onChange={e => setYoutubeUrl(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
                 {currentYtId ? (
                   <div className="space-y-2">
-                    <div className="text-xs font-bold text-slate-400 flex items-center gap-1.5">
-                      <Eye className="w-4 h-4 text-sky-400" />
+                    <div className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                      <Eye className="w-4 h-4 text-sky-600" />
                       <span>Pré-visualização do Player do Aluno:</span>
                     </div>
-                    <div className="aspect-video w-full max-w-lg mx-auto rounded-xl overflow-hidden border border-slate-700 shadow-xl bg-black">
+                    <div className="aspect-video w-full max-w-lg mx-auto rounded-xl overflow-hidden border border-slate-300 shadow-md bg-black">
                       <iframe
                         src={getYouTubeEmbedUrl(currentYtId)}
                         title="Pré-visualização do Vídeo"
@@ -650,7 +726,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 bg-slate-900/50 rounded-xl border border-dashed border-slate-800 text-center text-xs text-slate-500">
+                  <div className="p-4 bg-white rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">
                     Insira o link de um vídeo do YouTube acima para ver a prévia em tempo real.
                   </div>
                 )}
@@ -661,14 +737,14 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           {/* TAB 2: PDF MATERIAL */}
           {activeTab === 'pdf' && (
             <div className="space-y-5 animate-in fade-in">
-              <div className="flex items-center justify-between p-4 bg-slate-950/60 rounded-2xl border border-slate-800">
+              <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-200">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-sky-500/20 text-sky-400">
+                  <div className="p-2.5 rounded-xl bg-sky-100 text-sky-600 border border-sky-200">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-sm text-white">Disponibilizar Material em PDF nesta Aula</h4>
-                    <p className="text-xs text-slate-400">Se desativado, a aba de material PDF não aparecerá para os alunos.</p>
+                    <h4 className="font-bold text-sm text-slate-900">Disponibilizar Material em PDF nesta Aula</h4>
+                    <p className="text-xs text-slate-500">Se desativado, a aba de material PDF não aparecerá para os alunos.</p>
                   </div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
@@ -678,35 +754,35 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                     onChange={e => setPdfEnabled(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
+                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
                 </label>
               </div>
 
               {pdfEnabled && (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300">Título / Nome do Material PDF</label>
+                    <label className="text-xs font-bold text-slate-700">Título / Nome do Material PDF</label>
                     <input
                       type="text"
                       placeholder="Ex: Apostila Oficial - Módulo 01 (Partituras e Acordes).pdf"
                       value={pdfTitle}
                       onChange={e => setPdfTitle(e.target.value)}
-                      className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
 
                   {/* Upload File or Custom URL */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="bg-slate-950/70 border border-slate-800 p-4 rounded-2xl space-y-3">
-                      <h5 className="font-bold text-xs text-sky-400 flex items-center gap-1.5">
+                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-3">
+                      <h5 className="font-bold text-xs text-sky-700 flex items-center gap-1.5">
                         <Upload className="w-4 h-4" /> Enviar Arquivo PDF (Upload)
                       </h5>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500">
                         Carregue o arquivo PDF diretamente do seu computador (máx 15MB).
                       </p>
-                      <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-700 hover:border-sky-500 rounded-xl cursor-pointer bg-slate-900 hover:bg-slate-800/80 transition-all">
-                        <Paperclip className="w-6 h-6 text-slate-400 mb-1" />
-                        <span className="text-xs font-bold text-slate-300">
+                      <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-xl cursor-pointer bg-white hover:bg-sky-50/40 transition-all">
+                        <Paperclip className="w-6 h-6 text-sky-500 mb-1" />
+                        <span className="text-xs font-bold text-slate-700">
                           {pdfFileName ? `PDF: ${pdfFileName}` : 'Clique para selecionar PDF'}
                         </span>
                         <span className="text-[10px] text-slate-500 mt-0.5">Formato PDF até 15MB</span>
@@ -719,11 +795,11 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                       </label>
                     </div>
 
-                    <div className="bg-slate-950/70 border border-slate-800 p-4 rounded-2xl space-y-3">
-                      <h5 className="font-bold text-xs text-sky-400 flex items-center gap-1.5">
+                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-3">
+                      <h5 className="font-bold text-xs text-sky-700 flex items-center gap-1.5">
                         <FileText className="w-4 h-4" /> Ou Link Externo para PDF / Drive
                       </h5>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500">
                         Insira um link direto de PDF hospedado na nuvem (Google Drive, Dropbox, etc.).
                       </p>
                       <input
@@ -734,10 +810,10 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                           setPdfUrl(e.target.value);
                           setPdfFileName('');
                         }}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                       {pdfUrl && (
-                        <div className="p-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 text-xs font-semibold flex items-center justify-between">
+                        <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 text-xs font-semibold flex items-center justify-between">
                           <span>PDF Vinculado com sucesso</span>
                           <button
                             type="button"
@@ -745,7 +821,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                               setPdfUrl('');
                               setPdfFileName('');
                             }}
-                            className="text-red-400 hover:underline text-[11px]"
+                            className="text-rose-600 hover:underline text-[11px] font-bold"
                           >
                             Remover
                           </button>
@@ -755,13 +831,13 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300">Resumo dos Tópicos Abordados no PDF</label>
+                    <label className="text-xs font-bold text-slate-700">Resumo dos Tópicos Abordados no PDF</label>
                     <textarea
                       rows={3}
                       placeholder="• Diagramas de Acordes Maiores&#10;• Exercícios de Independência dos Dedos&#10;• Partituras dos Hinos Tradicionais"
                       value={pdfSummary}
                       onChange={e => setPdfSummary(e.target.value)}
-                      className="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"
                     />
                   </div>
                 </div>
@@ -772,12 +848,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           {/* TAB 3: CHORDS & CIFRAS */}
           {activeTab === 'chords' && (
             <div className="space-y-5 animate-in fade-in">
-              <div className="p-4 bg-slate-950/60 rounded-2xl border border-slate-800 space-y-3">
-                <h4 className="font-bold text-sm text-white flex items-center gap-2">
-                  <Music className="w-4 h-4 text-sky-400" />
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                  <Music className="w-4 h-4 text-sky-600" />
                   <span>Acordes em Destaque nesta Aula</span>
                 </h4>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   Os acordes cadastrados serão exibidos em destaque no painel do aluno para consulta rápida durante a aula.
                 </p>
 
@@ -787,13 +863,13 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                     chords.map(chord => (
                       <span
                         key={chord}
-                        className="inline-flex items-center gap-1.5 bg-sky-500/20 border border-sky-500/40 text-sky-300 font-extrabold text-sm px-3.5 py-1.5 rounded-xl shadow-xs"
+                        className="inline-flex items-center gap-1.5 bg-sky-50 border border-sky-200 text-sky-800 font-extrabold text-sm px-3.5 py-1.5 rounded-xl shadow-2xs"
                       >
                         {chord}
                         <button
                           type="button"
                           onClick={() => handleRemoveChord(chord)}
-                          className="hover:text-red-400 transition-colors p-0.5"
+                          className="text-sky-600 hover:text-rose-600 transition-colors p-0.5"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -817,12 +893,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                         handleAddChord();
                       }
                     }}
-                    className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                   <button
                     type="button"
                     onClick={handleAddChord}
-                    className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"
+                    className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-all shadow-sm active:scale-95 whitespace-nowrap shrink-0"
                   >
                     Adicionar
                   </button>
@@ -831,7 +907,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
               {/* Quick Chords Bank */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-400">Banco de Acordes Rápidos (Clique para incluir):</label>
+                <label className="text-xs font-bold text-slate-700">Banco de Acordes Rápidos (Clique para incluir):</label>
                 <div className="flex flex-wrap gap-1.5">
                   {COMMON_CHORDS.map(c => {
                     const isSelected = chords.includes(c);
@@ -845,8 +921,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all border ${
                           isSelected
-                            ? 'bg-sky-600 text-white border-sky-400 shadow-md'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                            : 'bg-white hover:bg-sky-50 text-slate-700 border-slate-200 hover:border-sky-300'
                         }`}
                       >
                         {c}
@@ -861,24 +937,24 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           {/* TAB 4: INTERACTIVE PIANO ACTIVITY */}
           {activeTab === 'activity' && (
             <div className="space-y-5 animate-in fade-in">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-slate-950/60 rounded-2xl border border-slate-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400">
+                  <div className="p-2.5 rounded-xl bg-sky-100 text-sky-600 border border-sky-200">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-sm text-white">Desafio Prático no Teclado Virtual (Múltiplas Perguntas)</h4>
-                    <p className="text-xs text-slate-400">Configure o desafio prático que o aluno resolverá no teclado interativo.</p>
+                    <h4 className="font-bold text-sm text-slate-900">Desafio Prático no Teclado Virtual (Múltiplas Perguntas)</h4>
+                    <p className="text-xs text-slate-500">Configure o desafio prático que o aluno resolverá no teclado interativo.</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-300">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-sky-800">
                     <input
                       type="checkbox"
                       checked={activityRequiredToPass}
                       onChange={e => setActivityRequiredToPass(e.target.checked)}
-                      className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                      className="w-4 h-4 accent-sky-600 rounded cursor-pointer"
                     />
                     <span>Obrigatório para concluir aula</span>
                   </label>
@@ -890,7 +966,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                       onChange={e => setActivityEnabled(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
                   </label>
                 </div>
               </div>
@@ -899,26 +975,26 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                 <div className="space-y-6">
                   {/* General Activity Title */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300">Título Geral do Desafio Prático</label>
+                    <label className="text-xs font-bold text-slate-700">Título Geral do Desafio Prático</label>
                     <input
                       type="text"
                       placeholder="Ex: Desafio de Acordes e Campo Harmônico"
                       value={activityTitle}
                       onChange={e => setActivityTitle(e.target.value)}
-                      className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
 
                   {/* Questions List Header */}
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-                    <h5 className="font-bold text-xs text-amber-300 uppercase tracking-wider flex items-center gap-2">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                    <h5 className="font-bold text-xs text-sky-700 uppercase tracking-wider flex items-center gap-2">
                       <Music className="w-4 h-4" />
                       <span>Perguntas da Atividade Prática ({activityQuestions.length})</span>
                     </h5>
                     <button
                       type="button"
                       onClick={handleAddActivityQuestion}
-                      className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-slate-950 font-black text-xs rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Adicionar Pergunta Prática</span>
@@ -928,15 +1004,15 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                   {/* Render Questions */}
                   <div className="space-y-6">
                     {activityQuestions.map((q, qIndex) => (
-                      <div key={q.id || qIndex} className="bg-slate-950/80 border border-slate-800 p-5 rounded-2xl space-y-4 relative">
-                        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
-                          <span className="text-xs font-black text-amber-400 uppercase tracking-wider">
+                      <div key={q.id || qIndex} className="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-4 relative">
+                        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                          <span className="text-xs font-black text-sky-700 uppercase tracking-wider">
                             Pergunta Prática #{qIndex + 1}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleDeleteActivityQuestion(qIndex)}
-                            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                             title="Remover pergunta"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -945,11 +1021,11 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-slate-400">Tipo de Pergunta</label>
+                            <label className="text-[11px] font-bold text-slate-600">Tipo de Pergunta</label>
                             <select
                               value={q.type}
                               onChange={e => handleUpdateActivityQuestion(qIndex, { type: e.target.value as InteractiveActivityType })}
-                              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                             >
                               <option value="chord">Acorde (Tocar notas juntas)</option>
                               <option value="single_note">Nota Única (Identificar nota)</option>
@@ -959,11 +1035,11 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-slate-400">Validação de Oitava</label>
+                            <label className="text-[11px] font-bold text-slate-600">Validação de Oitava</label>
                             <select
                               value={q.octaveMode || 'any_octave'}
                               onChange={e => handleUpdateActivityQuestion(qIndex, { octaveMode: e.target.value as 'exact' | 'any_octave' })}
-                              className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                             >
                               <option value="any_octave">Qualquer Oitava (Recomendado)</option>
                               <option value="exact">Oitava Exata (Exigir C4/E4 exatos)</option>
@@ -971,12 +1047,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                           </div>
 
                           <div className="flex items-center pt-5">
-                            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-300">
+                            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
                               <input
                                 type="checkbox"
                                 checked={Boolean(q.hideKeyLabels)}
                                 onChange={e => handleUpdateActivityQuestion(qIndex, { hideKeyLabels: e.target.checked })}
-                                className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                                className="w-4 h-4 accent-sky-600 rounded cursor-pointer"
                               />
                               <span>Ocultar nomes nas teclas</span>
                             </label>
@@ -984,32 +1060,32 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-slate-400">Enunciado / Pergunta</label>
+                          <label className="text-[11px] font-bold text-slate-600">Enunciado / Pergunta</label>
                           <input
                             type="text"
                             placeholder="Ex: Toque a Tríade de Dó Maior (C)"
                             value={q.prompt}
                             onChange={e => handleUpdateActivityQuestion(qIndex, { prompt: e.target.value })}
-                            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-slate-400">Instruções para o Aluno</label>
+                          <label className="text-[11px] font-bold text-slate-600">Instruções para o Aluno</label>
                           <input
                             type="text"
                             placeholder="Ex: Pressione C, E e G juntas no teclado."
                             value={q.instructions || ''}
                             onChange={e => handleUpdateActivityQuestion(qIndex, { instructions: e.target.value })}
-                            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                           />
                         </div>
 
                         {/* If Harmonic Field */}
                         {q.type === 'harmonic_field' ? (
-                          <div className="space-y-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                          <div className="space-y-3 bg-white p-4 rounded-xl border border-slate-200">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-amber-300">Graus do Campo Harmônico:</span>
+                              <span className="text-xs font-bold text-sky-700">Graus do Campo Harmônico:</span>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1018,7 +1094,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                                   const newStep = { degreeLabel: nextDegree, chordName: 'C', targetNotes: ['C4', 'E4', 'G4'] };
                                   handleUpdateActivityQuestion(qIndex, { harmonicFieldSteps: [...currentSteps, newStep] });
                                 }}
-                                className="px-3 py-1 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 rounded-lg text-xs font-bold"
+                                className="px-3 py-1 bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded-lg text-xs font-bold"
                               >
                                 + Adicionar Grau
                               </button>
@@ -1026,7 +1102,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
                             <div className="space-y-2">
                               {(q.harmonicFieldSteps || []).map((step, sIndex) => (
-                                <div key={sIndex} className="flex items-center gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                                <div key={sIndex} className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                                   <input
                                     type="text"
                                     value={step.degreeLabel}
@@ -1036,7 +1112,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                                       handleUpdateActivityQuestion(qIndex, { harmonicFieldSteps: steps });
                                     }}
                                     placeholder="Ex: I Grau"
-                                    className="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white"
+                                    className="w-24 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-900"
                                   />
                                   <input
                                     type="text"
@@ -1047,7 +1123,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                                       handleUpdateActivityQuestion(qIndex, { harmonicFieldSteps: steps });
                                     }}
                                     placeholder="Ex: C"
-                                    className="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white font-bold"
+                                    className="w-20 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-900 font-bold"
                                   />
                                   <input
                                     type="text"
@@ -1059,7 +1135,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                                       handleUpdateActivityQuestion(qIndex, { harmonicFieldSteps: steps });
                                     }}
                                     placeholder="C4, E4, G4"
-                                    className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-amber-300"
+                                    className="flex-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-mono text-sky-700"
                                   />
                                   <button
                                     type="button"
@@ -1067,7 +1143,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                                       const steps = (q.harmonicFieldSteps || []).filter((_, i) => i !== sIndex);
                                       handleUpdateActivityQuestion(qIndex, { harmonicFieldSteps: steps });
                                     }}
-                                    className="p-1 text-slate-500 hover:text-red-400"
+                                    className="p-1 text-slate-400 hover:text-rose-600"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1077,10 +1153,10 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                           </div>
                         ) : (
                           /* Standard Target Notes Selector */
-                          <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-2">
+                          <div className="bg-white border border-slate-200 p-4 rounded-xl space-y-2">
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-bold text-slate-300">Notas Alvo Corretas:</span>
-                              <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">
+                              <span className="font-bold text-slate-700">Notas Alvo Corretas:</span>
+                              <span className="font-mono font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">
                                 {(q.targetNotes || []).join(' - ') || 'Nenhuma nota selecionada'}
                               </span>
                             </div>
@@ -1099,12 +1175,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                                         : [...current, note];
                                       handleUpdateActivityQuestion(qIndex, { targetNotes: nextNotes });
                                     }}
-                                    className={`px-2 py-1 rounded text-xs font-extrabold transition-all cursor-pointer ${
+                                    className={`px-2 py-1 rounded text-xs font-extrabold transition-all cursor-pointer border ${
                                       isSelected
-                                        ? 'bg-amber-500 text-slate-950 shadow-sm scale-105'
+                                        ? 'bg-sky-600 text-white border-sky-600 shadow-xs scale-105'
                                         : isSharp
-                                        ? 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-700'
-                                        : 'bg-slate-800 text-white hover:bg-slate-700 border border-slate-600'
+                                        ? 'bg-slate-800 text-white hover:bg-slate-700 border-slate-800'
+                                        : 'bg-slate-50 text-slate-800 hover:bg-sky-50 border-slate-200'
                                     }`}
                                   >
                                     {note}
@@ -1116,13 +1192,13 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                         )}
 
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-slate-400">Explicação Teórica / Feedback</label>
+                          <label className="text-[11px] font-bold text-slate-600">Explicação Teórica / Feedback</label>
                           <textarea
                             rows={2}
                             placeholder="Ex: Excelente! A tríade maior é formada por fundamental, terça maior e quinta justa."
                             value={q.explanation || ''}
                             onChange={e => handleUpdateActivityQuestion(qIndex, { explanation: e.target.value })}
-                            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"
                           />
                         </div>
                       </div>
@@ -1136,18 +1212,72 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           {/* TAB 5: QUIZ ASSESSMENT */}
           {activeTab === 'quiz' && (
             <div className="space-y-5 animate-in fade-in">
-              <div className="flex items-center justify-between p-4 bg-slate-950/60 rounded-2xl border border-slate-800">
+              {/* Individual Passing Percentage Config */}
+              <div className="p-4 bg-sky-50 border border-sky-200 rounded-2xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold text-sm text-slate-900">Porcentagem Mínima para Aprovação nesta Aula</h4>
+                    <p className="text-xs text-slate-600">
+                      Define quanto o aluno precisa acertar neste quiz para liberar a próxima aula.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={passingScorePercentage}
+                      onChange={e => {
+                        const raw = Number(e.target.value);
+                        if (Number.isNaN(raw)) {
+                          setPassingScorePercentage(0);
+                        } else {
+                          setPassingScorePercentage(Math.max(0, Math.min(100, Math.round(raw))));
+                        }
+                      }}
+                      className="w-20 bg-white border border-sky-300 rounded-xl px-3 py-2 text-sm font-black text-sky-800 text-center focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    />
+                    <span className="text-sm font-extrabold text-sky-800">%</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sky-200/70">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[50, 60, 70, 80, 100].map(preset => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setPassingScorePercentage(preset)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border transition-all cursor-pointer ${
+                          passingScorePercentage === preset
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                            : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-100'
+                        }`}
+                      >
+                        {preset}%
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-bold text-sky-800">
+                    {quizQuestions.length > 0
+                      ? `Com ${quizQuestions.length} ${quizQuestions.length === 1 ? 'questão' : 'questões'}, exige no mínimo ${Math.ceil((quizQuestions.length * passingScorePercentage) / 100)} acerto(s).`
+                      : 'Adicione questões abaixo para calcular os acertos mínimos.'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
                 <div>
-                  <h4 className="font-bold text-sm text-white flex items-center gap-2">
-                    <HelpCircle className="w-4 h-4 text-purple-400" />
+                  <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                    <HelpCircle className="w-4 h-4 text-sky-600" />
                     <span>Perguntas de Fixação do Quiz ({quizQuestions.length})</span>
                   </h4>
-                  <p className="text-xs text-slate-400">O aluno responderá a estas questões após assistir a aula.</p>
+                  <p className="text-xs text-slate-500">O aluno responderá a estas questões após assistir a aula.</p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddQuizQuestion}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center gap-1.5"
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Adicionar Pergunta</span>
@@ -1156,15 +1286,15 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
               <div className="space-y-4">
                 {quizQuestions.map((q, qIndex) => (
-                  <div key={q.id || qIndex} className="bg-slate-950/80 border border-slate-800 p-5 rounded-2xl space-y-4 relative">
-                    <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
-                      <span className="text-xs font-black text-purple-400 uppercase tracking-wider">
+                  <div key={q.id || qIndex} className="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-4 relative">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                      <span className="text-xs font-black text-sky-700 uppercase tracking-wider">
                         Questão {qIndex + 1}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleDeleteQuizQuestion(qIndex)}
-                        className="text-slate-500 hover:text-red-400 p-1 rounded-lg hover:bg-red-500/10 transition-colors"
+                        className="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors"
                         title="Excluir Pergunta"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1172,19 +1302,19 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-300">Enunciado da Pergunta *</label>
+                      <label className="text-xs font-bold text-slate-700">Enunciado da Pergunta *</label>
                       <input
                         type="text"
                         required
                         value={q.question}
                         onChange={e => handleUpdateQuizQuestion(qIndex, { question: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                     </div>
 
                     {/* Options */}
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-400">
+                      <label className="text-xs font-bold text-slate-600">
                         Alternativas (Selecione a correta):
                       </label>
                       <div className="space-y-2">
@@ -1197,22 +1327,22 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                                 name={`correct_${q.id || qIndex}`}
                                 checked={isCorrect}
                                 onChange={() => handleUpdateQuizQuestion(qIndex, { correctOptionIndex: optIndex })}
-                                className="w-4 h-4 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                                className="w-4 h-4 text-sky-600 accent-sky-600 focus:ring-sky-500 cursor-pointer"
                               />
                               <input
                                 type="text"
                                 required
                                 value={opt}
                                 onChange={e => handleUpdateQuizOption(qIndex, optIndex, e.target.value)}
-                                className={`flex-1 bg-slate-900 border rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none transition-colors ${
+                                className={`flex-1 bg-white border rounded-xl px-3.5 py-2 text-xs text-slate-900 focus:outline-none transition-colors ${
                                   isCorrect
-                                    ? 'border-emerald-500 bg-emerald-500/5 ring-1 ring-emerald-500'
-                                    : 'border-slate-700 focus:border-purple-500'
+                                    ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500'
+                                    : 'border-slate-200 focus:border-sky-500'
                                 }`}
                                 placeholder={`Alternativa ${optIndex + 1}`}
                               />
                               {isCorrect && (
-                                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/20 px-2 py-1 rounded-md border border-emerald-500/30 whitespace-nowrap">
+                                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200 whitespace-nowrap">
                                   Correta
                                 </span>
                               )}
@@ -1223,13 +1353,13 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                     </div>
 
                     <div className="space-y-1.5 pt-2">
-                      <label className="text-xs font-bold text-slate-400">Explicação da Resposta Correta</label>
+                      <label className="text-xs font-bold text-slate-600">Explicação da Resposta Correta</label>
                       <input
                         type="text"
                         value={q.explanation}
                         onChange={e => handleUpdateQuizQuestion(qIndex, { explanation: e.target.value })}
                         placeholder="Explique por que esta é a alternativa correta para o aprendizado do aluno."
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                     </div>
                   </div>
@@ -1239,18 +1369,18 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           )}
 
           {/* Footer Actions */}
-          <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+          <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-white/5 font-bold text-xs transition-colors"
+              className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 font-bold text-xs transition-colors whitespace-nowrap shrink-0"
             >
               Cancelar
             </button>
 
             <button
               type="submit"
-              className="px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-sky-900/30 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
             >
               <Save className="w-4 h-4" />
               <span>{editingLesson ? 'Salvar Alterações na Aula' : 'Criar e Salvar Aula'}</span>

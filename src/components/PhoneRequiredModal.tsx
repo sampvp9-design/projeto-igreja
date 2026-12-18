@@ -32,10 +32,10 @@ export const PhoneRequiredModal: React.FC<PhoneRequiredModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-sky-500/30 overflow-hidden">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-sky-200 overflow-hidden">
         {/* Top Banner Header */}
-        <div className="p-6 bg-gradient-to-r from-sky-700 via-sky-600 to-sky-700 text-white text-center space-y-2">
+        <div className="p-6 bg-gradient-to-r from-sky-600 via-sky-500 to-sky-600 text-white text-center space-y-2">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-white/20 backdrop-blur-sm border border-white/40 flex items-center justify-center text-white shadow-md">
             <Phone className="w-7 h-7" />
           </div>
@@ -47,7 +47,7 @@ export const PhoneRequiredModal: React.FC<PhoneRequiredModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-900 flex items-start gap-2.5">
+          <div className="p-3 bg-sky-50 border border-sky-200 rounded-2xl text-xs text-slate-900 flex items-start gap-2.5">
             <ShieldAlert className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
             <div>
               <strong className="font-bold">Aviso de Segurança:</strong>
@@ -58,7 +58,7 @@ export const PhoneRequiredModal: React.FC<PhoneRequiredModalProps> = ({
           </div>
 
           {error && (
-            <div className="p-3 bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs rounded-xl">
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 font-bold text-xs rounded-xl">
               {error}
             </div>
           )}
@@ -83,7 +83,7 @@ export const PhoneRequiredModal: React.FC<PhoneRequiredModalProps> = ({
           <button
             type="submit"
             id="btn-save-mandatory-phone"
-            className="w-full py-3.5 px-4 bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+            className="w-full py-3.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
           >
             <Check className="w-5 h-5" />
             <span>Salvar Telefone e Continuar</span>

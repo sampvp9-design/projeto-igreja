@@ -118,23 +118,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-sky-200 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
-        <div className="p-5 bg-slate-950 text-white flex items-center justify-between shrink-0">
+        <div className="p-5 bg-sky-50 border-b border-sky-100 text-slate-900 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-sky-500/20 text-sky-400 rounded-xl border border-sky-500/30">
+            <div className="p-2.5 bg-sky-100 text-sky-700 rounded-xl border border-sky-200">
               <UserCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-extrabold text-base sm:text-lg">Editar Meu Perfil</h3>
-              <p className="text-xs text-slate-400">Atualize seus dados cadastrais e senha de acesso</p>
+              <h3 className="font-extrabold text-base sm:text-lg text-slate-900">Editar Meu Perfil</h3>
+              <p className="text-xs text-slate-500">Atualize seus dados cadastrais e senha de acesso</p>
             </div>
           </div>
           <button
             id="btn-close-profile-modal"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition-colors"
+            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-sky-100 rounded-full transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -174,14 +174,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           {/* PWA App Download Banner inside Profile Popup */}
-          <div className="p-4 bg-gradient-to-r from-purple-900 to-indigo-900 text-white rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
+          <div className="p-4 bg-sky-50 border border-sky-200 text-slate-900 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-purple-300 text-[11px] font-extrabold uppercase">
+              <div className="flex items-center gap-1.5 text-sky-700 text-[11px] font-extrabold uppercase">
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>Aplicativo Nativo (PWA)</span>
               </div>
-              <h5 className="font-black text-sm">Baixar App no Celular ou PC</h5>
-              <p className="text-[11px] text-purple-200">Acesse suas aulas offline e direto da tela inicial.</p>
+              <h5 className="font-black text-sm text-slate-900">Baixar App no Celular ou PC</h5>
+              <p className="text-[11px] text-slate-600">Acesse suas aulas offline e direto da tela inicial.</p>
             </div>
             <button
               type="button"
@@ -189,7 +189,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 onClose();
                 onOpenInstallModal();
               }}
-              className="w-full sm:w-auto px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow transition-all shrink-0 flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow transition-all shrink-0 flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
               <span>Baixar App</span>
@@ -258,13 +258,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClick={() => handleRoleSelect('aluno')}
                   className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 cursor-pointer ${
                     role === 'aluno'
-                      ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20 shadow-xs'
-                      : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
+                      ? 'bg-sky-50 border-sky-500 text-sky-950 ring-2 ring-sky-500/20 shadow-xs'
+                      : 'bg-white border-slate-200 hover:border-sky-300 text-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <UserCheck className={`w-4 h-4 ${role === 'aluno' ? 'text-emerald-600' : 'text-slate-400'}`} />
-                    {role === 'aluno' && <Check className="w-3.5 h-3.5 text-emerald-600" />}
+                    <UserCheck className={`w-4 h-4 ${role === 'aluno' ? 'text-sky-600' : 'text-slate-400'}`} />
+                    {role === 'aluno' && <Check className="w-3.5 h-3.5 text-sky-600" />}
                   </div>
                   <span className="text-xs font-extrabold">Aluno</span>
                 </button>
@@ -274,13 +274,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClick={() => handleRoleSelect('pastor')}
                   className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 cursor-pointer ${
                     role === 'pastor'
-                      ? 'bg-amber-50 border-amber-500 text-amber-950 ring-2 ring-amber-500/20 shadow-xs'
-                      : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
+                      ? 'bg-sky-50 border-sky-500 text-sky-950 ring-2 ring-sky-500/20 shadow-xs'
+                      : 'bg-white border-slate-200 hover:border-sky-300 text-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <KeyRound className={`w-4 h-4 ${role === 'pastor' ? 'text-amber-600' : 'text-slate-400'}`} />
-                    {role === 'pastor' && <Check className="w-3.5 h-3.5 text-amber-600" />}
+                    <KeyRound className={`w-4 h-4 ${role === 'pastor' ? 'text-sky-600' : 'text-slate-400'}`} />
+                    {role === 'pastor' && <Check className="w-3.5 h-3.5 text-sky-600" />}
                   </div>
                   <span className="text-xs font-extrabold">Pastor</span>
                 </button>
@@ -291,7 +291,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 cursor-pointer ${
                     role === 'professor'
                       ? 'bg-sky-50 border-sky-500 text-sky-950 ring-2 ring-sky-500/20 shadow-xs'
-                      : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
+                      : 'bg-white border-slate-200 hover:border-sky-300 text-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -306,13 +306,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClick={() => handleRoleSelect('admin')}
                   className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 cursor-pointer ${
                     role === 'admin'
-                      ? 'bg-purple-50 border-purple-500 text-purple-950 ring-2 ring-purple-500/20 shadow-xs'
-                      : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
+                      ? 'bg-sky-50 border-sky-500 text-sky-950 ring-2 ring-sky-500/20 shadow-xs'
+                      : 'bg-white border-slate-200 hover:border-sky-300 text-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <Shield className={`w-4 h-4 ${role === 'admin' ? 'text-purple-600' : 'text-slate-400'}`} />
-                    {role === 'admin' && <Check className="w-3.5 h-3.5 text-purple-600" />}
+                    <Shield className={`w-4 h-4 ${role === 'admin' ? 'text-sky-600' : 'text-slate-400'}`} />
+                    {role === 'admin' && <Check className="w-3.5 h-3.5 text-sky-600" />}
                   </div>
                   <span className="text-xs font-extrabold">Admin</span>
                 </button>

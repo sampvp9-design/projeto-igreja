@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { User, CourseModule, Lesson, StudentLessonProgress, AppThemeConfig, AdConfig, AdVideoItem } from '../types';
-import { PlayCircle, CheckCircle2, Lock, FileText, Download, Award, KeyRound, Sparkles, Church, BookOpen, ChevronRight, ChevronLeft, ListFilter, RotateCcw, HelpCircle, XCircle, Clock, Circle, HeartHandshake } from 'lucide-react';
+import { PlayCircle, CheckCircle2, Lock, FileText, Download, Award, KeyRound, Sparkles, Church, BookOpen, ChevronRight, ChevronLeft, ListFilter, HelpCircle, XCircle, Clock, Circle, HeartHandshake, Eye, EyeOff } from 'lucide-react';
 import { InteractivePiano } from './InteractivePiano';
 import { QuizView } from './QuizView';
 import { InteractiveActivityView } from './InteractiveActivityView';
@@ -170,26 +170,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const tabsScrollRef = useDraggableScroll<HTMLDivElement>();
 
-  // Inline Pastor Code state
-  const [inlineCodeInput, setInlineCodeInput] = useState('');
-  const [inlineValidating, setInlineValidating] = useState(false);
-  const [inlineFeedback, setInlineFeedback] = useState<{ success?: boolean; message?: string } | null>(null);
+  // Per-lesson Password Lock state
+  const [lessonPasswordInput, setLessonPasswordInput] = useState('');
+  const [lessonPasswordError, setLessonPasswordError] = useState<string | null>(null);
+  const [showLessonPassword, setShowLessonPassword] = useState(false);
 
-  const handleInlineSubmitCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inlineCodeInput.trim() || !onValidatePastorCode) return;
-
-    setInlineValidating(true);
-    setInlineFeedback(null);
-
-    const res = await onValidatePastorCode(inlineCodeInput.trim());
-    setInlineValidating(false);
-    setInlineFeedback(res);
-
-    if (res.success) {
-      setInlineCodeInput('');
-    }
-  };
+  useEffect(() => {
+    setLessonPasswordInput('');
+    setLessonPasswordError(null);
+    setShowLessonPassword(false);
+  }, [selectedLessonId]);
 
   const selectedLesson = (allLessons.find(l => l && l.id === selectedLessonId) || allLessons[0]) || null;
 
@@ -249,6 +239,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     const prevActivityReq = prevLesson.interactiveActivity?.enabled && prevLesson.interactiveActivity?.requiredToPass;
     const prevActivityPassed = prevActivityReq ? Boolean(prevProg?.interactiveActivityPassed) : true;
     return Boolean(prevProg?.watchedVideo && prevProg?.quizPassed && prevActivityPassed);
+  };
+
+  // Helper to check if a specific lesson requires a password unlock from the student
+  const isLessonPasswordPending = (lesson?: Lesson | null): boolean => {
+    if (!lesson) return false;
+    if (currentUser?.role !== 'aluno') return false;
+    if (!lesson.passwordLockEnabled) return false;
+    if (!lesson.unlockPassword || lesson.unlockPassword.trim().length === 0) return false;
+    return !userProgress[lesson.id]?.passwordUnlocked;
   };
 
   // Helper to check if ads should be displayed
@@ -433,7 +432,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const handleQuizCompleted = (scorePercentage: number) => {
     if (!selectedLesson?.id) return;
-    const isPassed = scorePercentage >= 70;
+    const requiredScore = selectedLesson.passingScorePercentage ?? 70;
+    const isPassed = scorePercentage >= requiredScore;
     onUpdateProgress(selectedLesson.id, {
       quizPassed: isPassed,
       quizScore: scorePercentage,
@@ -529,6 +529,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         isLessonUnlocked={isLessonUnlocked}
         userProgress={userProgress}
         studentThemeId={appThemes?.studentThemeId}
+        isStudentRole={currentUser.role === 'aluno'}
       />
 
       {/* Top Welcome Banner & Pastoral Word */}
@@ -556,7 +557,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <button
                 id="btn-banner-offering"
                 onClick={() => setIsOfferingModalOpen(true)}
-                className="px-4 py-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer border border-amber-400 active:scale-95 shrink-0"
+                className="px-4 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer border border-sky-500 active:scale-95 shrink-0 whitespace-nowrap"
               >
                 <HeartHandshake className="w-4 h-4" />
                 <span>Oferta & Isenção de Anúncios</span>
@@ -572,7 +573,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     const newCourseId = e.target.value;
                     setSelectedCourseId(newCourseId);
                   }}
-                  className="w-full bg-white text-slate-850 border border-slate-300 font-extrabold text-xs py-2.5 px-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
+                  className="w-full bg-white text-slate-800 border border-slate-300 font-extrabold text-xs py-2.5 px-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
                 >
                   {availableCourses.map(c => (
                     <option key={c.id} value={c.id}>{c.title}</option>
@@ -605,7 +606,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <p className="text-xs font-black text-slate-800 uppercase tracking-wider mb-0.5">
                 Mensagem Pastoral:
               </p>
-              <p className="text-xs text-slate-850 font-bold">
+              <p className="text-xs text-slate-700 font-bold">
                 Você ainda não está afiliado a um pastor. Peça ao seu pastor para vinculá-lo no painel dele para receber mensagens pastorais exclusivas.
               </p>
             </div>
@@ -615,7 +616,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* 100% Completion Glorious Celebration Banner */}
       {progressPercentage === 100 && (
-        <div className="bg-sky-50 rounded-3xl p-5 sm:p-6 text-slate-900 shadow-md border border-emerald-300 border-l-4 border-l-emerald-600 relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-4 animate-in zoom-in-95 duration-300">
+        <div className="bg-emerald-50 rounded-3xl p-5 sm:p-6 text-slate-900 shadow-sm border-2 border-emerald-200 relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-4 animate-in zoom-in-95 duration-300">
           <div className="flex items-center gap-4">
             <div className="p-3.5 bg-emerald-100 text-emerald-950 rounded-2xl shadow-sm shrink-0 border border-emerald-200">
               <Award className="w-8 h-8 text-emerald-700" />
@@ -719,7 +720,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {/* Lesson Status & Evolution Banner */}
               {(() => {
                 const isUnlocked = isLessonUnlocked(selectedLesson.id);
-                const statusInfo = getLessonStatusInfo(isUnlocked, currentLessonProgress);
+                const requiredScore = selectedLesson.passingScorePercentage ?? 70;
+                const passwordPending = isLessonPasswordPending(selectedLesson);
+                const statusInfo = getLessonStatusInfo(isUnlocked, currentLessonProgress, requiredScore, passwordPending);
                 const videoDone = currentLessonProgress.watchedVideo;
                 const quizPassed = currentLessonProgress.quizPassed;
                 const quizScore = currentLessonProgress.quizScore;
@@ -736,7 +739,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           {statusInfo.iconType === 'x' && <XCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" />}
                           {statusInfo.iconType === 'clock' && <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
                           {statusInfo.iconType === 'play' && <PlayCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
-                          {statusInfo.iconType === 'lock' && <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                          {statusInfo.iconType === 'lock' && <Lock className={`w-3.5 h-3.5 shrink-0 ${passwordPending ? 'text-sky-600' : 'text-slate-400'}`} />}
                           <span>{statusInfo.label}</span>
                         </span>
                       </div>
@@ -780,14 +783,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           ) : (
                             <Circle className="w-4 h-4 text-slate-400 shrink-0" />
                           )}
-                          <span className="text-xs font-bold truncate">2. Passar no Quiz (Mín. 70%)</span>
+                          <span className="text-xs font-bold truncate">2. Passar no Quiz (Mín. {requiredScore}%)</span>
                         </div>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                           quizPassed
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                             : quizFailed
                             ? 'bg-slate-200 text-slate-800 border border-slate-300'
-                            : 'bg-slate-100 text-slate-850 font-bold'
+                            : 'bg-slate-100 text-slate-800 font-bold'
                         }`}>
                           {quizPassed
                             ? `Aprovado (${quizScore}%)`
@@ -802,401 +805,496 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               })()}
             </div>
 
-            {/* Sub-tabs: Video, Quiz */}
-            <div ref={tabsScrollRef} className="flex flex-nowrap w-full max-w-full border-b border-slate-200 overflow-x-auto whitespace-nowrap no-scrollbar scroll-smooth">
-              <button
-                id="btn-tab-video"
-                onClick={() => setActiveTab('video')}
-                className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                  activeTab === 'video'
-                    ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
-                    : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
-                }`}
-              >
-                <PlayCircle className="w-4 h-4" />
-                <span>Vídeo da Aula</span>
-                {currentLessonProgress.watchedVideo && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-              </button>
+            {(() => {
+              const needsPlatformRelease = currentUser.role === 'aluno' && !pastorCodeStatus.isValid && !activeCourse?.isFree;
+              const isSelectedLessonPasswordLocked = !needsPlatformRelease && isLessonPasswordPending(selectedLesson);
 
-               <button
-                id="btn-tab-quiz"
-                onClick={() => setActiveTab('quiz')}
-                className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                  activeTab === 'quiz'
-                    ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
-                    : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
-                }`}
-              >
-                <Award className="w-4 h-4" />
-                <span>Quiz da Aula</span>
-                {currentLessonProgress.quizPassed ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                ) : ((currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (currentLessonProgress.quizScore !== undefined && currentLessonProgress.quizScore > 0)) ? (
-                  <XCircle className="w-3.5 h-3.5 text-slate-600" />
-                ) : null}
-              </button>
+              if (isSelectedLessonPasswordLocked) {
+                const handleUnlockLessonSubmit = (e: React.FormEvent) => {
+                  e.preventDefault();
+                  const expected = (selectedLesson.unlockPassword || '').trim();
+                  const typed = lessonPasswordInput.trim();
+                  if (!typed) {
+                    setLessonPasswordError('Digite a senha para desbloquear esta aula.');
+                    return;
+                  }
+                  if (typed === expected) {
+                    setLessonPasswordError(null);
+                    setLessonPasswordInput('');
+                    onUpdateProgress(selectedLesson.id, { passwordUnlocked: true });
+                  } else {
+                    setLessonPasswordError('Senha incorreta. Conclua a atividade anterior no aplicativo parceiro para obter a senha correta.');
+                  }
+                };
 
-              {selectedLesson?.interactiveActivity?.enabled && (
-                <button
-                  id="btn-tab-activity"
-                  onClick={() => setActiveTab('activity')}
-                  className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                    activeTab === 'activity'
-                      ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
-                      : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>Atividade no Teclado</span>
-                  {currentLessonProgress.interactiveActivityPassed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                </button>
-              )}
-            </div>
-
-            {/* TAB CONTENT 1: VIDEO WITH INTERACTIVE PIANO */}
-            {activeTab === 'video' && (
-              <div className="space-y-6 animate-in fade-in">
-                {/* Embedded YouTube Player or Blocking Card */}
-                {currentUser.role === 'aluno' && !pastorCodeStatus.isValid && !activeCourse?.isFree ? (
-                  <div className="relative aspect-video bg-sky-50 rounded-2xl overflow-hidden shadow-xs border-2 border-sky-200 p-6 sm:p-8 flex flex-col items-center justify-center text-center text-slate-900 space-y-4">
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(2,132,199,0.08),transparent_70%)] pointer-events-none" />
-                    
-                    <div className="p-4 bg-sky-100 text-sky-600 rounded-3xl border border-sky-200 shadow-inner">
-                      <Lock className="w-10 h-10" />
+                return (
+                  <div className="bg-sky-50 border-2 border-sky-200 rounded-3xl p-6 sm:p-10 text-center space-y-5 animate-in fade-in">
+                    <div className="w-16 h-16 rounded-3xl bg-white border border-sky-200 text-sky-600 flex items-center justify-center mx-auto shadow-xs">
+                      <Lock className="w-8 h-8" />
                     </div>
 
-                    <div className="max-w-md space-y-2 relative z-10">
-                      <span className="bg-sky-100 text-sky-800 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-sky-200">
-                        Acesso Pendente • Liberação à Plataforma
+                    <div className="max-w-md mx-auto space-y-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-extrabold uppercase tracking-wider">
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>Aula Protegida por Senha</span>
                       </span>
                       <h3 className="text-lg sm:text-xl font-black text-slate-900">
-                        Liberação do Curso Aguardando Aprovação
+                        Desbloquear Aula para Assistir
                       </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        Seu pastor ou coordenador de música pode aprovar o seu cadastro no painel de administração da igreja **a qualquer momento**.
+                      <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                        Esta aula exige uma senha de liberação. Conclua a atividade anterior para receber a senha e digite-a abaixo para acessar o vídeo, materiais e quiz.
                       </p>
                     </div>
 
-                    <button
-                      id="btn-inline-verify-status"
-                      onClick={onOpenCodeModal}
-                      className="px-6 py-3 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2 relative z-10 cursor-pointer"
-                    >
-                      <KeyRound className="w-4 h-4" />
-                      <span>Verificar Status de Liberação</span>
-                    </button>
+                    <form onSubmit={handleUnlockLessonSubmit} className="max-w-sm mx-auto space-y-3 text-left">
+                      <div className="space-y-1.5">
+                        <label htmlFor="input-student-lesson-password" className="text-xs font-bold text-slate-700 block">
+                          Senha de Liberação
+                        </label>
+                        <div className="relative">
+                          <input
+                            id="input-student-lesson-password"
+                            type={showLessonPassword ? 'text' : 'password'}
+                            value={lessonPasswordInput}
+                            onChange={e => {
+                              setLessonPasswordInput(e.target.value);
+                              if (lessonPasswordError) setLessonPasswordError(null);
+                            }}
+                            placeholder="Digite a senha recebida..."
+                            autoComplete="off"
+                            className="w-full bg-white border border-sky-300 rounded-xl pl-4 pr-11 py-3 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowLessonPassword(prev => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-600 p-1 cursor-pointer"
+                            aria-label={showLessonPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                          >
+                            {showLessonPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      {lessonPasswordError && (
+                        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold">
+                          {lessonPasswordError}
+                        </div>
+                      )}
+
+                      <button
+                        id="btn-unlock-lesson-password"
+                        type="submit"
+                        className="w-full py-3 px-5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
+                      >
+                        <KeyRound className="w-4 h-4" />
+                        <span>Desbloquear Aula</span>
+                      </button>
+                    </form>
                   </div>
-                ) : (
-                  <div className="space-y-4">
-                    {/* YouTube Video Player Embed */}
-                    <div className="relative aspect-video bg-black rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-zinc-800">
-                      {(() => {
-                        const embedUrl = getYouTubeEmbedUrl(selectedLesson.youtubeVideoId || selectedLesson.youtubeUrl);
-                        if (embedUrl) {
-                          return (
-                            <iframe
-                              src={embedUrl}
-                              title={selectedLesson.title}
-                              className="w-full h-full border-0"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                            />
-                          );
-                        }
+                );
+              }
+
+              return (
+                <>
+                  {/* Sub-tabs: Video, Quiz */}
+                  <div ref={tabsScrollRef} className="flex flex-nowrap w-full max-w-full border-b border-slate-200 overflow-x-auto whitespace-nowrap no-scrollbar scroll-smooth">
+                    <button
+                      id="btn-tab-video"
+                      onClick={() => setActiveTab('video')}
+                      className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                        activeTab === 'video'
+                          ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
+                          : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
+                      }`}
+                    >
+                      <PlayCircle className="w-4 h-4" />
+                      <span>Vídeo da Aula</span>
+                      {currentLessonProgress.watchedVideo && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                    </button>
+
+                    <button
+                      id="btn-tab-quiz"
+                      onClick={() => setActiveTab('quiz')}
+                      className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                        activeTab === 'quiz'
+                          ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
+                          : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
+                      }`}
+                    >
+                      <Award className="w-4 h-4" />
+                      <span>Quiz da Aula</span>
+                      {currentLessonProgress.quizPassed ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : ((currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (currentLessonProgress.quizScore !== undefined && currentLessonProgress.quizScore > 0)) ? (
+                        <XCircle className="w-3.5 h-3.5 text-slate-600" />
+                      ) : null}
+                    </button>
+
+                    {selectedLesson?.interactiveActivity?.enabled && (
+                      <button
+                        id="btn-tab-activity"
+                        onClick={() => setActiveTab('activity')}
+                        className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                          activeTab === 'activity'
+                            ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
+                            : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
+                        }`}
+                      >
+                        <Sparkles className="w-4 h-4 text-sky-600" />
+                        <span>Atividade no Teclado</span>
+                        {currentLessonProgress.interactiveActivityPassed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* TAB CONTENT 1: VIDEO WITH INTERACTIVE PIANO */}
+                  {activeTab === 'video' && (
+                    <div className="space-y-6 animate-in fade-in">
+                      {/* Embedded YouTube Player or Blocking Card */}
+                      {needsPlatformRelease ? (
+                        <div className="relative aspect-video bg-sky-50 rounded-2xl overflow-hidden shadow-xs border-2 border-sky-200 p-6 sm:p-8 flex flex-col items-center justify-center text-center text-slate-900 space-y-4">
+                          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(2,132,199,0.08),transparent_70%)] pointer-events-none" />
+                          
+                          <div className="p-4 bg-sky-100 text-sky-600 rounded-3xl border border-sky-200 shadow-inner">
+                            <Lock className="w-10 h-10" />
+                          </div>
+
+                          <div className="max-w-md space-y-2 relative z-10">
+                            <span className="bg-sky-100 text-sky-800 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-sky-200">
+                              Acesso Pendente • Liberação à Plataforma
+                            </span>
+                            <h3 className="text-lg sm:text-xl font-black text-slate-900">
+                              Liberação do Curso Aguardando Aprovação
+                            </h3>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              Seu pastor ou coordenador de música pode aprovar o seu cadastro no painel de administração da igreja a qualquer momento.
+                            </p>
+                          </div>
+
+                          <button
+                            id="btn-inline-verify-status"
+                            onClick={onOpenCodeModal}
+                            className="px-6 py-3 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center gap-2 relative z-10 cursor-pointer"
+                          >
+                            <KeyRound className="w-4 h-4" />
+                            <span>Verificar Status de Liberação</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {/* YouTube Video Player Embed */}
+                          {(() => {
+                            const embedUrl = getYouTubeEmbedUrl(selectedLesson.youtubeVideoId || selectedLesson.youtubeUrl);
+                            if (embedUrl) {
+                              return (
+                                <div className="relative aspect-video bg-slate-900 rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg border border-sky-200">
+                                  <iframe
+                                    src={embedUrl}
+                                    title={selectedLesson.title}
+                                    className="w-full h-full border-0"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                  />
+                                </div>
+                              );
+                            }
+                            return (
+                              <div className="relative aspect-video bg-sky-50 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs border-2 border-sky-200 flex flex-col items-center justify-center text-slate-700 p-6 text-center space-y-2">
+                                <PlayCircle className="w-12 h-12 text-sky-600" />
+                                <p className="text-sm font-bold text-slate-900">Vídeo não configurado para esta aula</p>
+                                <p className="text-xs text-slate-600">O conteúdo de texto, cifras e materiais continuam disponíveis abaixo.</p>
+                              </div>
+                            );
+                          })()}
+
+                          {/* Visual Ad Progress / Exemption Transparency Indicator */}
+                          <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-4 text-xs">
+                            {isStudentExemptFromAds ? (
+                              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 w-full">
+                                <div className="flex items-center gap-2.5 text-emerald-800 font-semibold text-left">
+                                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                  <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+                                  <span>
+                                    {pastorCodeStatus.isValid 
+                                      ? 'Acesso livre de mensagens por Código de Pastor ativo! Bons estudos.' 
+                                      : currentUser.adFreeUntil && new Date(currentUser.adFreeUntil) > new Date()
+                                      ? `Acesso livre por Oferta Solidária ativa! Isenção até ${new Date(currentUser.adFreeUntil).toLocaleDateString('pt-BR')}.`
+                                      : !activeCourse?.isFree && (activeCourse?.price || 0) > 0
+                                      ? 'Este é um curso pago e está 100% livre de mensagens de apoio!'
+                                      : 'Mensagens de apoio suspensas para esta aula.'}
+                                  </span>
+                                </div>
+
+                                {!adConfig?.disableContributionMessages && (
+                                  <button
+                                    onClick={() => setIsOfferingModalOpen(true)}
+                                    className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 justify-center w-full md:w-auto whitespace-nowrap"
+                                  >
+                                    <HeartHandshake className="w-4 h-4 shrink-0" />
+                                    <span>Contribuir com a Obra</span>
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="space-y-3">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                                  <div className="flex items-center gap-2 text-slate-700 font-extrabold text-xs">
+                                    <Clock className="w-4 h-4 text-sky-600 shrink-0" />
+                                    <span>{adConfig?.disableContributionMessages ? 'Acompanhamento de Aulas' : 'Mensagens de Apoio ao Projeto 💖'}</span>
+                                  </div>
+
+                                  {!adConfig?.disableContributionMessages && (
+                                    <button
+                                      onClick={() => setIsOfferingModalOpen(true)}
+                                      className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 justify-center w-full sm:w-auto whitespace-nowrap"
+                                    >
+                                      <HeartHandshake className="w-4 h-4 shrink-0" />
+                                      <span>Contribuir com a Obra</span>
+                                    </button>
+                                  )}
+                                </div>
+
+                                {/* Render specific active triggers countdowns */}
+                                <div className="flex flex-wrap items-center gap-2.5 w-full justify-start">
+                                  {/* 1. Time-Based trigger indicator */}
+                                  {adConfig?.triggerModes?.timeBasedEnabled && secondsUntilNextTimeAd !== null && (
+                                    <div className="w-full sm:w-64 space-y-1">
+                                      <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+                                        <span>Próxima mensagem em tempo</span>
+                                        <span className="font-extrabold text-sky-800 bg-sky-100 px-1.5 py-0.5 rounded text-[10px]">
+                                          {formatCountdownTime(secondsUntilNextTimeAd)}
+                                        </span>
+                                      </div>
+                                      <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                        <div 
+                                          className="h-full bg-sky-500 rounded-full transition-all duration-1000 ease-linear"
+                                          style={{ width: `${Math.max(0, Math.min(100, (secondsUntilNextTimeAd / maxSecondsForTimeBased) * 100))}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 2. Lesson-based trigger indicator */}
+                                  {adConfig?.triggerModes?.lessonCountEnabled && (
+                                    <div className="flex items-center gap-2 text-[11px] text-slate-600 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
+                                      <BookOpen className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                      <span>
+                                        Próxima aula: {((adConfig.frequencyLessons || 1) - lessonsViewedCount) <= 1 
+                                          ? 'Vídeo de Apoio' 
+                                          : `Vídeo de Apoio em ${((adConfig.frequencyLessons || 1) - lessonsViewedCount)} aulas`}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {/* 3. Quiz trigger indicator */}
+                                  {adConfig?.triggerModes?.afterQuizEnabled && (
+                                    <div className="flex items-center gap-2 text-[11px] text-slate-600 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
+                                      <FileText className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                      <span>Vídeo de Apoio após o Quiz</span>
+                                    </div>
+                                  )}
+
+                                  {/* 4. Lesson Complete trigger indicator */}
+                                  {adConfig?.triggerModes?.afterLessonEnabled && (
+                                    <div className="flex items-center gap-2 text-[11px] text-slate-600 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
+                                      <Sparkles className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                                      <span>Vídeo de Apoio ao assistir aula</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Interactive Piano Right Under Video with minimal gap */}
+                          {isPianoExpanded && (
+                            <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300 pt-1">
+                              <InteractivePiano />
+
+                              <div className="bg-sky-50 border border-sky-200 p-2.5 rounded-xl text-xs text-sky-800 flex items-center justify-between gap-2">
+                                <p className="font-medium flex items-center gap-2 text-xs">
+                                  <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
+                                  <span>Teclado Prático Ativo — Toque nas teclas enquanto assiste à aula!</span>
+                                </p>
+                                <button
+                                  onClick={() => setIsPianoExpanded(false)}
+                                  className="text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300 shrink-0 shadow-xs cursor-pointer"
+                                >
+                                  Fechar Teclado
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Quick Toggle Button when in Video Tab and piano is closed */}
+                          {!isPianoExpanded && (
+                            <div className="flex justify-end pt-1">
+                              <button
+                                id="btn-toggle-piano-under-video"
+                                onClick={() => setIsPianoExpanded(true)}
+                                className="px-4 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl font-bold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+                              >
+                                <Sparkles className="w-4 h-4 text-sky-600" />
+                                <span>Abrir Teclado Prático em Baixo da Videoaula</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Video Lesson Description Box */}
+                      {selectedLesson.description && (
+                        <div className="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
+                          <h4 className="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-2">
+                            <BookOpen className="w-4 h-4 text-sky-600" />
+                            <span>Sobre esta Videoaula:</span>
+                          </h4>
+                          <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line font-medium">
+                            {selectedLesson.description}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Mark as Watched & Status */}
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">Status de Aprendizado da Aula:</p>
+                          <p className="text-xs text-slate-800 mt-0.5 font-medium">
+                            {currentLessonProgress.watchedVideo
+                              ? '✅ Vídeo assistido! Agora faça o Quiz abaixo para liberar a próxima aula.'
+                              : 'Assista ao vídeo e clique no botão para registrar que concluiu a visualização.'}
+                          </p>
+                        </div>
+
+                        <button
+                          id="btn-mark-video-watched"
+                          onClick={handleMarkVideoWatched}
+                          className={`w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer ${
+                            currentLessonProgress.watchedVideo
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-sky-600 hover:bg-sky-700 text-white shadow-md'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>{currentLessonProgress.watchedVideo ? 'Vídeo Assistido (Concluído)' : 'Marcar Aula como Assistida'}</span>
+                        </button>
+                      </div>
+
+                      {/* Download PDF Section - Gated by lesson unlock rule and pdfEnabled toggle */}
+                      {selectedLesson.pdfEnabled !== false && (() => {
+                        const isUnlocked = isLessonUnlocked(selectedLesson.id);
                         return (
-                          <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400 p-6 text-center space-y-2">
-                            <PlayCircle className="w-12 h-12 text-zinc-600" />
-                            <p className="text-sm font-bold text-white">Vídeo não configurado para esta aula</p>
-                            <p className="text-xs text-zinc-400">O conteúdo de texto, cifras e materiais continuam disponíveis abaixo.</p>
+                          <div className={`p-4 sm:p-5 rounded-2xl border transition-all ${
+                            isUnlocked
+                              ? 'bg-slate-50 border-slate-200'
+                              : 'bg-slate-100 border-slate-200 opacity-70'
+                          }`}>
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                              <div className="flex items-start gap-3">
+                                <div className={`p-3 rounded-2xl shrink-0 ${
+                                  isUnlocked
+                                    ? 'bg-sky-600 text-white'
+                                    : 'bg-slate-200 text-slate-500'
+                                }`}>
+                                  <FileText className="w-6 h-6" />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <h4 className="font-bold text-slate-900 text-sm">Material de Apoio (PDF / Cifra)</h4>
+                                    {!isUnlocked && (
+                                      <span className="text-[10px] font-bold bg-sky-50 text-sky-800 px-2 py-0.5 rounded-md border border-sky-200 flex items-center gap-1">
+                                        <Lock className="w-3 h-3" /> Bloqueado
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs font-semibold text-slate-800 mt-0.5">{selectedLesson.pdfTitle}</p>
+                                  <p className="text-xs text-slate-700 font-semibold mt-1">{selectedLesson.pdfSummary}</p>
+                                </div>
+                              </div>
+
+                              {isUnlocked ? (
+                                <a
+                                  href={selectedLesson.pdfUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  download={selectedLesson.pdfTitle || "Material_Apoio.pdf"}
+                                  className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl shadow-xs transition-all shrink-0 flex items-center justify-center gap-2 border border-slate-200 cursor-pointer"
+                                >
+                                  <Download className="w-4 h-4 text-sky-600" />
+                                  <span>Baixar PDF / Cifra</span>
+                                </a>
+                              ) : (
+                                <div className="text-[11px] text-slate-800 bg-white p-2.5 rounded-xl border border-slate-200 shrink-0 max-w-xs font-semibold">
+                                  🔒 <strong>Aula Bloqueada:</strong> O material em PDF será liberado assim que esta aula for desbloqueada (certifique-se de ter acesso ativo e conclua a aula anterior).
+                                </div>
+                              )}
+                            </div>
                           </div>
                         );
                       })()}
                     </div>
+                  )}
 
-                    {/* Visual Ad Progress / Exemption Transparency Indicator */}
-                    <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-4 text-xs">
-                      {isStudentExemptFromAds ? (
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 w-full">
-                          <div className="flex items-center gap-2.5 text-emerald-800 font-semibold text-left">
-                            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                            <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-                            <span>
-                              {pastorCodeStatus.isValid 
-                                ? 'Acesso livre de mensagens por Código de Pastor ativo! Bons estudos.' 
-                                : currentUser.adFreeUntil && new Date(currentUser.adFreeUntil) > new Date()
-                                ? `Acesso livre por Oferta Solidária ativa! Isenção até ${new Date(currentUser.adFreeUntil).toLocaleDateString('pt-BR')}.`
-                                : !activeCourse?.isFree && (activeCourse?.price || 0) > 0
-                                ? 'Este é um curso pago e está 100% livre de mensagens de apoio!'
-                                : 'Mensagens de apoio suspensas para esta aula.'}
-                            </span>
-                          </div>
-
-                          {!adConfig?.disableContributionMessages && (
-                            <button
-                              onClick={() => setIsOfferingModalOpen(true)}
-                              className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 justify-center w-full md:w-auto"
-                            >
-                              <HeartHandshake className="w-4 h-4 shrink-0" />
-                              <span>Contribuir com a Obra</span>
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-                            <div className="flex items-center gap-2 text-slate-700 font-extrabold text-xs">
-                              <Clock className="w-4 h-4 text-amber-500 shrink-0" />
-                              <span>{adConfig?.disableContributionMessages ? 'Acompanhamento de Aulas' : 'Mensagens de Apoio ao Projeto 💖'}</span>
-                            </div>
-
-                            {!adConfig?.disableContributionMessages && (
-                              <button
-                                onClick={() => setIsOfferingModalOpen(true)}
-                                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 justify-center w-full sm:w-auto"
-                              >
-                                <HeartHandshake className="w-4 h-4 shrink-0" />
-                                <span>Contribuir com a Obra</span>
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Render specific active triggers countdowns */}
-                          <div className="flex flex-wrap items-center gap-2.5 w-full justify-start">
-                            {/* 1. Time-Based trigger indicator */}
-                            {adConfig?.triggerModes?.timeBasedEnabled && secondsUntilNextTimeAd !== null && (
-                              <div className="w-full sm:w-64 space-y-1">
-                                <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-                                  <span>Próxima mensagem em tempo</span>
-                                  <span className="font-extrabold text-slate-800 bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[10px]">
-                                    {formatCountdownTime(secondsUntilNextTimeAd)}
-                                  </span>
-                                </div>
-                                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                  <div 
-                                    className="h-full bg-amber-500 rounded-full transition-all duration-1000 ease-linear"
-                                    style={{ width: `${Math.max(0, Math.min(100, (secondsUntilNextTimeAd / maxSecondsForTimeBased) * 100))}%` }}
-                                  />
-                                </div>
-                              </div>
-                            )}
-
-                            {/* 2. Lesson-based trigger indicator */}
-                            {adConfig?.triggerModes?.lessonCountEnabled && (
-                              <div className="flex items-center gap-2 text-[11px] text-slate-500 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
-                                <BookOpen className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-                                <span>
-                                  Próxima aula: {((adConfig.frequencyLessons || 1) - lessonsViewedCount) <= 1 
-                                    ? 'Vídeo de Apoio' 
-                                    : `Vídeo de Apoio em ${((adConfig.frequencyLessons || 1) - lessonsViewedCount)} aulas`}
-                                </span>
-                              </div>
-                            )}
-
-                            {/* 3. Quiz trigger indicator */}
-                            {adConfig?.triggerModes?.afterQuizEnabled && (
-                              <div className="flex items-center gap-2 text-[11px] text-slate-500 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
-                                <FileText className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                                <span>Vídeo de Apoio após o Quiz</span>
-                              </div>
-                            )}
-
-                            {/* 4. Lesson Complete trigger indicator */}
-                            {adConfig?.triggerModes?.afterLessonEnabled && (
-                              <div className="flex items-center gap-2 text-[11px] text-slate-500 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
-                                <Sparkles className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                                <span>Vídeo de Apoio ao assistir aula</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
+                  {/* TAB CONTENT 2: QUIZ */}
+                  {activeTab === 'quiz' && (
+                    <div className="space-y-6 animate-in fade-in">
+                      <QuizView
+                        lessonTitle={selectedLesson.title}
+                        questions={selectedLesson.quiz}
+                        onQuizCompleted={handleQuizCompleted}
+                        previousScore={currentLessonProgress.quizScore}
+                        isAlreadyPassed={currentLessonProgress.quizPassed}
+                        passingScorePercentage={selectedLesson.passingScorePercentage ?? 70}
+                      />
                     </div>
+                  )}
 
-                    {/* Interactive Piano Right Under Video with minimal gap */}
-                    {isPianoExpanded && (
-                      <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300 pt-1">
-                        <InteractivePiano />
+                  {/* TAB CONTENT 3: INTERACTIVE ACTIVITY VIEW */}
+                  {activeTab === 'activity' && selectedLesson?.interactiveActivity?.enabled && (
+                    <div className="space-y-6 animate-in fade-in">
+                      <InteractiveActivityView
+                        activity={selectedLesson.interactiveActivity}
+                        lessonTitle={selectedLesson.title}
+                        isCompleted={Boolean(currentLessonProgress.interactiveActivityPassed)}
+                        onActivityCompleted={handleInteractiveActivityCompleted}
+                      />
+                    </div>
+                  )}
 
-                        <div className="bg-sky-50 border border-sky-200 p-2.5 rounded-xl text-xs text-sky-800 flex items-center justify-between gap-2">
-                          <p className="font-medium flex items-center gap-2 text-xs">
-                            <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
-                            <span>Teclado Prático Ativo — Toque nas teclas enquanto assiste à aula!</span>
-                          </p>
+                  {/* Bottom Next Lesson Progression Button */}
+                  {nextLesson && (
+                    <div className="pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs text-slate-700 font-bold">Próxima Aula na Sequência:</p>
+                        <p className="text-xs font-bold text-slate-900">{nextLesson.title}</p>
+                      </div>
+
+                      {(() => {
+                        const activityReq = selectedLesson?.interactiveActivity?.enabled && selectedLesson?.interactiveActivity?.requiredToPass;
+                        const activityPassed = activityReq ? Boolean(currentLessonProgress.interactiveActivityPassed) : true;
+                        const canAdvance = currentLessonProgress.watchedVideo && currentLessonProgress.quizPassed && activityPassed;
+
+                        return canAdvance ? (
                           <button
-                            onClick={() => setIsPianoExpanded(false)}
-                            className="text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300 shrink-0 shadow-xs cursor-pointer"
+                            id="btn-go-next-lesson"
+                            onClick={() => handleSelectLesson(nextLesson.id)}
+                            className="w-full sm:w-auto px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                           >
-                            Fechar Teclado
+                            <span>Avançar para Próxima Aula</span>
+                            <ChevronRight className="w-4 h-4" />
                           </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Quick Toggle Button when in Video Tab and piano is closed */}
-                    {!isPianoExpanded && (
-                      <div className="flex justify-end pt-1">
-                        <button
-                          id="btn-toggle-piano-under-video"
-                          onClick={() => setIsPianoExpanded(true)}
-                          className="px-4 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl font-bold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
-                        >
-                          <Sparkles className="w-4 h-4 text-sky-600" />
-                          <span>Abrir Teclado Prático em Baixo da Videoaula</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Video Lesson Description Box */}
-                {selectedLesson.description && (
-                  <div className="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
-                    <h4 className="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-sky-600" />
-                      <span>Sobre esta Videoaula:</span>
-                    </h4>
-                    <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line font-medium">
-                      {selectedLesson.description}
-                    </p>
-                  </div>
-                )}
-
-                {/* Mark as Watched & Status */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">Status de Aprendizado da Aula:</p>
-                    <p className="text-xs text-slate-800 mt-0.5 font-medium">
-                      {currentLessonProgress.watchedVideo
-                        ? '✅ Vídeo assistido! Agora faça o Quiz abaixo para liberar a próxima aula.'
-                        : 'Assista ao vídeo e clique no botão para registrar que concluiu a visualização.'}
-                    </p>
-                  </div>
-
-                  <button
-                    id="btn-mark-video-watched"
-                    onClick={handleMarkVideoWatched}
-                    className={`w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer ${
-                      currentLessonProgress.watchedVideo
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        : 'bg-sky-600 hover:bg-sky-700 text-white shadow-md'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{currentLessonProgress.watchedVideo ? 'Vídeo Assistido (Concluído)' : 'Marcar Aula como Assistida'}</span>
-                  </button>
-                </div>
-
-                {/* Download PDF Section - Gated by lesson unlock rule and pdfEnabled toggle */}
-                {selectedLesson.pdfEnabled !== false && (() => {
-                  const isUnlocked = isLessonUnlocked(selectedLesson.id);
-                  return (
-                    <div className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                      isUnlocked
-                        ? 'bg-slate-50 border-slate-200'
-                        : 'bg-slate-100 border-slate-200 opacity-70'
-                    }`}>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                          <div className={`p-3 rounded-2xl shrink-0 ${
-                            isUnlocked
-                              ? 'bg-sky-600 text-white'
-                              : 'bg-slate-200 text-slate-500'
-                          }`}>
-                            <FileText className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-bold text-slate-900 text-sm">Material de Apoio (PDF / Cifra)</h4>
-                              {!isUnlocked && (
-                                <span className="text-[10px] font-bold bg-amber-50 text-amber-800 px-2 py-0.5 rounded-md border border-amber-200 flex items-center gap-1">
-                                  <Lock className="w-3 h-3" /> Bloqueado
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs font-semibold text-slate-800 mt-0.5">{selectedLesson.pdfTitle}</p>
-                            <p className="text-xs text-slate-700 font-semibold mt-1">{selectedLesson.pdfSummary}</p>
-                          </div>
-                        </div>
-
-                        {isUnlocked ? (
-                          <a
-                            href={selectedLesson.pdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            download={selectedLesson.pdfTitle || "Material_Apoio.pdf"}
-                            className="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl shadow-xs transition-all shrink-0 flex items-center justify-center gap-2 border border-slate-200 cursor-pointer"
-                          >
-                            <Download className="w-4 h-4 text-sky-600" />
-                            <span>Baixar PDF / Cifra</span>
-                          </a>
                         ) : (
-                          <div className="text-[11px] text-slate-800 bg-white p-2.5 rounded-xl border border-slate-200 shrink-0 max-w-xs font-semibold">
-                            🔒 <strong>Aula Bloqueada:</strong> O material em PDF será liberado assim que esta aula for desbloqueada (certifique-se de ter acesso ativo e conclua a aula anterior).
+                          <div className="w-full sm:w-auto text-[11px] text-slate-800 font-bold bg-slate-100 px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 border border-slate-200">
+                            <Lock className="w-3.5 h-3.5 text-slate-400" />
+                            <span>{activityReq && !currentLessonProgress.interactiveActivityPassed ? 'Conclua a Atividade Prática no Teclado para liberar' : 'Conclua o vídeo e passe no Quiz para liberar a próxima aula'}</span>
                           </div>
-                        )}
-                      </div>
+                        );
+                      })()}
                     </div>
-                  );
-                })()}
-              </div>
-            )}
-
-            {/* TAB CONTENT 2: QUIZ */}
-            {activeTab === 'quiz' && (
-              <div className="space-y-6 animate-in fade-in">
-                <QuizView
-                  lessonTitle={selectedLesson.title}
-                  questions={selectedLesson.quiz}
-                  onQuizCompleted={handleQuizCompleted}
-                  previousScore={currentLessonProgress.quizScore}
-                  isAlreadyPassed={currentLessonProgress.quizPassed}
-                />
-              </div>
-            )}
-
-            {/* TAB CONTENT 3: INTERACTIVE ACTIVITY VIEW */}
-            {activeTab === 'activity' && selectedLesson?.interactiveActivity?.enabled && (
-              <div className="space-y-6 animate-in fade-in">
-                <InteractiveActivityView
-                  activity={selectedLesson.interactiveActivity}
-                  lessonTitle={selectedLesson.title}
-                  isCompleted={Boolean(currentLessonProgress.interactiveActivityPassed)}
-                  onActivityCompleted={handleInteractiveActivityCompleted}
-                />
-              </div>
-            )}
-
-            {/* Bottom Next Lesson Progression Button */}
-            {nextLesson && (
-              <div className="pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs text-slate-700 font-bold">Próxima Aula na Sequência:</p>
-                  <p className="text-xs font-bold text-slate-900">{nextLesson.title}</p>
-                </div>
-
-                {(() => {
-                  const activityReq = selectedLesson?.interactiveActivity?.enabled && selectedLesson?.interactiveActivity?.requiredToPass;
-                  const activityPassed = activityReq ? Boolean(currentLessonProgress.interactiveActivityPassed) : true;
-                  const canAdvance = currentLessonProgress.watchedVideo && currentLessonProgress.quizPassed && activityPassed;
-
-                  return canAdvance ? (
-                    <button
-                      id="btn-go-next-lesson"
-                      onClick={() => handleSelectLesson(nextLesson.id)}
-                      className="w-full sm:w-auto px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>Avançar para Próxima Aula</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <div className="w-full sm:w-auto text-[11px] text-slate-800 font-bold bg-slate-100 px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 border border-slate-200">
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{activityReq && !currentLessonProgress.interactiveActivityPassed ? 'Conclua a Atividade Prática no Teclado para liberar' : 'Conclua o vídeo e passe no Quiz para liberar a próxima aula'}</span>
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
 
@@ -1243,7 +1341,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           const isUnlocked = isLessonUnlocked(les.id);
                           const isSelected = les.id === selectedLessonId;
                           const prog = userProgress[les.id];
-                          const statusInfo = getLessonStatusInfo(isUnlocked, prog);
+                          const pwdPending = isLessonPasswordPending(les);
+                          const statusInfo = getLessonStatusInfo(
+                            isUnlocked,
+                            prog,
+                            les.passingScorePercentage ?? 70,
+                            pwdPending
+                          );
 
                           return (
                             <button
@@ -1253,12 +1357,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               disabled={!isUnlocked}
                               className={`w-full text-left p-3.5 transition-all flex items-center justify-between gap-3 ${
                                 isSelected
-                                  ? `${modTheme.tabActiveBg} border-l-4 font-semibold`
+                                  ? 'bg-sky-50 font-semibold ring-1 ring-inset ring-sky-300'
                                   : isUnlocked
                                   ? 'hover:bg-slate-50 cursor-pointer'
                                   : 'opacity-50 bg-slate-100 cursor-not-allowed'
                               }`}
-                              style={isSelected ? { borderLeftColor: modTheme.swatches[2] } : undefined}
                             >
                               <div className="flex items-start gap-2.5 min-w-0">
                                 {statusInfo.iconType === 'check' && (
@@ -1268,13 +1371,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   <XCircle className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
                                 )}
                                 {statusInfo.iconType === 'clock' && (
-                                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                  <Clock className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                                 )}
                                 {statusInfo.iconType === 'play' && (
                                   <PlayCircle className={`w-4 h-4 shrink-0 mt-0.5 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
                                 )}
                                 {statusInfo.iconType === 'lock' && (
-                                  <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                                  <Lock className={`w-4 h-4 shrink-0 mt-0.5 ${pwdPending && isUnlocked ? 'text-sky-600' : 'text-slate-400'}`} />
                                 )}
 
                                 <div className="truncate">
@@ -1330,7 +1433,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               const isUnlocked = isLessonUnlocked(les.id);
                               const isSelected = les.id === selectedLessonId;
                               const prog = userProgress[les.id];
-                              const statusInfo = getLessonStatusInfo(isUnlocked, prog);
+                              const pwdPending = isLessonPasswordPending(les);
+                              const statusInfo = getLessonStatusInfo(
+                                isUnlocked,
+                                prog,
+                                les.passingScorePercentage ?? 70,
+                                pwdPending
+                              );
 
                               return (
                                 <button
@@ -1340,12 +1449,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   disabled={!isUnlocked}
                                   className={`w-full text-left p-3.5 transition-all flex items-center justify-between gap-3 ${
                                     isSelected
-                                      ? `${modTheme.tabActiveBg} border-l-4 font-semibold`
+                                      ? 'bg-sky-50 font-semibold ring-1 ring-inset ring-sky-300'
                                       : isUnlocked
                                       ? 'hover:bg-slate-50 cursor-pointer'
                                       : 'opacity-50 bg-slate-100 cursor-not-allowed'
                                   }`}
-                                  style={isSelected ? { borderLeftColor: modTheme.swatches[2] } : undefined}
                                 >
                                   <div className="flex items-start gap-2.5 min-w-0">
                                     {statusInfo.iconType === 'check' && (
@@ -1355,13 +1463,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                       <XCircle className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
                                     )}
                                     {statusInfo.iconType === 'clock' && (
-                                      <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                      <Clock className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                                     )}
                                     {statusInfo.iconType === 'play' && (
                                       <PlayCircle className={`w-4 h-4 shrink-0 mt-0.5 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
                                     )}
                                     {statusInfo.iconType === 'lock' && (
-                                      <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                                      <Lock className={`w-4 h-4 shrink-0 mt-0.5 ${pwdPending && isUnlocked ? 'text-sky-600' : 'text-slate-400'}`} />
                                     )}
 
                                     <div className="truncate">

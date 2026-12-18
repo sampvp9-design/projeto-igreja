@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { CourseModule, Lesson, StudentLessonProgress } from '../types';
-import { X, CheckCircle2, PlayCircle, Lock, BookOpen, Search, ChevronRight, XCircle, Clock, Circle } from 'lucide-react';
+import { CourseModule, StudentLessonProgress } from '../types';
+import { X, CheckCircle2, PlayCircle, Lock, BookOpen, Search, ChevronRight, XCircle, Clock } from 'lucide-react';
 import { getLessonStatusInfo } from '../utils/lessonStatus';
-import { getCourseTheme } from '../utils/courseThemes';
 
 interface MobileLessonSelectorProps {
   isOpen: boolean;
@@ -13,6 +12,7 @@ interface MobileLessonSelectorProps {
   isLessonUnlocked: (lessonId: string) => boolean;
   userProgress: Record<string, StudentLessonProgress>;
   studentThemeId?: string;
+  isStudentRole?: boolean;
 }
 
 export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
@@ -23,7 +23,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
   onSelectLesson,
   isLessonUnlocked,
   userProgress,
-  studentThemeId
+  isStudentRole = true
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -40,15 +40,15 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
   const progressPercent = Math.round((totalCompleted / (allLessons.length || 1)) * 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center items-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-200 p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center items-center bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200 p-0 sm:p-4">
       {/* Click backdrop to close */}
       <div className="absolute inset-0" onClick={onClose} />
 
       {/* Drawer / Modal Container */}
-      <div className="relative z-10 bg-white rounded-t-3xl sm:rounded-3xl max-h-[88vh] sm:max-h-[85vh] w-full max-w-2xl flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+      <div className="relative z-10 bg-white rounded-t-3xl sm:rounded-3xl max-h-[88vh] sm:max-h-[85vh] w-full max-w-2xl flex flex-col shadow-2xl border border-sky-200 overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
         
         {/* Header Drag Handle & Title */}
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+        <div className="p-4 border-b border-sky-200 bg-sky-50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-sky-100 text-sky-600 border border-sky-200 flex items-center justify-center font-bold shrink-0">
               <BookOpen className="w-5 h-5" />
@@ -64,7 +64,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
           <button
             id="btn-close-mobile-selector"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-150 rounded-full transition-all shrink-0 ml-2 cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-all shrink-0 ml-2 cursor-pointer"
             aria-label="Fechar seletor"
           >
             <X className="w-5 h-5" />
@@ -90,7 +90,6 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
           {modules.map((mod) => {
             if (mod.subModules && mod.subModules.length > 0) {
               return mod.subModules.map((subM) => {
-                const modTheme = getCourseTheme(studentThemeId || mod.colorPaletteId || 'nordic_slate');
                 const filteredLessons = (subM.lessons || []).filter(l =>
                   l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                   (l.subtitle && l.subtitle.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -119,7 +118,17 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                         const isUnlocked = isLessonUnlocked(les.id);
                         const isSelected = les.id === selectedLessonId;
                         const prog = userProgress[les.id];
-                        const statusInfo = getLessonStatusInfo(isUnlocked, prog);
+                        const isPasswordLockedPending = isStudentRole && Boolean(
+                          les.passwordLockEnabled &&
+                          les.unlockPassword?.trim() &&
+                          !prog?.passwordUnlocked
+                        );
+                        const statusInfo = getLessonStatusInfo(
+                          isUnlocked,
+                          prog,
+                          les.passingScorePercentage ?? 70,
+                          isPasswordLockedPending
+                        );
 
                         return (
                           <button
@@ -134,12 +143,11 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                             disabled={!isUnlocked}
                             className={`w-full text-left p-3 transition-all flex items-center justify-between gap-3 rounded-xl border ${
                               isSelected
-                                ? 'bg-sky-50/50 border-sky-400 border-l-4 font-bold shadow-2xs'
+                                ? 'bg-sky-50/70 border-sky-400 font-bold shadow-2xs'
                                 : isUnlocked
                                 ? 'bg-white hover:bg-slate-50 border-slate-200 cursor-pointer'
                                 : 'opacity-50 bg-slate-50/50 border-slate-100 cursor-not-allowed'
                             }`}
-                            style={isSelected ? { borderLeftColor: '#0284c7' } : undefined}
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
                               <div className="shrink-0">
@@ -156,7 +164,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                                   <PlayCircle className={`w-5 h-5 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
                                 )}
                                 {statusInfo.iconType === 'lock' && (
-                                  <Lock className="w-5 h-5 text-slate-300" />
+                                  <Lock className={`w-5 h-5 ${isPasswordLockedPending && isUnlocked ? 'text-sky-600' : 'text-slate-300'}`} />
                                 )}
                               </div>
 
@@ -185,7 +193,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                                 </span>
                               ) : isUnlocked ? (
                                 <div className="flex items-center gap-1 text-slate-700 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 transition-colors">
-                                  <span className="hidden sm:inline">Assistir</span>
+                                  <span className="hidden sm:inline">{isPasswordLockedPending ? 'Desbloquear' : 'Assistir'}</span>
                                   <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                                 </div>
                               ) : (
@@ -203,7 +211,6 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
               });
             }
 
-            const modTheme = getCourseTheme(studentThemeId || mod.colorPaletteId);
             const filteredLessons = (mod.lessons || []).filter(l =>
               l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
               (l.subtitle && l.subtitle.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -232,7 +239,17 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                     const isUnlocked = isLessonUnlocked(les.id);
                     const isSelected = les.id === selectedLessonId;
                     const prog = userProgress[les.id];
-                    const statusInfo = getLessonStatusInfo(isUnlocked, prog);
+                    const isPasswordLockedPending = isStudentRole && Boolean(
+                      les.passwordLockEnabled &&
+                      les.unlockPassword?.trim() &&
+                      !prog?.passwordUnlocked
+                    );
+                    const statusInfo = getLessonStatusInfo(
+                      isUnlocked,
+                      prog,
+                      les.passingScorePercentage ?? 70,
+                      isPasswordLockedPending
+                    );
 
                     return (
                       <button
@@ -247,12 +264,11 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                         disabled={!isUnlocked}
                         className={`w-full text-left p-3 transition-all flex items-center justify-between gap-3 rounded-xl border ${
                           isSelected
-                            ? 'bg-sky-50/50 border-sky-400 border-l-4 font-bold shadow-2xs'
+                            ? 'bg-sky-50/70 border-sky-400 font-bold shadow-2xs'
                             : isUnlocked
                             ? 'bg-white hover:bg-slate-50 border-slate-200 cursor-pointer'
                             : 'opacity-50 bg-slate-50/50 border-slate-100 cursor-not-allowed'
                         }`}
-                        style={isSelected ? { borderLeftColor: '#0284c7' } : undefined}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           {/* Status Icon */}
@@ -270,7 +286,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                               <PlayCircle className={`w-5 h-5 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
                             )}
                             {statusInfo.iconType === 'lock' && (
-                              <Lock className="w-5 h-5 text-slate-300" />
+                              <Lock className={`w-5 h-5 ${isPasswordLockedPending && isUnlocked ? 'text-sky-600' : 'text-slate-300'}`} />
                             )}
                           </div>
 
@@ -301,7 +317,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                             </span>
                           ) : isUnlocked ? (
                             <div className="flex items-center gap-1 text-slate-700 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 transition-colors">
-                              <span className="hidden sm:inline">Assistir</span>
+                              <span className="hidden sm:inline">{isPasswordLockedPending ? 'Desbloquear' : 'Assistir'}</span>
                               <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                             </div>
                           ) : (

@@ -107,12 +107,12 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl border border-slate-100 relative max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl border border-sky-100 relative max-h-[90vh] flex flex-col">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4 shrink-0">
+        <div className="flex items-center justify-between border-b border-sky-100 pb-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-purple-100 text-purple-800 rounded-2xl">
+            <div className="p-2.5 bg-sky-100 text-sky-700 rounded-2xl">
               <ListOrdered className="w-6 h-6" />
             </div>
             <div>
@@ -152,13 +152,13 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
               <div
                 key={mod.id}
                 className={`border rounded-2xl transition-all ${
-                  isExpanded ? 'border-purple-300 bg-purple-50/20 shadow-xs' : 'border-slate-200 bg-white hover:border-slate-300'
+                  isExpanded ? 'border-sky-300 bg-sky-50/30 shadow-xs' : 'border-slate-200 bg-white hover:border-sky-200'
                 }`}
               >
                 {/* Module Bar */}
                 <div className="p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-xl bg-purple-600 text-white font-extrabold text-xs flex items-center justify-center shadow-xs">
+                    <span className="w-8 h-8 rounded-xl bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shadow-xs">
                       #{modIdx + 1}
                     </span>
                     <div>
@@ -181,7 +181,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
                       onClick={() => handleMoveModule(modIdx, 'up')}
                       disabled={isFirstModule}
                       title="Mover Módulo para Cima"
-                      className="p-2 text-slate-600 hover:text-purple-700 bg-slate-100 hover:bg-purple-100 disabled:opacity-30 disabled:hover:bg-slate-100 disabled:hover:text-slate-600 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
+                      className="p-2 text-slate-600 hover:text-sky-700 bg-slate-100 hover:bg-sky-100 disabled:opacity-30 disabled:hover:bg-slate-100 disabled:hover:text-slate-600 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ArrowUp className="w-4 h-4" />
                     </button>
@@ -192,7 +192,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
                       onClick={() => handleMoveModule(modIdx, 'down')}
                       disabled={isLastModule}
                       title="Mover Módulo para Baixo"
-                      className="p-2 text-slate-600 hover:text-purple-700 bg-slate-100 hover:bg-purple-100 disabled:opacity-30 disabled:hover:bg-slate-100 disabled:hover:text-slate-600 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
+                      className="p-2 text-slate-600 hover:text-sky-700 bg-slate-100 hover:bg-sky-100 disabled:opacity-30 disabled:hover:bg-slate-100 disabled:hover:text-slate-600 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
                     >
                       <ArrowDown className="w-4 h-4" />
                     </button>
@@ -201,7 +201,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
                     <button
                       type="button"
                       onClick={() => setExpandedModuleId(isExpanded ? null : mod.id)}
-                      className="px-3 py-2 text-xs font-bold text-slate-700 hover:text-purple-900 bg-slate-100 hover:bg-purple-100 rounded-xl transition-colors flex items-center gap-1.5 ml-1 cursor-pointer"
+                      className="px-3 py-2 text-xs font-bold text-slate-700 hover:text-sky-900 bg-slate-100 hover:bg-sky-100 rounded-xl transition-colors flex items-center gap-1.5 ml-1 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>{isExpanded ? 'Ocultar Aulas' : 'Aulas do Módulo'}</span>
                       {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -211,7 +211,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
 
                 {/* Expanded Lessons List */}
                 {isExpanded && (
-                  <div className="border-t border-purple-100 p-4 bg-white/70 space-y-2 rounded-b-2xl animate-in fade-in duration-150">
+                  <div className="border-t border-sky-100 p-4 bg-white/80 space-y-2 rounded-b-2xl animate-in fade-in duration-150">
                     <div className="flex items-center justify-between pb-2">
                       <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                         Aulas deste Módulo ({mod.lessons?.length || 0})
@@ -235,7 +235,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
                               className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs"
                             >
                               <div className="flex items-center gap-2.5">
-                                <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-900 font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                                <span className="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-extrabold text-[11px] flex items-center justify-center shrink-0">
                                   {lesIdx + 1}
                                 </span>
                                 <div>
@@ -270,7 +270,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
                                   onClick={() => handleMoveLesson(mod.id, lesIdx, 'up')}
                                   disabled={isFirstLesson}
                                   title="Mover Aula para Cima"
-                                  className="p-1.5 text-slate-600 hover:text-amber-700 bg-white hover:bg-amber-50 border border-slate-200 disabled:opacity-30 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                  className="p-1.5 text-slate-600 hover:text-sky-700 bg-white hover:bg-sky-50 border border-slate-200 disabled:opacity-30 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed"
                                 >
                                   <ArrowUp className="w-3.5 h-3.5" />
                                 </button>
@@ -281,7 +281,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
                                   onClick={() => handleMoveLesson(mod.id, lesIdx, 'down')}
                                   disabled={isLastLesson}
                                   title="Mover Aula para Baixo"
-                                  className="p-1.5 text-slate-600 hover:text-amber-700 bg-white hover:bg-amber-50 border border-slate-200 disabled:opacity-30 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                  className="p-1.5 text-slate-600 hover:text-sky-700 bg-white hover:bg-sky-50 border border-slate-200 disabled:opacity-30 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed"
                                 >
                                   <ArrowDown className="w-3.5 h-3.5" />
                                 </button>
@@ -317,7 +317,7 @@ export const CourseStructureReorderModal: React.FC<CourseStructureReorderModalPr
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="w-full sm:w-auto px-6 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-6 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-75 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Save className="w-4 h-4" />
               <span>{isSaving ? 'Salvando...' : 'Salvar e Aplicar Ordem'}</span>

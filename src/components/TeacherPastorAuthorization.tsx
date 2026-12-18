@@ -107,19 +107,19 @@ export const TeacherPastorAuthorization: React.FC<TeacherPastorAuthorizationProp
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Banner */}
-      <div className="bg-gradient-to-r from-sky-900 to-indigo-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+      <div className="bg-gradient-to-r from-sky-600 to-sky-500 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
         <div className="absolute right-0 top-0 opacity-10 pointer-events-none transform translate-x-8 -translate-y-8">
           <KeyRound className="w-80 h-80" />
         </div>
         <div className="relative z-10 space-y-3 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-sky-200 rounded-full text-xs font-bold backdrop-blur-sm border border-white/10">
-            <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 text-white rounded-full text-xs font-bold backdrop-blur-sm border border-white/25">
+            <ShieldCheck className="w-3.5 h-3.5 text-sky-100" />
             <span>Delegação de Chaves & Pastores Parceiros</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
             Autorizar Pastores a Criar Códigos de Acesso
           </h2>
-          <p className="text-sm text-sky-100/90 leading-relaxed font-medium">
+          <p className="text-sm text-sky-50 leading-relaxed font-medium">
             Como professor titular, você decide quais pastores de igrejas parceiras têm permissão para gerar 
             chaves e cupons gratuitos de acesso aos seus cursos. Você pode liberar <strong>todos os seus cursos</strong> ou 
             selecionar <strong>cursos específicos</strong> para cada pastor distribuir aos seus alunos da congregação.
@@ -147,7 +147,7 @@ export const TeacherPastorAuthorization: React.FC<TeacherPastorAuthorizationProp
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="p-3 bg-indigo-500/10 text-indigo-600 rounded-xl">
+          <div className="p-3 bg-sky-50 text-sky-600 rounded-xl border border-sky-100">
             <Church className="w-6 h-6" />
           </div>
           <div>
@@ -157,7 +157,7 @@ export const TeacherPastorAuthorization: React.FC<TeacherPastorAuthorizationProp
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="p-3 bg-amber-500/10 text-amber-600 rounded-xl">
+          <div className="p-3 bg-sky-50 text-sky-600 rounded-xl border border-sky-100">
             <KeyRound className="w-6 h-6" />
           </div>
           <div>
@@ -326,14 +326,14 @@ export const TeacherPastorAuthorization: React.FC<TeacherPastorAuthorizationProp
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-amber-500" />
+              <KeyRound className="w-5 h-5 text-sky-600" />
               <span>Chaves & Cupons Criados Pelos Pastores</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Códigos de acesso emitidos por pastores autorizados para liberar seus cursos
             </p>
           </div>
-          <span className="text-xs font-bold bg-amber-50 text-amber-900 px-3 py-1.5 rounded-xl border border-amber-200/80">
+          <span className="text-xs font-bold bg-sky-50 text-sky-800 px-3 py-1.5 rounded-xl border border-sky-200">
             {relevantPastorCodes.length} Código(s) Ativo(s) / Registrado(s)
           </span>
         </div>
@@ -356,7 +356,7 @@ export const TeacherPastorAuthorization: React.FC<TeacherPastorAuthorizationProp
                   <div className="flex items-start sm:items-center gap-3.5">
                     <div className={`p-3 rounded-2xl shrink-0 ${
                       isRevoked ? 'bg-rose-50 text-rose-600' :
-                      isExpired ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-600 border border-amber-200'
+                      isExpired ? 'bg-slate-100 text-slate-500' : 'bg-sky-50 text-sky-600 border border-sky-200'
                     }`}>
                       <KeyRound className="w-5 h-5" />
                     </div>

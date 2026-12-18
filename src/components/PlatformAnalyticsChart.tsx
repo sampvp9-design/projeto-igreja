@@ -76,8 +76,8 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
 
   const accessDistributionData = [
     { name: 'Acesso Ativo (>24h)', value: activeCount, color: '#10b981' },
-    { name: 'Expirando em <24h ⚠️', value: expiringSoonCount, color: '#f59e0b' },
-    { name: 'Pendente / Expirado', value: expiredOrPendingCount, color: '#ef4444' }
+    { name: 'Expirando em <24h', value: expiringSoonCount, color: '#0ea5e9' },
+    { name: 'Pendente / Expirado', value: expiredOrPendingCount, color: '#e11d48' }
   ];
 
   // 3. Student Activity Level Ranking / Top Students
@@ -99,10 +99,10 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sky-100 pb-4">
         <div>
           <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <BarChart2 className="w-5 h-5 text-amber-600" />
+            <BarChart2 className="w-5 h-5 text-sky-600" />
             {title}
           </h3>
           <p className="text-xs text-slate-500">{subtitle}</p>
@@ -113,8 +113,8 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
             {students.length} Alunos Monitorados
           </span>
           {expiringSoonCount > 0 && (
-            <span className="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300 flex items-center gap-1.5 animate-pulse">
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+            <span className="text-xs font-bold bg-sky-100 text-sky-900 px-3 py-1 rounded-xl border border-sky-300 flex items-center gap-1.5 animate-pulse">
+              <AlertTriangle className="w-3.5 h-3.5 text-sky-600" />
               {expiringSoonCount} Expira(m) em &lt;24h
             </span>
           )}
@@ -124,10 +124,10 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
       {/* Grid of Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
         {/* Chart 1: Completed Lessons per Module */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xs overflow-hidden flex flex-col justify-between">
+        <div className="bg-white border border-sky-100 rounded-3xl p-5 shadow-xs overflow-hidden flex flex-col justify-between">
           <div>
             <h4 className="font-bold text-slate-900 text-sm mb-1 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-amber-600" />
+              <BookOpen className="w-4 h-4 text-sky-600" />
               Aulas Assistidas e Concluídas por Módulo
             </h4>
             <p className="text-xs text-slate-500 mb-4">Total acumulado de aulas concluídas pelos alunos</p>
@@ -142,7 +142,7 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                   formatter={(val: any) => [`${val} aulas`, 'Concluídas']}
                 />
-                <Bar dataKey="aulasConcluidas" fill="#f59e0b" radius={[6, 6, 0, 0]} name="Aulas Concluídas" />
+                <Bar dataKey="aulasConcluidas" fill="#0284c7" radius={[6, 6, 0, 0]} name="Aulas Concluídas" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -174,10 +174,10 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
         </div>
 
         {/* Chart 3: Access Status Distribution */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xs overflow-hidden flex flex-col justify-between">
+        <div className="bg-white border border-sky-100 rounded-3xl p-5 shadow-xs overflow-hidden flex flex-col justify-between">
           <div>
             <h4 className="font-bold text-slate-900 text-sm mb-1 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-purple-600" />
+              <Clock className="w-4 h-4 text-sky-600" />
               Status dos Acessos à Plataforma
             </h4>
             <p className="text-xs text-slate-500 mb-4">Alunos com acesso ativo vs expirando em menos de 24h</p>
@@ -209,10 +209,10 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
         </div>
 
         {/* Chart 4: Activity by Student */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xs overflow-hidden flex flex-col justify-between">
+        <div className="bg-white border border-sky-100 rounded-3xl p-5 shadow-xs overflow-hidden flex flex-col justify-between">
           <div>
             <h4 className="font-bold text-slate-900 text-sm mb-1 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-amber-600" />
+              <TrendingUp className="w-4 h-4 text-sky-600" />
               Aulas Concluídas e Quizzes por Aluno
             </h4>
             <p className="text-xs text-slate-500 mb-4">Comparativo individual entre os alunos mais engajados</p>
@@ -227,7 +227,7 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="aulas" fill="#a855f7" radius={[4, 4, 0, 0]} name="Aulas Assistidas" />
+                <Bar dataKey="aulas" fill="#0ea5e9" radius={[4, 4, 0, 0]} name="Aulas Assistidas" />
                 <Bar dataKey="quizzes" fill="#10b981" radius={[4, 4, 0, 0]} name="Quizzes Aprovados" />
               </BarChart>
             </ResponsiveContainer>

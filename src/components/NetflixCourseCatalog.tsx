@@ -200,19 +200,19 @@ export const NetflixCourseCatalog: React.FC<NetflixCourseCatalogProps> = ({
       </header>
 
       {/* HERO BANNER SECTION */}
-      <section className="bg-gradient-to-br from-sky-900 via-blue-900 to-indigo-950 text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+      <section className="bg-gradient-to-br from-sky-500 via-sky-600 to-sky-700 text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]"></div>
         <div className="max-w-4xl mx-auto text-center relative z-10 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-sky-200 text-xs font-bold backdrop-blur-sm border border-white/20">
-            <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold backdrop-blur-sm border border-white/25">
+            <Sparkles className="w-3.5 h-3.5 text-sky-100" />
             <span>Método Passo a Passo para Iniciantes e Ministros</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-            Aprenda Teclado do Zero <span className="text-sky-300">com Prática e Excelência</span>
+            Aprenda Teclado do Zero <span className="text-sky-100">com Prática e Excelência</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-sky-100 max-w-2xl mx-auto font-medium">
+          <p className="text-sm sm:text-base text-sky-50 max-w-2xl mx-auto font-medium">
             Cursos completos de teclado, teoria musical, harmonia e hinos para abençoar a sua igreja e ministério, de forma simples, clara e sem complicação.
           </p>
 
@@ -363,7 +363,7 @@ export const NetflixCourseCatalog: React.FC<NetflixCourseCatalogProps> = ({
 
       {/* COURSE DETAILS MODAL */}
       {selectedCourse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             
             {/* Close Button */}

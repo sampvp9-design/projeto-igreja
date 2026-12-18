@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { User, CourseModule } from '../types';
-import { X, Printer, Award, ShieldCheck, Sparkles, Share2, Church } from 'lucide-react';
+import { X, Printer, Award, ShieldCheck, Sparkles, Share2, Church, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
@@ -20,6 +20,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   pastorName
 }) => {
   const certScrollRef = useDraggableScroll<HTMLDivElement>();
+  const [linkCopied, setLinkCopied] = useState(false);
+
   useEffect(() => {
     if (isOpen && student) {
       // Fire celebratory confetti when certificate opens!
@@ -35,8 +37,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           });
         };
 
-        fire(0.25, { spread: 26, startVelocity: 55, colors: ['#f59e0b', '#d97706', '#fbbf24'] });
-        fire(0.2, { spread: 60, colors: ['#1e293b', '#0f172a', '#334155'] });
+        fire(0.25, { spread: 26, startVelocity: 55, colors: ['#0284c7', '#0ea5e9', '#38bdf8'] });
+        fire(0.2, { spread: 60, colors: ['#0369a1', '#075985', '#7dd3fc'] });
         fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8 });
         fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
         fire(0.1, { spread: 120, startVelocity: 45 });
@@ -71,12 +73,13 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           text: `Concluí 100% do curso Teclado do Zero e emiti meu Certificado de Músico no Louvor!`,
           url: window.location.href
         });
-      } catch (err) {
+      } catch {
         // User cancelled share
       }
     } else {
       navigator.clipboard.writeText(window.location.href);
-      alert('Link da plataforma copiado para a área de transferência!');
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 3000);
     }
   };
 
@@ -123,17 +126,17 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
         }
       `}</style>
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
-        <div className="bg-[#181818] rounded-3xl max-w-5xl w-full p-4 sm:p-6 text-white shadow-2xl border border-white/10 relative my-auto max-h-[95vh] flex flex-col">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
+        <div className="bg-white rounded-3xl max-w-5xl w-full p-4 sm:p-6 text-slate-900 shadow-2xl border border-sky-200 relative my-auto max-h-[95vh] flex flex-col">
           {/* Top Bar Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-white/10 no-print">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-sky-100 no-print">
             <div className="flex items-center gap-2">
-              <div className="p-2 bg-sky-500/10 text-sky-400 rounded-xl border border-sky-500/20">
+              <div className="p-2 bg-sky-100 text-sky-700 rounded-xl border border-sky-200">
                 <Award className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base sm:text-lg text-white">Certificado de Conclusão de Curso</h3>
-                <p className="text-xs text-slate-400">Parabéns por atingir 100% de aproveitamento na plataforma!</p>
+                <h3 className="font-extrabold text-base sm:text-lg text-slate-900">Certificado de Conclusão de Curso</h3>
+                <p className="text-xs text-slate-500">Parabéns por atingir 100% de aproveitamento na plataforma!</p>
               </div>
             </div>
 
@@ -141,7 +144,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
               <button
                 id="btn-print-certificate"
                 onClick={handlePrint}
-                className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-black text-xs rounded-xl shadow-lg transition-transform active:scale-95 flex items-center gap-2"
+                className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-md transition-transform active:scale-95 flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <Printer className="w-4 h-4" />
                 <span>Baixar PDF / Imprimir</span>
@@ -150,17 +153,17 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
               <button
                 id="btn-share-certificate"
                 onClick={handleShare}
-                className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 border border-white/5"
+                className="px-3.5 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 border border-sky-200 whitespace-nowrap shrink-0"
                 title="Compartilhar Conquista"
               >
-                <Share2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Compartilhar</span>
+                {linkCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
+                <span className="hidden sm:inline">{linkCopied ? 'Link copiado!' : 'Compartilhar'}</span>
               </button>
 
               <button
                 id="btn-close-certificate-modal"
                 onClick={onClose}
-                className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-white/10 transition-colors"
+                className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -171,37 +174,37 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           <div ref={certScrollRef} className="overflow-x-auto p-1">
             <div
               id="certificate-print-area"
-              className="bg-white text-slate-900 rounded-2xl p-6 sm:p-10 border-8 border-double border-amber-600/90 shadow-2xl relative min-w-[700px] sm:min-w-[800px] flex flex-col justify-between select-none mx-auto aspect-[1.414/1] max-w-[900px] text-center"
+              className="bg-white text-slate-900 rounded-2xl p-6 sm:p-10 border-8 border-double border-sky-600/90 shadow-xl relative min-w-[700px] sm:min-w-[800px] flex flex-col justify-between select-none mx-auto aspect-[1.414/1] max-w-[900px] text-center"
               style={{
-                backgroundImage: `radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.05) 0%, rgba(255, 255, 255, 1) 100%)`
+                backgroundImage: `radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.06) 0%, rgba(255, 255, 255, 1) 100%)`
               }}
             >
-              {/* Ornate Gold Corners */}
-              <div className="absolute top-3 left-3 w-8 h-8 border-t-2 border-l-2 border-amber-600 pointer-events-none" />
-              <div className="absolute top-3 right-3 w-8 h-8 border-t-2 border-r-2 border-amber-600 pointer-events-none" />
-              <div className="absolute bottom-3 left-3 w-8 h-8 border-b-2 border-l-2 border-amber-600 pointer-events-none" />
-              <div className="absolute bottom-3 right-3 w-8 h-8 border-b-2 border-r-2 border-amber-600 pointer-events-none" />
+              {/* Ornate Sky-Blue Corners */}
+              <div className="absolute top-3 left-3 w-8 h-8 border-t-2 border-l-2 border-sky-600 pointer-events-none" />
+              <div className="absolute top-3 right-3 w-8 h-8 border-t-2 border-r-2 border-sky-600 pointer-events-none" />
+              <div className="absolute bottom-3 left-3 w-8 h-8 border-b-2 border-l-2 border-sky-600 pointer-events-none" />
+              <div className="absolute bottom-3 right-3 w-8 h-8 border-b-2 border-r-2 border-sky-600 pointer-events-none" />
 
               {/* Watermark Logo background */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none">
-                <Church className="w-96 h-96 text-amber-900" />
+              <div className="absolute inset-0 flex items-center justify-center opacity-[0.04] pointer-events-none">
+                <Church className="w-96 h-96 text-sky-900" />
               </div>
 
               {/* Header */}
               <div className="relative z-10 space-y-2">
-                <div className="flex items-center justify-center gap-2 text-amber-800 font-extrabold text-xs uppercase tracking-widest">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
+                <div className="flex items-center justify-center gap-2 text-sky-700 font-extrabold text-xs uppercase tracking-widest">
+                  <Sparkles className="w-4 h-4 text-sky-600" />
                   <span>Escola de Louvor & Teoria Musical</span>
-                  <Sparkles className="w-4 h-4 text-amber-600" />
+                  <Sparkles className="w-4 h-4 text-sky-600" />
                 </div>
 
                 <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 uppercase font-serif">
                   TECLADO DO ZERO
                 </h1>
 
-                <div className="w-32 h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent mx-auto my-2" />
+                <div className="w-32 h-1 bg-gradient-to-r from-transparent via-sky-500 to-transparent mx-auto my-2" />
 
-                <h2 className="text-xl sm:text-2xl font-bold text-amber-900 tracking-wider font-serif uppercase">
+                <h2 className="text-xl sm:text-2xl font-bold text-sky-800 tracking-wider font-serif uppercase">
                   CERTIFICADO DE CONCLUSÃO
                 </h2>
               </div>
@@ -212,7 +215,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   Certificamos para os devidos fins de ministério e capacitação técnica que
                 </p>
 
-                <div className="py-2 border-b-2 border-amber-500/40 inline-block px-8 min-w-[280px]">
+                <div className="py-2 border-b-2 border-sky-500/40 inline-block px-8 min-w-[280px]">
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-wide font-serif">
                     {student.name}
                   </h3>
@@ -222,11 +225,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   membro da congregação <strong className="text-slate-900">{student.congregation || 'Igreja Local'}</strong>, concluiu com aproveitamento de <strong>100%</strong> a grade curricular completa do curso
                 </p>
 
-                <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 max-w-xl mx-auto">
-                  <h4 className="font-extrabold text-slate-900 text-sm sm:text-base text-amber-950 font-serif">
+                <div className="bg-sky-50/90 border border-sky-200 rounded-xl p-3 max-w-xl mx-auto">
+                  <h4 className="font-extrabold text-sm sm:text-base text-sky-900 font-serif">
                     TECLADO DO ZERO — MÚSICO NO ALTAR
                   </h4>
-                  <p className="text-[11px] text-amber-900/80 mt-0.5">
+                  <p className="text-[11px] text-sky-800 mt-0.5">
                     Carga Horária Total: <strong>60 Horas</strong> • {modules.length} Módulos • {totalLessons} Aulas Práticas & Quizzes de Avaliação
                   </p>
                 </div>
@@ -249,17 +252,17 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   <p className="text-[9px] text-slate-500">Escola Teclado do Zero</p>
                 </div>
 
-                {/* Golden Seal Emblem */}
+                {/* Sky-Blue Seal Emblem */}
                 <div className="flex flex-col items-center justify-center">
-                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-300 p-1 shadow-lg flex items-center justify-center text-slate-950 border-2 border-white">
-                    <div className="w-full h-full rounded-full border border-dashed border-amber-950/40 flex flex-col items-center justify-center p-1 text-center bg-amber-400">
-                      <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-slate-950" />
-                      <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-tighter leading-tight mt-0.5">
+                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-sky-700 via-sky-500 to-sky-300 p-1 shadow-lg flex items-center justify-center text-white border-2 border-white">
+                    <div className="w-full h-full rounded-full border border-dashed border-white/60 flex flex-col items-center justify-center p-1 text-center bg-sky-600">
+                      <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                      <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-tighter leading-tight mt-0.5 text-white">
                         ALUNO APROVADO 100%
                       </span>
                     </div>
                   </div>
-                  <span className="text-[9px] font-bold text-amber-900 mt-1">CÓDIGO: {authCode}</span>
+                  <span className="text-[9px] font-bold text-sky-800 mt-1">CÓDIGO: {authCode}</span>
                 </div>
 
                 {/* Pastor Signature */}
@@ -281,13 +284,13 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </div>
 
           {/* Modal Footer Tip */}
-          <div className="mt-4 pt-3 border-t border-white/10 text-center text-xs text-slate-400 no-print flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span className="text-slate-400">
-              💡 Dica: Ao clicar em <strong className="text-white">Baixar PDF / Imprimir</strong>, selecione a opção "Salvar como PDF" no seu navegador.
+          <div className="mt-4 pt-3 border-t border-sky-100 text-center text-xs text-slate-500 no-print flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span className="text-slate-600">
+              Dica: Ao clicar em <strong className="text-slate-900">Baixar PDF / Imprimir</strong>, selecione a opção "Salvar como PDF" no seu navegador.
             </span>
             <button
               onClick={onClose}
-              className="px-4 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold transition-colors border border-white/5"
+              className="px-4 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg text-xs font-bold transition-colors border border-sky-200 whitespace-nowrap shrink-0"
             >
               Fechar
             </button>

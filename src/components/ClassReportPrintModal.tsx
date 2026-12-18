@@ -105,18 +105,18 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
         }
       `}</style>
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
-        <div className="bg-slate-900 rounded-3xl max-w-5xl w-full p-4 sm:p-6 text-white shadow-2xl border border-slate-700/60 relative my-auto max-h-[95vh] flex flex-col">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
+        <div className="bg-white rounded-3xl max-w-5xl w-full p-4 sm:p-6 text-slate-900 shadow-2xl border border-sky-200 relative my-auto max-h-[95vh] flex flex-col">
           
           {/* Top Bar Actions (No-Print) */}
-          <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800 no-print shrink-0">
+          <div className="flex items-center justify-between pb-4 mb-4 border-b border-sky-100 no-print shrink-0">
             <div className="flex items-center gap-2">
-              <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/30">
+              <div className="p-2 bg-sky-100 text-sky-700 rounded-xl border border-sky-200">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base sm:text-lg text-white">Relatório de Desempenho e Progresso</h3>
-                <p className="text-xs text-slate-400">Exportação oficial em PDF / Impressão de dados da turma</p>
+                <h3 className="font-extrabold text-base sm:text-lg text-slate-900">Relatório de Desempenho e Progresso</h3>
+                <p className="text-xs text-slate-500">Exportação oficial em PDF / Impressão de dados da turma</p>
               </div>
             </div>
 
@@ -124,7 +124,7 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
               <button
                 id="btn-print-class-report"
                 onClick={handlePrint}
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-transform active:scale-95 flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-md transition-transform active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Printer className="w-4 h-4" />
                 <span>Exportar PDF / Imprimir</span>
@@ -133,7 +133,7 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
               <button
                 id="btn-close-class-report-modal"
                 onClick={onClose}
-                className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -141,13 +141,13 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
           </div>
 
           {/* Report Sheet Area (Print Area) */}
-          <div className="flex-1 overflow-y-auto pr-1 no-scrollbar bg-white text-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200">
+          <div className="flex-1 overflow-y-auto pr-1 no-scrollbar bg-white text-slate-900 rounded-2xl p-6 sm:p-8 border border-sky-100">
             <div id="report-print-area" className="space-y-6 text-slate-900">
               
               {/* Report Header */}
-              <div className="border-b-4 border-amber-500 pb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="border-b-4 border-sky-500 pb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-amber-600 font-extrabold text-xs uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-sky-600 font-extrabold text-xs uppercase tracking-wider">
                     <Church className="w-4 h-4" />
                     <span>Plataforma EAD Ministerial &bull; Teclado do Zero</span>
                   </div>
@@ -158,9 +158,9 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
                   </p>
                 </div>
                 
-                <div className="text-right sm:text-right text-slate-400 text-xs shrink-0 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div className="text-right sm:text-right text-slate-400 text-xs shrink-0 bg-sky-50/70 p-3 rounded-xl border border-sky-100">
                   <p className="font-bold text-slate-800 flex items-center gap-1.5 justify-end">
-                    <Calendar className="w-3.5 h-3.5 text-amber-500" />
+                    <Calendar className="w-3.5 h-3.5 text-sky-600" />
                     <span>Emissão oficial</span>
                   </p>
                   <p className="text-[11px] mt-0.5 text-slate-600 font-medium">{generationDate}</p>
@@ -171,7 +171,7 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div className="flex items-center gap-2 text-slate-500 mb-1">
-                    <Users className="w-4 h-4 text-purple-600" />
+                    <Users className="w-4 h-4 text-sky-600" />
                     <span className="text-[10px] uppercase font-bold tracking-wider">Alunos Inscritos</span>
                   </div>
                   <p className="text-xl font-black text-slate-950">{totalStudents}</p>
@@ -189,27 +189,27 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
 
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div className="flex items-center gap-2 text-slate-500 mb-1">
-                    <BookOpen className="w-4 h-4 text-amber-600" />
+                    <BookOpen className="w-4 h-4 text-sky-600" />
                     <span className="text-[10px] uppercase font-bold tracking-wider">Progresso Médio</span>
                   </div>
-                  <p className="text-xl font-black text-amber-700">{avgCompletionRate}%</p>
-                  <p className="text-[10px] text-amber-600 mt-1">Conclusão média do curso</p>
+                  <p className="text-xl font-black text-sky-700">{avgCompletionRate}%</p>
+                  <p className="text-[10px] text-sky-600 mt-1">Conclusão média do curso</p>
                 </div>
 
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div className="flex items-center gap-2 text-slate-500 mb-1">
-                    <Award className="w-4 h-4 text-blue-600" />
+                    <Award className="w-4 h-4 text-sky-600" />
                     <span className="text-[10px] uppercase font-bold tracking-wider">Média nos Quizzes</span>
                   </div>
-                  <p className="text-xl font-black text-blue-700">{avgQuizzesScore}%</p>
-                  <p className="text-[10px] text-blue-600 mt-1">Aproveitamento nos testes</p>
+                  <p className="text-xl font-black text-sky-700">{avgQuizzesScore}%</p>
+                  <p className="text-[10px] text-sky-600 mt-1">Aproveitamento nos testes</p>
                 </div>
               </div>
 
               {/* Students Listing Table */}
               <div className="space-y-2">
                 <h3 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-amber-500" />
+                  <Users className="w-4 h-4 text-sky-600" />
                   <span>Lista Detalhada de Alunos e Progresso</span>
                 </h3>
 
@@ -262,7 +262,7 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
                                 <span className={`px-2 py-0.5 rounded-full font-bold text-[9px] border ${
                                   isStActive 
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200' 
-                                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-sky-50 text-sky-800 border-sky-200'
                                 }`}>
                                   {isStActive ? 'Liberado / Ativo' : 'Pendente'}
                                 </span>
@@ -298,14 +298,14 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
               {/* Platform footer terms / signatures */}
               <div className="pt-8 border-t border-slate-100 flex justify-between items-center text-[10px] text-slate-400">
                 <span>Relatório Gerado por Autenticação Ministerial via EAD Teclado do Zero</span>
-                <span className="font-bold text-amber-600">TECLADO DO ZERO &bull; Louvor & Adoração</span>
+                <span className="font-bold text-sky-600">TECLADO DO ZERO &bull; Louvor & Adoração</span>
               </div>
             </div>
           </div>
 
           {/* Dica / Modal Footer (No-Print) */}
-          <div className="mt-4 text-center text-[11px] text-slate-400 no-print flex justify-center items-center gap-1">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+          <div className="mt-4 text-center text-[11px] text-slate-500 no-print flex justify-center items-center gap-1">
+            <AlertTriangle className="w-3.5 h-3.5 text-sky-600" />
             <span>Dica: Ao abrir a tela de impressão, ative as opções de <strong>"Gráficos de segundo plano"</strong> para preservar os estilos visuais.</span>
           </div>
 
