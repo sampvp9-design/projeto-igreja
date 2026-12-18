@@ -10,7 +10,7 @@ import { AdModal } from './AdModal';
 import { OfferingModal } from './OfferingModal';
 import { DEFAULT_AD_CONFIG } from '../utils/adDefaults';
 import { getLessonStatusInfo } from '../utils/lessonStatus';
-import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getYouTubeEmbedUrl, extractYouTubeVideoId } from '../utils/youtube';
 import { getCourseTheme } from '../utils/courseThemes';
 import { logAdEventInFirestore } from '../lib/firebase';
@@ -167,8 +167,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       }
     }
   }, [allLessons, selectedLessonId]);
-
-  const tabsScrollRef = useDraggableScroll<HTMLDivElement>();
 
   // Per-lesson Password Lock state
   const [lessonPasswordInput, setLessonPasswordInput] = useState('');
@@ -897,7 +895,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               return (
                 <>
                   {/* Sub-tabs: Video, Quiz */}
-                  <div ref={tabsScrollRef} className="flex flex-nowrap w-full max-w-full border-b border-slate-200 overflow-x-auto whitespace-nowrap no-scrollbar scroll-smooth">
+                  <HorizontalScrollContainer
+                    ariaLabel="Abas da aula"
+                    className="border-b border-slate-200 pb-1.5"
+                    scrollClassName="flex flex-nowrap w-full max-w-full whitespace-nowrap"
+                    barContainerClassName="px-2"
+                    variant="compact"
+                  >
                     <button
                       id="btn-tab-video"
                       onClick={() => setActiveTab('video')}
@@ -945,7 +949,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         {currentLessonProgress.interactiveActivityPassed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
                       </button>
                     )}
-                  </div>
+                  </HorizontalScrollContainer>
 
                   {/* TAB CONTENT 1: VIDEO WITH INTERACTIVE PIANO */}
                   {activeTab === 'video' && (

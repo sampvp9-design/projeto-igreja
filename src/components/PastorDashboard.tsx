@@ -6,7 +6,7 @@ import { StudentReportModal } from './StudentReportModal';
 import { PlatformAnalyticsChart } from './PlatformAnalyticsChart';
 import { ClassReportPrintModal } from './ClassReportPrintModal';
 import { INITIAL_MODULES } from '../data/mockData';
-import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme, COURSE_THEMES } from '../utils/courseThemes';
 
 interface PastorDashboardProps {
@@ -50,7 +50,6 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
   onUpdateAppThemes
 }) => {
   const [activeTab, setActiveTab] = useState<'chaves' | 'relatorios' | 'graficos' | 'logins'>('chaves');
-  const tabsScrollRef = useDraggableScroll<HTMLDivElement>();
 
   // Reports tab filter state
   const [reportStudentId, setReportStudentId] = useState<string>('all');
@@ -216,7 +215,12 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
       </div>
 
       {/* Tab Navigation */}
-      <div ref={tabsScrollRef} className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto">
+      <HorizontalScrollContainer
+        ariaLabel="Abas do painel do pastor"
+        className="border-b border-slate-200 pb-3"
+        scrollClassName="flex items-center gap-2"
+        variant="compact"
+      >
         <button
           id="tab-pastor-chaves"
           onClick={() => setActiveTab('chaves')}
@@ -268,7 +272,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
           <Clock className="w-4 h-4" />
           <span>Histórico de Logins</span>
         </button>
-      </div>
+      </HorizontalScrollContainer>
 
       {/* TAB 1: GERENCIADOR DE CHAVES & ALUNOS */}
       {activeTab === 'chaves' && (
@@ -1276,7 +1280,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <HorizontalScrollContainer ariaLabel="Tabela de histórico de logins">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-400 font-extrabold text-[11px] uppercase tracking-wider">
@@ -1383,7 +1387,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                   })}
               </tbody>
             </table>
-          </div>
+          </HorizontalScrollContainer>
         </div>
       )}
 

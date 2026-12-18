@@ -8,7 +8,9 @@ import { ApprovalDurationModal } from './ApprovalDurationModal';
 import { CourseStructureReorderModal } from './CourseStructureReorderModal';
 import { AdminAdSection } from './AdminAdSection';
 import { AdminBackupSection } from './AdminBackupSection';
-import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
+import { LocalQuizSmartImporter } from './LocalQuizSmartImporter';
+import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils/localQuizParser';
 import { syncModulesWithFirestore, deleteModuleFromFirestore, saveUserToFirestore, RestoreBackupResult } from '../lib/firebase';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl } from '../utils/youtube';
 import { COURSE_THEMES, getCourseTheme } from '../utils/courseThemes';
@@ -60,9 +62,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStudentForReport, setSelectedStudentForReport] = useState<User | null>(null);
   const [isClassReportOpen, setIsClassReportOpen] = useState(false);
-
-  const tabsScrollRef = useDraggableScroll<HTMLDivElement>();
-  const tableScrollRef = useDraggableScroll<HTMLDivElement>();
 
   // Deletion confirmation modals state
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -559,6 +558,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLessonQuiz(prev => prev.filter((_, idx) => idx !== qIndex));
   };
 
+  const handleImportAdminQuizQuestions = (imported: QuizQuestion[], mode: 'append' | 'replace') => {
+    setLessonFormError(null);
+    if (mode === 'replace') {
+      setLessonQuiz(imported);
+      return;
+    }
+    setLessonQuiz(prev => {
+      const onlyBlankPlaceholder =
+        prev.length === 1 &&
+        prev[0].question.trim() === 'Nova pergunta de fixação?';
+      return onlyBlankPlaceholder ? imported : [...prev, ...imported];
+    });
+  };
+
+  const handleSplitSingleAdminQuizQuestion = (qIndex: number) => {
+    const target = lessonQuiz[qIndex];
+    if (!target) return;
+    const parsed = parseQuizWithLocalAI(target.question);
+    if (parsed.questions.length === 0) return;
+
+    const [first, ...rest] = parsed.questions;
+    setLessonQuiz(prev => {
+      const next = [...prev];
+      next[qIndex] = {
+        ...next[qIndex],
+        question: first.question,
+        options: first.options,
+        correctOptionIndex: first.correctOptionIndex,
+        explanation: first.explanation || next[qIndex].explanation
+      };
+      if (rest.length > 0) {
+        const extraQuestions: QuizQuestion[] = rest.map((pq, i) => ({
+          id: `q_admin_split_${Date.now()}_${i}`,
+          question: pq.question,
+          options: pq.options,
+          correctOptionIndex: pq.correctOptionIndex,
+          explanation: pq.explanation || ''
+        }));
+        next.splice(qIndex + 1, 0, ...extraQuestions);
+      }
+      return next;
+    });
+    setLessonFormError(null);
+  };
+
   const handlePdfFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -606,7 +650,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       sanitizedQuiz.length === 0 ||
       sanitizedQuiz.some(q => !q.question || q.options.some(opt => !opt))
     ) {
-      setLessonFormError('Preencha o enunciado e todas as 4 alternativas de cada pergunta do Quiz.');
+      setLessonFormError('Preencha o enunciado e todas as alternativas de cada pergunta do Quiz.');
       setLessonModalTab('quiz');
       return;
     }
@@ -1089,7 +1133,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Main Admin Navigation Tabs */}
-      <div ref={tabsScrollRef} className="flex flex-nowrap w-full max-w-full border-b border-slate-200 overflow-x-auto whitespace-nowrap scrollbar-none scroll-smooth">
+      <HorizontalScrollContainer
+        ariaLabel="Abas principais do administrador"
+        className="border-b border-slate-200 pb-1.5"
+        scrollClassName="flex flex-nowrap w-full max-w-full whitespace-nowrap"
+        variant="compact"
+      >
         <button
           id="btn-admin-tab-reports"
           onClick={() => setActiveTab('reports')}
@@ -1197,7 +1246,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
           </>
         )}
-      </div>
+      </HorizontalScrollContainer>
 
       {/* TAB: BACKUP & RESTAURAÇÃO */}
       {activeTab === 'backup' && adminUser.role === 'admin' && (
@@ -1480,7 +1529,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
              </div>
 
             {/* Table */}
-            <div ref={tableScrollRef} className="overflow-x-auto">
+            <HorizontalScrollContainer ariaLabel="Tabela de desempenho dos alunos">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 bg-slate-50/50">
@@ -1533,7 +1582,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   })}
                 </tbody>
               </table>
-            </div>
+            </HorizontalScrollContainer>
           </div>
         </div>
       )}
@@ -2640,7 +2689,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* Tabs */}
-            <div className="flex border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 overflow-x-auto no-scrollbar gap-2 shrink-0">
+            <HorizontalScrollContainer
+              ariaLabel="Abas de edição da aula"
+              className="border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 pb-1.5 shrink-0"
+              scrollClassName="flex gap-2"
+              variant="compact"
+            >
               <button
                 type="button"
                 onClick={() => setLessonModalTab('video')}
@@ -2677,7 +2731,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <Lock className="w-4 h-4" />
                 <span>3. Bloqueio por Senha {lessonPasswordLockEnabled ? '(Ativo)' : ''}</span>
               </button>
-            </div>
+            </HorizontalScrollContainer>
 
             {/* Modal Body */}
             <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
@@ -2971,6 +3025,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                   </div>
 
+                  {/* Local AI Smart Separator */}
+                  <LocalQuizSmartImporter
+                    onImportQuestions={handleImportAdminQuizQuestions}
+                    existingCount={lessonQuiz.length}
+                  />
+
                   {/* Quiz Questions Header */}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -2993,7 +3053,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                   {/* Questions List */}
                   <div className="space-y-4">
-                    {lessonQuiz.map((q, qIdx) => (
+                    {lessonQuiz.map((q, qIdx) => {
+                      const canAutoSplit = looksLikeUnseparatedQuestionBlob(q.question);
+                      return (
                       <div key={q.id || qIdx} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
                         <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
                           <span className="text-xs font-extrabold text-sky-900 uppercase tracking-wider">
@@ -3009,15 +3071,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </button>
                         </div>
 
-                        <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">Enunciado da Pergunta *</label>
-                          <input
-                            type="text"
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-semibold text-slate-700">Enunciado da Pergunta *</label>
+                          <textarea
+                            rows={2}
                             value={q.question}
                             onChange={(e) => handleUpdateLessonQuizQuestion(qIdx, { question: e.target.value })}
-                            placeholder="Digite a pergunta para o aluno..."
-                            className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none"
+                            placeholder="Digite a pergunta ou cole questão completa com alternativas e gabarito para separar automaticamente..."
+                            className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none resize-y"
                           />
+                          {canAutoSplit && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-sky-50 border border-sky-200 rounded-xl">
+                              <span className="text-[11px] font-semibold text-sky-900">
+                                A IA local detectou alternativas ou gabarito colados neste campo.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleSplitSingleAdminQuizQuestion(qIdx)}
+                                className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                              >
+                                Separar Alternativas e Gabarito Agora
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-2">
@@ -3067,7 +3143,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           />
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -3685,7 +3762,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <HorizontalScrollContainer ariaLabel="Tabela de histórico de logins dos alunos">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-400 font-extrabold text-[11px] uppercase tracking-wider">
@@ -3790,7 +3867,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 })}
               </tbody>
             </table>
-          </div>
+          </HorizontalScrollContainer>
         </div>
       )}
 

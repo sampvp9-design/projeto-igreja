@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { InteractiveActivity, InteractiveActivityQuestion } from '../types';
 import { Sparkles, CheckCircle2, RotateCcw, Volume2, Music, HelpCircle, Award, AlertCircle, ArrowRight, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 
 interface InteractiveActivityViewProps {
   activity: InteractiveActivity;
@@ -86,7 +86,6 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
   const [feedbackMessage, setFeedbackMessage] = useState<string>('');
   const [freePlayMode, setFreePlayMode] = useState<boolean>(false);
 
-  const pianoScrollRef = useDraggableScroll<HTMLDivElement>();
   const [audioCtx, setAudioCtx] = useState<AudioContext | null>(null);
 
   const getAudioContext = () => {
@@ -387,7 +386,11 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
 
           {/* Scale Step Progress Bar */}
           {currentQ.type === 'scale' && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <HorizontalScrollContainer
+              ariaLabel="Passos da escala musical"
+              scrollClassName="flex items-center gap-1.5 pb-1"
+              variant="compact"
+            >
               {currentQ.targetNotes.map((nNote, idx) => {
                 const matchNoteKey = PIANO_NOTES.find(pn => pn.note.toUpperCase() === nNote.toUpperCase() || pn.label.toUpperCase() === nNote.toUpperCase());
                 const isPassedStep = idx < scaleStepIndex;
@@ -410,12 +413,16 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
                   </div>
                 );
               })}
-            </div>
+            </HorizontalScrollContainer>
           )}
 
           {/* Harmonic Field Steps Tracker */}
           {currentQ.type === 'harmonic_field' && currentQ.harmonicFieldSteps && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <HorizontalScrollContainer
+              ariaLabel="Graus do campo harmônico"
+              scrollClassName="flex items-center gap-2 pb-1"
+              variant="compact"
+            >
               {currentQ.harmonicFieldSteps.map((step, idx) => {
                 const isPassedStep = idx < harmonicStepIndex;
                 const isCurrentStep = idx === harmonicStepIndex;
@@ -437,7 +444,7 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
                   </div>
                 );
               })}
-            </div>
+            </HorizontalScrollContainer>
           )}
 
           {/* Chord Targets List */}
@@ -491,7 +498,10 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
         </div>
 
         {/* Scrollable Drag Keyboard */}
-        <div ref={pianoScrollRef} className="relative overflow-x-auto pb-2 select-none">
+        <HorizontalScrollContainer
+          ariaLabel="Teclado da atividade prática"
+          scrollClassName="relative pb-2 select-none"
+        >
           <div className="flex min-w-[720px] h-36 bg-slate-100 p-2 rounded-2xl border border-slate-200 relative justify-center shadow-inner">
             {PIANO_NOTES.filter(n => !n.isBlack).map((whiteKey) => {
               const isSelectedChordNote = selectedNotes.includes(whiteKey.note);
@@ -552,7 +562,7 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
               );
             })}
           </div>
-        </div>
+        </HorizontalScrollContainer>
       </div>
 
       {/* Confirmation Action Button for Chord & Harmonic Field */}

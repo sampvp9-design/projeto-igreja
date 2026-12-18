@@ -3,6 +3,7 @@ import { User, AdConfig, AdVideoItem, OfferingRecord, AdAnalyticsStats } from '.
 import { HeartHandshake, Plus, Edit, Trash2, CheckCircle2, XCircle, Sparkles, Youtube, DollarSign, Clock, ShieldCheck, Save, Copy, AlertCircle, ArrowUp, ArrowDown, BarChart3, Users, MousePointerClick, RefreshCw, Search } from 'lucide-react';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl } from '../utils/youtube';
 import { subscribeToAdStats } from '../lib/firebase';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 
 interface AdminAdSectionProps {
   adConfig: AdConfig;
@@ -432,7 +433,11 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-100 rounded-xl max-h-80 overflow-y-auto">
+          <HorizontalScrollContainer
+            ariaLabel="Tabela de cliques em anúncios"
+            className="border border-slate-100 rounded-xl p-1"
+            scrollClassName="max-h-80 overflow-y-auto"
+          >
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/70 border-b border-slate-100 text-[10px] uppercase font-extrabold text-slate-500">
@@ -509,7 +514,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 })()}
               </tbody>
             </table>
-          </div>
+          </HorizontalScrollContainer>
         </div>
       </div>
 
@@ -937,7 +942,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
             Nenhuma oferta cadastrada no momento. Clique em "Lançar Oferta de Aluno" para lançar manualmente.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <HorizontalScrollContainer ariaLabel="Tabela de ofertas de alunos">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-extrabold uppercase text-[10px] tracking-wider">
@@ -1002,7 +1007,7 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
                 ))}
               </tbody>
             </table>
-          </div>
+          </HorizontalScrollContainer>
         )}
       </div>
 

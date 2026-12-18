@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AppNotification } from '../types';
 import { Bell, CheckCheck, AlertTriangle, Church, ChevronRight, X, Info, Check, Maximize2, Minimize2 } from 'lucide-react';
-import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 
 interface NotificationCenterProps {
   notifications: AppNotification[];
@@ -19,7 +19,6 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [filter, setFilter] = useState<'all' | 'unread' | 'access'>('all');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
-  const filterScrollRef = useDraggableScroll<HTMLDivElement>();
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -118,7 +117,12 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             </div>
 
             {/* Filter Tabs */}
-            <div ref={filterScrollRef} className="flex items-center gap-1 p-2 bg-white border-b border-slate-100 overflow-x-auto text-[11px] font-bold shrink-0">
+            <HorizontalScrollContainer
+              ariaLabel="Filtros de notificações"
+              className="p-2 bg-white border-b border-slate-100 shrink-0"
+              scrollClassName="flex items-center gap-1 text-[11px] font-bold"
+              variant="compact"
+            >
               <button
                 onClick={() => setFilter('all')}
                 className={`px-3 py-1 rounded-full transition-colors whitespace-nowrap ${
@@ -143,7 +147,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               >
                 Acesso
               </button>
-            </div>
+            </HorizontalScrollContainer>
 
             {/* Notification List */}
             <div className="flex-1 max-h-80 overflow-y-auto divide-y divide-slate-100">

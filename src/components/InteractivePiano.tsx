@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Volume2, Music, Sparkles } from 'lucide-react';
-import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 
 interface NoteKey {
   note: string;
@@ -43,7 +43,6 @@ export const InteractivePiano: React.FC = () => {
   const [isSustainActive, setIsSustainActive] = useState<boolean>(false);
   const sustainRef = useRef<boolean>(false);
   sustainRef.current = isSustainActive;
-  const pianoScrollRef = useDraggableScroll<HTMLDivElement>();
 
   const getAudioContext = () => {
     if (!audioCtx) {
@@ -107,7 +106,10 @@ export const InteractivePiano: React.FC = () => {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 text-slate-800 shadow-xs">
       {/* Piano Keys Visualizer FIRST at top */}
-      <div ref={pianoScrollRef} className="relative overflow-x-auto pb-1 select-none">
+      <HorizontalScrollContainer
+        ariaLabel="Teclado virtual deslizável"
+        scrollClassName="relative pb-1 select-none"
+      >
         <div className="flex min-w-[540px] h-36 bg-slate-50 p-2 rounded-xl border border-slate-200 relative justify-center">
           {NOTES.filter(n => !n.isBlack).map((whiteKey) => {
             const isActive = activeNotes.has(whiteKey.note);
@@ -150,7 +152,7 @@ export const InteractivePiano: React.FC = () => {
             );
           })}
         </div>
-      </div>
+      </HorizontalScrollContainer>
 
       {/* Title, description & Status text BELOW the Piano Keys */}
       <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-slate-100">

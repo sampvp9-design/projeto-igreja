@@ -6,6 +6,9 @@ import {
 } from 'lucide-react';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl, getYouTubeEmbedUrl } from '../utils/youtube';
 import { PhotoUploader } from './PhotoUploader';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
+import { LocalQuizSmartImporter } from './LocalQuizSmartImporter';
+import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils/localQuizParser';
 
 interface TeacherLessonModalProps {
   isOpen: boolean;
@@ -344,6 +347,51 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
     setQuizQuestions(quizQuestions.filter((_, i) => i !== index));
   };
 
+  const handleImportQuizQuestions = (imported: QuizQuestion[], mode: 'append' | 'replace') => {
+    setValidationError(null);
+    if (mode === 'replace') {
+      setQuizQuestions(imported);
+      return;
+    }
+    setQuizQuestions(prev => {
+      const onlyBlankPlaceholder =
+        prev.length === 1 &&
+        prev[0].question.trim() === 'Nova pergunta de fixação?';
+      return onlyBlankPlaceholder ? imported : [...prev, ...imported];
+    });
+  };
+
+  const handleSplitSingleQuizQuestion = (qIndex: number) => {
+    const target = quizQuestions[qIndex];
+    if (!target) return;
+    const parsed = parseQuizWithLocalAI(target.question);
+    if (parsed.questions.length === 0) return;
+
+    const [first, ...rest] = parsed.questions;
+    const next = [...quizQuestions];
+    next[qIndex] = {
+      ...next[qIndex],
+      question: first.question,
+      options: first.options,
+      correctOptionIndex: first.correctOptionIndex,
+      explanation: first.explanation || next[qIndex].explanation
+    };
+
+    if (rest.length > 0) {
+      const extraQuestions: QuizQuestion[] = rest.map((pq, i) => ({
+        id: `q_split_${Date.now()}_${i}`,
+        question: pq.question,
+        options: pq.options,
+        correctOptionIndex: pq.correctOptionIndex,
+        explanation: pq.explanation || ''
+      }));
+      next.splice(qIndex + 1, 0, ...extraQuestions);
+    }
+
+    setQuizQuestions(next);
+    setValidationError(null);
+  };
+
   const handleAddActivityQuestion = () => {
     const newQ: InteractiveActivityQuestion = {
       id: `q_${Date.now()}_${activityQuestions.length + 1}`,
@@ -486,7 +534,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
         )}
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 overflow-x-auto no-scrollbar gap-2 shrink-0">
+        <HorizontalScrollContainer
+          ariaLabel="Abas de edição da aula"
+          className="border-b border-slate-200 bg-slate-50/70 px-4 sm:px-6 pb-1.5 shrink-0"
+          scrollClassName="flex gap-2"
+          variant="compact"
+        >
           <button
             type="button"
             onClick={() => setActiveTab('video')}
@@ -552,7 +605,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
             <HelpCircle className="w-4 h-4 text-sky-600" />
             <span>5. Quiz ({quizQuestions.length})</span>
           </button>
-        </div>
+        </HorizontalScrollContainer>
 
         {/* Modal Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
@@ -1266,6 +1319,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                 </div>
               </div>
 
+              {/* Local AI Smart Separator */}
+              <LocalQuizSmartImporter
+                onImportQuestions={handleImportQuizQuestions}
+                existingCount={quizQuestions.length}
+              />
+
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
                 <div>
                   <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -1285,7 +1344,9 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
               </div>
 
               <div className="space-y-4">
-                {quizQuestions.map((q, qIndex) => (
+                {quizQuestions.map((q, qIndex) => {
+                  const canAutoSplit = looksLikeUnseparatedQuestionBlob(q.question);
+                  return (
                   <div key={q.id || qIndex} className="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-4 relative">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                       <span className="text-xs font-black text-sky-700 uppercase tracking-wider">
@@ -1303,13 +1364,28 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-700">Enunciado da Pergunta *</label>
-                      <input
-                        type="text"
+                      <textarea
+                        rows={2}
                         required
                         value={q.question}
                         onChange={e => handleUpdateQuizQuestion(qIndex, { question: e.target.value })}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                        placeholder="Digite a pergunta ou cole questão completa com alternativas e gabarito para separar automaticamente..."
+                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-y"
                       />
+                      {canAutoSplit && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-sky-50 border border-sky-200 rounded-xl">
+                          <span className="text-[11px] font-semibold text-sky-900">
+                            A IA local detectou alternativas ou gabarito colados neste campo.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleSplitSingleQuizQuestion(qIndex)}
+                            className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            Separar Alternativas e Gabarito Agora
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Options */}
@@ -1363,7 +1439,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                       />
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

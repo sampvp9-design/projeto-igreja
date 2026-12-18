@@ -10,6 +10,7 @@ import {
 import { TeacherLessonModal } from './TeacherLessonModal';
 import { TeacherCourseModal } from './TeacherCourseModal';
 import { TeacherPastorAuthorization } from './TeacherPastorAuthorization';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme } from '../utils/courseThemes';
 import { saveAllModulesToFirestore } from '../lib/firebase';
 
@@ -486,7 +487,12 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
       </div>
 
       {/* Sub-Tabs: Meus Cursos vs Autorização de Pastores */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto">
+      <HorizontalScrollContainer
+        ariaLabel="Abas do painel do professor"
+        className="border-b border-slate-200 pb-3"
+        scrollClassName="flex items-center gap-2"
+        variant="compact"
+      >
         <button
           id="tab-teacher-courses"
           onClick={() => setActiveTeacherTab('courses')}
@@ -512,7 +518,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           <KeyRound className={`w-4 h-4 ${activeTeacherTab === 'pastors' ? 'text-white' : 'text-sky-600'}`} />
           <span>Autorização de Pastores & Cupons</span>
         </button>
-      </div>
+      </HorizontalScrollContainer>
 
       {activeTeacherTab === 'pastors' ? (
         <TeacherPastorAuthorization

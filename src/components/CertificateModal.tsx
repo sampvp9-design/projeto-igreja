@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { User, CourseModule } from '../types';
 import { X, Printer, Award, ShieldCheck, Sparkles, Share2, Church, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 
 interface CertificateModalProps {
   isOpen: boolean;
@@ -19,7 +19,6 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   modules = [],
   pastorName
 }) => {
-  const certScrollRef = useDraggableScroll<HTMLDivElement>();
   const [linkCopied, setLinkCopied] = useState(false);
 
   useEffect(() => {
@@ -171,7 +170,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </div>
 
           {/* Certificate Display / Printable Area */}
-          <div ref={certScrollRef} className="overflow-x-auto p-1">
+          <HorizontalScrollContainer
+            ariaLabel="Pré-visualização horizontal do certificado"
+            scrollClassName="p-1"
+            barContainerClassName="no-print"
+          >
             <div
               id="certificate-print-area"
               className="bg-white text-slate-900 rounded-2xl p-6 sm:p-10 border-8 border-double border-sky-600/90 shadow-xl relative min-w-[700px] sm:min-w-[800px] flex flex-col justify-between select-none mx-auto aspect-[1.414/1] max-w-[900px] text-center"
@@ -281,7 +284,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                 </div>
               </div>
             </div>
-          </div>
+          </HorizontalScrollContainer>
 
           {/* Modal Footer Tip */}
           <div className="mt-4 pt-3 border-t border-sky-100 text-center text-xs text-slate-500 no-print flex flex-col sm:flex-row items-center justify-between gap-2">

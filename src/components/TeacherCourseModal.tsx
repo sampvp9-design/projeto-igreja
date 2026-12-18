@@ -7,6 +7,7 @@ import {
 import { COURSE_THEMES, getCourseTheme } from '../utils/courseThemes';
 import { extractYouTubeVideoId } from '../utils/youtube';
 import { PhotoUploader } from './PhotoUploader';
+import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 
 interface TeacherCourseModalProps {
   isOpen: boolean;
@@ -211,7 +212,12 @@ export const TeacherCourseModal: React.FC<TeacherCourseModalProps> = ({
         )}
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-200 bg-white px-4 sm:px-6 overflow-x-auto no-scrollbar gap-2 shrink-0">
+        <HorizontalScrollContainer
+          ariaLabel="Abas de configuração do curso"
+          className="border-b border-slate-200 bg-white px-4 sm:px-6 pb-1.5 shrink-0"
+          scrollClassName="flex gap-2"
+          variant="compact"
+        >
           <button
             type="button"
             onClick={() => setActiveTab('general')}
@@ -264,7 +270,7 @@ export const TeacherCourseModal: React.FC<TeacherCourseModalProps> = ({
             <DollarSign className="w-4 h-4 text-emerald-600" />
             <span>4. Preço & Acesso</span>
           </button>
-        </div>
+        </HorizontalScrollContainer>
 
         {/* Modal Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 bg-white">
