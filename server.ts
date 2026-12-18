@@ -8,77 +8,24 @@ const PORT = 3000;
 app.use(express.json());
 
 // In-memory data store for server-side persistence fallback
-let state = {
+let state: {
+  users: Array<Record<string, any>>;
+  pastorCodes: Array<Record<string, any>>;
+  pastorMessage: string;
+} = {
   users: [
     {
-      id: "usr_aluno1",
-      name: "Gabriel Santos",
-      email: "gabriel@igreja.com",
-      role: "aluno",
-      congregation: "Sede Central - Ministério de Louvor",
-      activeCodeUntil: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-      joinedAt: "2026-07-01",
-      churchRole: "Membro / Aspirante a Tecladista"
-    },
-    {
-      id: "usr_aluno2",
-      name: "Ana Clara Silva",
-      email: "anaclara@igreja.com",
-      role: "aluno",
-      congregation: "Bairro Novo - Grupo de Jovens",
-      activeCodeUntil: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // Expired
-      avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
-      joinedAt: "2026-07-15",
-      churchRole: "Líder de Jovens"
-    },
-    {
-      id: "usr_pastor1",
-      name: "Pastor João Carlos",
-      email: "pastor.joao@igreja.com",
-      role: "pastor",
-      congregation: "Sede Central",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
-      churchRole: "Pastor Titular"
-    },
-    {
-      id: "usr_admin1",
-      name: "Pr. Lucas Oliveira (Admin)",
-      email: "lucas.admin@igreja.com",
+      id: "usr_admin_main",
+      name: "admin",
+      email: "admin@igreja.com",
+      password: "admin316",
       role: "admin",
       congregation: "Coordenação Geral de Ensino",
-      avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
-      churchRole: "Coordenador da Escola de Música"
+      churchRole: "Administrador do Sistema",
+      isApproved: true
     }
   ],
-  pastorCodes: [
-    {
-      id: "code_1",
-      code: "CULTO2026",
-      createdBy: "usr_pastor1",
-      createdByName: "Pastor João Carlos",
-      createdAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
-      durationHours: 12,
-      durationLabel: "12 Horas (Dia de Culto)",
-      status: "active",
-      usagesCount: 14,
-      note: "Código do Culto de Ensino de Quinta-Feira"
-    },
-    {
-      id: "code_2",
-      code: "LOUVOR77",
-      createdBy: "usr_pastor1",
-      createdByName: "Pastor João Carlos",
-      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-      expiresAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-      durationHours: 24,
-      durationLabel: "24 Horas",
-      status: "expired",
-      usagesCount: 8,
-      note: "Culto de Domingo Passado"
-    }
-  ],
+  pastorCodes: [],
   pastorMessage: "Paz do Senhor, alunos! Que Deus abençoe seus estudos no teclado para honra e glória d'Ele no louvor de nossa igreja.",
 };
 

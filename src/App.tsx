@@ -48,9 +48,18 @@ import {
 } from './lib/firebase';
 
 export default function App() {
+  // Ensure local user cache is cleared once for the single-admin reset
+  const [hasLoadedUsersFromFirestore, setHasLoadedUsersFromFirestore] = useState(false);
+
   // Load initial state with localStorage persistence as fallback while Firestore loads
   const [users, setUsers] = useState<User[]>(() => {
     try {
+      if (localStorage.getItem('ead_teclado_users_reset_v1') !== 'done') {
+        localStorage.removeItem('ead_teclado_current_userid');
+        localStorage.setItem('ead_teclado_users', JSON.stringify(INITIAL_USERS));
+        localStorage.setItem('ead_teclado_users_reset_v1', 'done');
+        return INITIAL_USERS;
+      }
       const saved = localStorage.getItem('ead_teclado_users');
       if (saved && saved !== 'undefined' && saved !== 'null') {
         const parsed = JSON.parse(saved);
@@ -238,7 +247,14 @@ export default function App() {
       }
     });
 
-    seedInitialFirestoreData().then(() => {
+    seedInitialFirestoreData().then(({ usersReset }) => {
+      if (usersReset) {
+        setCurrentUser(null);
+        try {
+          localStorage.removeItem('ead_teclado_current_userid');
+        } catch (e) {}
+      }
+
       // Subscriptions
       const unsubModules = subscribeToModules((data) => {
         if (data && data.length > 0) {
@@ -249,6 +265,7 @@ export default function App() {
       const unsubUsers = subscribeToUsers((data) => {
         if (data && data.length > 0) {
           setUsers(data);
+          setHasLoadedUsersFromFirestore(true);
         }
       });
 
@@ -320,9 +337,11 @@ export default function App() {
       const updated = users.find(u => u.id === currentUser.id);
       if (updated) {
         setCurrentUser(updated);
+      } else if (hasLoadedUsersFromFirestore) {
+        setCurrentUser(null);
       }
     }
-  }, [users]);
+  }, [users, hasLoadedUsersFromFirestore]);
 
   // Sync to localStorage as offline safety
   useEffect(() => {
@@ -1195,10 +1214,10 @@ export default function App() {
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
       />
 
-      {/* Mandatory Phone Number Modal for All Logged In Users */}
+      {/* Mandatory Phone Number Modal for Non-Admin Users */}
       <PhoneRequiredModal
         currentUser={currentUser}
-        isOpen={Boolean(currentUser && (!currentUser.phone || !currentUser.phone.trim()))}
+        isOpen={Boolean(currentUser && currentUser.role !== 'admin' && (!currentUser.phone || !currentUser.phone.trim()))}
         onSavePhone={handleSavePhone}
       />
 

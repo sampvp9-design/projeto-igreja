@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { User, UserRole } from '../types';
-import { Piano, KeyRound, UserCheck, Shield, Sparkles, Church, ArrowRight, Lock, UserPlus, LogIn, AlertCircle } from 'lucide-react';
+import { User } from '../types';
+import { Piano, Sparkles, Lock, UserPlus, LogIn, AlertCircle } from 'lucide-react';
 
 interface AuthScreenProps {
   users: User[];
@@ -41,7 +41,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ users, onSelectUser, onR
       return;
     }
 
-    onRegisterUser(regName.trim(), regPassword.trim(), regCongregation.trim(), regPhone.trim());
+    const trimmedName = regName.trim();
+    const generatedEmail = `${trimmedName.toLowerCase().replace(/\s+/g, '.')}@igreja.com`;
+    const duplicateExists = users.some(
+      u =>
+        u.name.trim().toLowerCase() === trimmedName.toLowerCase() ||
+        u.email.trim().toLowerCase() === generatedEmail
+    );
+    if (duplicateExists) {
+      setErrorMessage('Já existe uma conta com este nome. Faça login ou escolha outro nome.');
+      return;
+    }
+
+    onRegisterUser(trimmedName, regPassword.trim(), regCongregation.trim(), regPhone.trim());
   };
 
   const handleLoginSubmit = (e: React.FormEvent) => {
@@ -49,24 +61,29 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ users, onSelectUser, onR
     setErrorMessage('');
 
     if (!loginName.trim()) {
-      setErrorMessage('Por favor, informe seu nome para entrar.');
+      setErrorMessage('Por favor, informe seu nome ou email para entrar.');
+      return;
+    }
+
+    if (!loginPassword) {
+      setErrorMessage('Por favor, informe sua senha de acesso.');
       return;
     }
 
     const searchStr = loginName.trim().toLowerCase();
     const found = users.find(u => 
-      u.name.toLowerCase().includes(searchStr) || 
-      u.email.toLowerCase().includes(searchStr)
+      u.name.trim().toLowerCase() === searchStr || 
+      u.email.trim().toLowerCase() === searchStr
     );
 
     if (found) {
-      if (found.password && loginPassword && found.password !== loginPassword) {
+      if (found.password && found.password !== loginPassword) {
         setErrorMessage('Senha incorreta. Verifique sua senha e tente novamente.');
         return;
       }
       onSelectUser(found);
     } else {
-      setErrorMessage(`Usuário "${loginName}" não encontrado. Crie uma nova conta no formulário "Criar Nova Conta".`);
+      setErrorMessage(`Usuário "${loginName}" não encontrado. Verifique os dados ou crie uma nova conta na aba "Criar Nova Conta".`);
     }
   };
 
@@ -241,8 +258,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ users, onSelectUser, onR
                     required
                     value={loginName}
                     onChange={(e) => setLoginName(e.target.value)}
-                    placeholder="Ex: Gabriel Santos ou Lucas Silva"
-                    className="w-full px-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
+                    placeholder="Ex: Seu nome ou email"
+                    className="w-full min-h-[44px] px-4 py-3 leading-normal bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
                   />
                 </div>
 
@@ -253,10 +270,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ users, onSelectUser, onR
                   <input
                     id="input-login-password"
                     type="password"
+                    required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="Sua senha de acesso"
-                    className="w-full px-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
+                    className="w-full min-h-[44px] px-4 py-3 leading-normal bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
                   />
                 </div>
               </div>
@@ -271,86 +289,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ users, onSelectUser, onR
               </button>
             </form>
           )}
-
-          {/* Quick Demo Logins Section */}
-          <div className="pt-2 border-t border-slate-800 space-y-2.5">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
-              Acesso Rápido para Testes & Demonstração:
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const prof = users.find(u => u.role === 'professor') || {
-                    id: 'usr_prof1',
-                    name: 'Prof. Davi Silva',
-                    email: 'professor@igreja.com',
-                    password: 'prof123',
-                    role: 'professor',
-                    congregation: 'Ministério de Música & Artes',
-                    churchRole: 'Professor de Música e Instrumentos'
-                  };
-                  onSelectUser(prof as User);
-                }}
-                className="p-2.5 bg-sky-950/60 hover:bg-sky-900 border border-sky-600/40 hover:border-sky-400 rounded-xl text-left transition-all cursor-pointer group min-w-0 overflow-hidden"
-              >
-                <div className="flex items-center gap-1.5 text-sky-400 font-bold text-xs truncate">
-                  <Shield className="w-3.5 h-3.5 shrink-0" />
-                  <span>Professor</span>
-                </div>
-                <p className="text-[10px] text-slate-300 font-medium truncate mt-0.5">Prof. Davi</p>
-                <span className="text-[9px] text-sky-300 font-mono truncate block max-w-full">professor@igreja.com</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const adm = users.find(u => u.role === 'admin') || users[2];
-                  if (adm) onSelectUser(adm);
-                }}
-                className="p-2.5 bg-purple-950/60 hover:bg-purple-900 border border-purple-600/40 hover:border-purple-400 rounded-xl text-left transition-all cursor-pointer group min-w-0 overflow-hidden"
-              >
-                <div className="flex items-center gap-1.5 text-purple-400 font-bold text-xs truncate">
-                  <Shield className="w-3.5 h-3.5 shrink-0" />
-                  <span>Admin</span>
-                </div>
-                <p className="text-[10px] text-slate-300 font-medium truncate mt-0.5">Coordenação</p>
-                <span className="text-[9px] text-purple-300 font-mono truncate block max-w-full">admin@igreja.com</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const pst = users.find(u => u.role === 'pastor') || users[1];
-                  if (pst) onSelectUser(pst);
-                }}
-                className="p-2.5 bg-amber-950/60 hover:bg-amber-900 border border-amber-600/40 hover:border-amber-400 rounded-xl text-left transition-all cursor-pointer group min-w-0 overflow-hidden"
-              >
-                <div className="flex items-center gap-1.5 text-amber-400 font-bold text-xs truncate">
-                  <KeyRound className="w-3.5 h-3.5 shrink-0" />
-                  <span>Pastor</span>
-                </div>
-                <p className="text-[10px] text-slate-300 font-medium truncate mt-0.5">Pr. João Carlos</p>
-                <span className="text-[9px] text-amber-300 font-mono truncate block max-w-full">pastor.joao@igreja.com</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const aln = users.find(u => u.role === 'aluno') || users[0];
-                  if (aln) onSelectUser(aln);
-                }}
-                className="p-2.5 bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-600/40 hover:border-emerald-400 rounded-xl text-left transition-all cursor-pointer group min-w-0 overflow-hidden"
-              >
-                <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-xs truncate">
-                  <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>Aluno</span>
-                </div>
-                <p className="text-[10px] text-slate-300 font-medium truncate mt-0.5">Gabriel Santos</p>
-                <span className="text-[9px] text-emerald-300 font-mono truncate block max-w-full">gabriel@igreja.com</span>
-              </button>
-            </div>
-          </div>
 
           {/* Secure System Footer */}
           <div className="pt-2 text-center text-xs text-slate-500 flex items-center justify-center gap-1.5">

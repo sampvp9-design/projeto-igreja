@@ -503,32 +503,14 @@ export const INITIAL_PASTOR_MESSAGE = "Paz do Senhor, alunos! Que Deus abençoe 
 
 export const INITIAL_USERS: any[] = [
   {
-    id: "admin",
-    name: "Administrador do Sistema",
-    email: "admin@musiflix.com",
+    id: "usr_admin_main",
+    name: "admin",
+    email: "admin@igreja.com",
+    password: "admin316",
     role: "admin",
-    password: "admin"
-  },
-  {
-    id: "prof_1",
-    name: "Prof. Teclado",
-    email: "prof@musiflix.com",
-    role: "professor",
-    password: "prof"
-  },
-  {
-    id: "pastor_1",
-    name: "Pr. Marcos",
-    email: "pastor@musiflix.com",
-    role: "pastor",
-    password: "pastor"
-  },
-  {
-    id: "aluno_1",
-    name: "Aluno João",
-    email: "aluno@musiflix.com",
-    role: "aluno",
-    password: "aluno"
+    congregation: "Coordenação Geral de Ensino",
+    churchRole: "Administrador do Sistema",
+    isApproved: true
   }
 ];
 

@@ -112,7 +112,8 @@ export function cleanForFirestore<T>(obj: T): T {
 }
 
 // Seed initial data if Firestore collections are empty
-export async function seedInitialFirestoreData() {
+export async function seedInitialFirestoreData(): Promise<{ usersReset: boolean }> {
+  let usersReset = false;
   try {
     // 1. Modules
     const modulesSnap = await getDocs(collection(db, 'modules'));
@@ -125,31 +126,53 @@ export async function seedInitialFirestoreData() {
       await batch.commit();
     }
 
-    // 2. Users
+    // 2. Users (one-time reset removing all old accounts and creating single admin: admin / admin316)
+    const migrationRef = doc(db, 'config', 'migrations');
+    const migrationSnap = await getDoc(migrationRef);
+    const alreadyResetToAdmin316 =
+      migrationSnap.exists() && migrationSnap.data()?.resetUsersToAdmin316 === true;
+
+    const newAdminUser: User = {
+      id: 'usr_admin_main',
+      name: 'admin',
+      email: 'admin@igreja.com',
+      password: 'admin316',
+      role: 'admin',
+      congregation: 'Coordenação Geral de Ensino',
+      churchRole: 'Administrador do Sistema',
+      isApproved: true,
+      joinedAt: new Date().toISOString(),
+    };
+
     const usersSnap = await getDocs(collection(db, 'users'));
-    if (usersSnap.empty) {
-      console.log('Semeando usuários iniciais no Firestore...');
+
+    if (!alreadyResetToAdmin316) {
+      console.log('Redefinindo contas do sistema para apenas o administrador padrão...');
+      const existingIds = usersSnap.docs.map(d => d.id);
+      if (existingIds.length > 0) {
+        await deleteDocsChunked('users', existingIds);
+      }
+      await setDoc(doc(db, 'users', newAdminUser.id), cleanForFirestore(newAdminUser));
+      await setDoc(
+        migrationRef,
+        {
+          resetUsersToAdmin316: true,
+          migratedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      usersReset = true;
+    } else if (usersSnap.empty) {
+      console.log('Semeando usuário administrador inicial no Firestore...');
       const batch = writeBatch(db);
       for (const usr of INITIAL_USERS) {
         batch.set(doc(db, 'users', usr.id), cleanForFirestore(usr));
       }
       await batch.commit();
     } else {
-      // Garantir que o admin principal com nome "admin" e senha "admin123" existe no Firestore
-      const adminDocRef = doc(db, 'users', 'usr_admin_main');
-      const adminSnap = await getDoc(adminDocRef);
-      if (!adminSnap.exists()) {
-        const adminUser: User = {
-          id: "usr_admin_main",
-          name: "admin",
-          email: "admin@igreja.com",
-          password: "admin123",
-          role: "admin",
-          congregation: "Coordenação Geral de Ensino",
-          avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
-          churchRole: "Administrador do Sistema"
-        };
-        await setDoc(adminDocRef, cleanForFirestore(adminUser));
+      const hasAdmin = usersSnap.docs.some(d => d.data()?.role === 'admin');
+      if (!hasAdmin) {
+        await setDoc(doc(db, 'users', newAdminUser.id), cleanForFirestore(newAdminUser));
       }
     }
 
@@ -188,6 +211,7 @@ export async function seedInitialFirestoreData() {
   } catch (error) {
     console.error('Erro ao semear dados iniciais no Firestore:', error);
   }
+  return { usersReset };
 }
 
 // Firestore Realtime Subscriptions
