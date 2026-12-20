@@ -855,17 +855,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               )}
                               <span className="text-xs font-bold truncate">2. Passar no Quiz (Mín. {requiredScore}%)</span>
                             </div>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap tabular-nums ${
                               quizPassed
                                 ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                 : quizFailed
-                                ? 'bg-slate-200 text-slate-800 border border-slate-300'
+                                ? 'bg-sky-50 text-sky-900 border border-sky-200'
                                 : 'bg-slate-100 text-slate-800 font-bold'
                             }`}>
                               {quizPassed
                                 ? `Aprovado (${quizScore}%)`
                                 : quizFailed
-                                ? `Reprovado (${quizScore}%)`
+                                ? `Nota ${quizScore}% · Refazer`
                                 : 'Não Iniciado'}
                             </span>
                           </div>
@@ -1360,6 +1360,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   {activeTab === 'quiz' && lessonRequiresQuiz(selectedLesson) && (
                     <div className="space-y-6 animate-in fade-in">
                       <QuizView
+                        key={selectedLesson.id}
                         lessonTitle={selectedLesson.title}
                         questions={selectedLesson.quiz}
                         onQuizCompleted={handleQuizCompleted}

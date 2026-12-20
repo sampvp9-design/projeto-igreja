@@ -215,15 +215,15 @@ export function getLessonStatusInfo(
     const score = prog?.quizScore ?? 0;
     return {
       status: 'QUIZ_FAILED',
-      label: `Reprovado no Quiz (${score}%)`,
-      shortLabel: `Reprovado (${score}%)`,
-      badgeBg: 'bg-slate-100',
-      badgeText: 'text-slate-900 font-bold',
-      badgeBorder: 'border-slate-300',
-      dotColor: 'bg-slate-700',
-      iconType: 'x',
-      description: `Atenção: Sua nota no Quiz foi ${score}%. É necessário no mínimo ${passingScorePercentage}% para ser aprovado. Revise o vídeo e refaça o Quiz!`,
-      quizStatusLabel: `Reprovado (${score}%) - Refazer`
+      label: `Nota: ${score}% · Refazer Quiz`,
+      shortLabel: `Nota ${score}%`,
+      badgeBg: 'bg-sky-50',
+      badgeText: 'text-sky-900 font-bold',
+      badgeBorder: 'border-sky-300',
+      dotColor: 'bg-sky-600',
+      iconType: 'clock',
+      description: `Sua nota no Quiz foi ${score}% (meta: ${passingScorePercentage}%). Você é capaz e consegue — revise as questões e tente mais uma vez!`,
+      quizStatusLabel: `Nota ${score}% - Refazer`
     };
   }
 
