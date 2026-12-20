@@ -8,6 +8,7 @@ import { User, CourseModule, PastorCode, UserRole, StudentLessonProgress, AppNot
 import { INITIAL_USERS, INITIAL_MODULES, INITIAL_PASTOR_CODES } from './data/mockData';
 import { DEFAULT_APP_THEMES } from './utils/courseThemes';
 import { DEFAULT_AD_CONFIG } from './utils/adDefaults';
+import { isLessonCompleted } from './utils/lessonStatus';
 import { Navbar } from './components/Navbar';
 import { StudentDashboard } from './components/StudentDashboard';
 import { PastorDashboard } from './components/PastorDashboard';
@@ -426,9 +427,12 @@ export default function App() {
 
     if (currentUser.role === 'aluno' || activeRoleView === 'aluno') {
       // 0. Check 100% completion for certificate notification
-      const allLessons = (modules || []).flatMap(m => m?.lessons || []);
+      const allLessons = (modules || []).flatMap(m => [
+        ...(m?.lessons || []),
+        ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
+      ]);
       const userProgress = currentUser?.progress || {};
-      const completedCount = allLessons.filter(l => l?.id && userProgress[l.id]?.quizPassed).length;
+      const completedCount = allLessons.filter(l => l?.id && isLessonCompleted(l, userProgress[l.id])).length;
       if (allLessons.length > 0 && completedCount === allLessons.length) {
         list.push({
           id: 'notif-certificate-unlocked',

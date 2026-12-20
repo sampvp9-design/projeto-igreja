@@ -12,6 +12,7 @@ import { TeacherCourseModal } from './TeacherCourseModal';
 import { TeacherPastorAuthorization } from './TeacherPastorAuthorization';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme } from '../utils/courseThemes';
+import { getLessonCompletionMode, lessonRequiresQuiz } from '../utils/lessonStatus';
 import { saveAllModulesToFirestore } from '../lib/firebase';
 
 interface TeacherDashboardProps {
@@ -100,7 +101,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
       c.lessons.forEach(l => {
         if (l.pdfUrl || l.pdfEnabled) totalPdfs++;
         if (l.interactiveActivity?.enabled) totalActivities++;
-        if (l.quiz && l.quiz.length > 0) totalQuizzes++;
+        if (lessonRequiresQuiz(l) && l.quiz && l.quiz.length > 0) totalQuizzes++;
         totalDurationMinutes += l.durationMinutes || 0;
       });
     }
@@ -113,7 +114,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           sm.lessons.forEach(l => {
             if (l.pdfUrl || l.pdfEnabled) totalPdfs++;
             if (l.interactiveActivity?.enabled) totalActivities++;
-            if (l.quiz && l.quiz.length > 0) totalQuizzes++;
+            if (lessonRequiresQuiz(l) && l.quiz && l.quiz.length > 0) totalQuizzes++;
             totalDurationMinutes += l.durationMinutes || 0;
           });
         }
@@ -759,11 +760,31 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                         <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
                                       </span>
                                     )}
-                                    {lesson.quiz && lesson.quiz.length > 0 && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
-                                        <HelpCircle className="w-2.5 h-2.5" /> Quiz ({lesson.quiz.length})
-                                      </span>
-                                    )}
+                                    {(() => {
+                                      const mode = getLessonCompletionMode(lesson);
+                                      if (mode === 'free') {
+                                        return (
+                                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                            <CheckCircle2 className="w-2.5 h-2.5" /> Acesso Livre
+                                          </span>
+                                        );
+                                      }
+                                      if (mode === 'video_only') {
+                                        return (
+                                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                            <Video className="w-2.5 h-2.5" /> Só Vídeo
+                                          </span>
+                                        );
+                                      }
+                                      if (lesson.quiz && lesson.quiz.length > 0) {
+                                        return (
+                                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                            <HelpCircle className="w-2.5 h-2.5" /> Quiz ({lesson.quiz.length})
+                                          </span>
+                                        );
+                                      }
+                                      return null;
+                                    })()}
                                   </div>
                                 </div>
                               </div>
@@ -990,11 +1011,31 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                                   <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
                                                 </span>
                                               )}
-                                              {lesson.quiz && lesson.quiz.length > 0 && (
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
-                                                  <HelpCircle className="w-2.5 h-2.5" /> Quiz ({lesson.quiz.length})
-                                                </span>
-                                              )}
+                                              {(() => {
+                                                const mode = getLessonCompletionMode(lesson);
+                                                if (mode === 'free') {
+                                                  return (
+                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                                      <CheckCircle2 className="w-2.5 h-2.5" /> Acesso Livre
+                                                    </span>
+                                                  );
+                                                }
+                                                if (mode === 'video_only') {
+                                                  return (
+                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                                      <Video className="w-2.5 h-2.5" /> Só Vídeo
+                                                    </span>
+                                                  );
+                                                }
+                                                if (lesson.quiz && lesson.quiz.length > 0) {
+                                                  return (
+                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                                      <HelpCircle className="w-2.5 h-2.5" /> Quiz ({lesson.quiz.length})
+                                                    </span>
+                                                  );
+                                                }
+                                                return null;
+                                              })()}
                                             </div>
                                           </div>
                                         </div>

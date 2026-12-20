@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Lesson, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
+import { Lesson, LessonCompletionMode, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
 import { 
   X, Save, Video, Youtube, FileText, Upload, Paperclip, Music, 
   HelpCircle, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle, Eye, EyeOff, Image as ImageIcon, Lock, KeyRound, Award
@@ -118,7 +118,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
   const [activityTitle, setActivityTitle] = useState('');
   const [activityQuestions, setActivityQuestions] = useState<InteractiveActivityQuestion[]>([]);
 
-  // Quiz
+  // Quiz & Completion Mode
+  const [completionMode, setCompletionMode] = useState<LessonCompletionMode>('video_and_quiz');
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [passingScorePercentage, setPassingScorePercentage] = useState<number>(70);
 
@@ -201,6 +202,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           ? Math.min(100, Math.max(0, editingLesson.passingScorePercentage))
           : 70
       );
+      setCompletionMode(editingLesson.completionMode || 'video_and_quiz');
       setPasswordLockEnabled(Boolean(editingLesson.passwordLockEnabled));
       setUnlockPassword(editingLesson.unlockPassword || '');
       setShowUnlockPassword(false);
@@ -250,6 +252,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           explanation: 'O estudo de postura, harmonia e dinâmica garante uma execução perfeita no ministério de louvor.'
         }
       ]);
+      setCompletionMode('video_and_quiz');
       setPassingScorePercentage(70);
       setPasswordLockEnabled(false);
       setUnlockPassword('');
@@ -459,6 +462,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       pdfEnabled: pdfEnabled,
       chordsHighlight: chords,
       order: Number(order) || 1,
+      completionMode,
       passingScorePercentage: clampedPassingScore,
       passwordLockEnabled,
       unlockPassword: passwordLockEnabled ? unlockPassword.trim() : undefined,
@@ -475,15 +479,17 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           hideKeyLabels: false
         }]
       } : undefined,
-      quiz: quizQuestions.length > 0 ? quizQuestions : [
-        {
-          id: `q_${Date.now()}_1`,
-          question: `Qual o objetivo principal ensinado na aula "${title.trim()}"?`,
-          options: ['Opção Correta 1', 'Opção 2', 'Opção 3', 'Opção 4'],
-          correctOptionIndex: 0,
-          explanation: 'Esta é a resposta correta de acordo com a aula ensinada.'
-        }
-      ]
+      quiz: completionMode === 'video_and_quiz'
+        ? (quizQuestions.length > 0 ? quizQuestions : [
+            {
+              id: `q_${Date.now()}_1`,
+              question: `Qual o objetivo principal ensinado na aula "${title.trim()}"?`,
+              options: ['Opção Correta 1', 'Opção 2', 'Opção 3', 'Opção 4'],
+              correctOptionIndex: 0,
+              explanation: 'Esta é a resposta correta de acordo com a aula ensinada.'
+            }
+          ])
+        : quizQuestions
     };
 
     onSave(finalLesson, moduleId, subModuleId);
@@ -603,7 +609,11 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
             }`}
           >
             <HelpCircle className="w-4 h-4 text-sky-600" />
-            <span>5. Quiz ({quizQuestions.length})</span>
+            <span>
+              {completionMode === 'video_and_quiz'
+                ? `5. Quiz (${quizQuestions.length})`
+                : '5. Quiz (Oculto)'}
+            </span>
           </button>
         </HorizontalScrollContainer>
 
@@ -659,6 +669,57 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                   onChange={e => setDescription(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"
                 />
+              </div>
+
+              {/* Regra de Conclusão da Aula */}
+              <div className="bg-sky-50/70 border border-sky-200 p-4 sm:p-5 rounded-2xl space-y-3">
+                <div>
+                  <h4 className="font-bold text-sm text-slate-900">Regra de Conclusão e Liberação</h4>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Escolha o que o aluno precisa fazer nesta aula para liberar a próxima. As perguntas do quiz ficam salvas mesmo se o quiz estiver oculto.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {[
+                    {
+                      value: 'video_and_quiz' as LessonCompletionMode,
+                      title: 'Vídeo + Quiz',
+                      desc: 'Assiste ao vídeo e atinge a nota mínima no quiz.'
+                    },
+                    {
+                      value: 'video_only' as LessonCompletionMode,
+                      title: 'Só Vídeo',
+                      desc: 'Oculta o quiz. Basta assistir ao vídeo para avançar.'
+                    },
+                    {
+                      value: 'free' as LessonCompletionMode,
+                      title: 'Livre',
+                      desc: 'Oculta o quiz. Libera ao clicar em "Concluir Aula".'
+                    }
+                  ].map((option) => {
+                    const isActive = completionMode === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setCompletionMode(option.value)}
+                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                            : 'bg-white text-slate-800 border-sky-200 hover:border-sky-400 hover:bg-sky-50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-extrabold text-xs sm:text-sm whitespace-nowrap">{option.title}</span>
+                          {isActive && <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />}
+                        </div>
+                        <p className={`text-[11px] mt-1 leading-snug ${isActive ? 'text-sky-100' : 'text-slate-600'}`}>
+                          {option.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Bloqueio Seletivo por Senha */}
@@ -1265,6 +1326,29 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           {/* TAB 5: QUIZ ASSESSMENT */}
           {activeTab === 'quiz' && (
             <div className="space-y-5 animate-in fade-in">
+              {completionMode !== 'video_and_quiz' && (
+                <div className="p-4 bg-sky-50 border border-sky-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <EyeOff className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs sm:text-sm font-bold text-sky-950">
+                        Quiz oculto para os alunos no modo &ldquo;{completionMode === 'video_only' ? 'Só Vídeo' : 'Livre'}&rdquo;
+                      </p>
+                      <p className="text-[11px] text-sky-800 mt-0.5">
+                        A aba de quiz não será exibida ao aluno nesta aula. Suas perguntas continuam salvas como rascunho.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCompletionMode('video_and_quiz')}
+                    className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Reativar Quiz (Vídeo + Quiz)
+                  </button>
+                </div>
+              )}
+
               {/* Individual Passing Percentage Config */}
               <div className="p-4 bg-sky-50 border border-sky-200 rounded-2xl space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

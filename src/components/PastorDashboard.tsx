@@ -8,6 +8,7 @@ import { ClassReportPrintModal } from './ClassReportPrintModal';
 import { INITIAL_MODULES } from '../data/mockData';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme, COURSE_THEMES } from '../utils/courseThemes';
+import { getLessonCompletionMode, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 
 interface PastorDashboardProps {
   pastorUser: User;
@@ -285,13 +286,20 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
         let totalAffiliatedCompletedLessons = 0;
         let totalAffiliatedQuizzesPassed = 0;
         
+        const allCourseLessons = (modules || INITIAL_MODULES).flatMap(m => [
+          ...(m?.lessons || []),
+          ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
+        ]);
+
         const studentEngagementList = affiliatedStudents.map(st => {
           let completedCount = 0;
           let quizPassedCount = 0;
           const progressObj = st.progress || {};
-          Object.values(progressObj).forEach((p: any) => {
-            if (p.watchedVideo) completedCount++;
-            if (p.quizPassed) quizPassedCount++;
+          allCourseLessons.forEach(les => {
+            if (!les?.id) return;
+            const p = progressObj[les.id];
+            if (isLessonCompleted(les, p)) completedCount++;
+            if (lessonRequiresQuiz(les) && p?.quizPassed) quizPassedCount++;
           });
           totalAffiliatedCompletedLessons += completedCount;
           totalAffiliatedQuizzesPassed += quizPassedCount;
@@ -1146,19 +1154,22 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                     {/* Modules breakdown */}
                     <div className="space-y-6">
                       {displayModules.map(mod => {
-                        const lessonsList = mod.lessons || [];
+                        const lessonsList = [
+                          ...(mod.lessons || []),
+                          ...((mod.subModules || []).flatMap(sm => sm.lessons || []))
+                        ];
                         const filteredLessons = lessonsList.filter(les => {
                           if (!les?.id) return false;
                           const prog = progress[les.id];
-                          if (reportStatus === 'completed') return prog?.watchedVideo || prog?.quizPassed;
-                          if (reportStatus === 'perfect') return prog?.quizScore === 100;
-                          if (reportStatus === 'pending') return !prog?.quizPassed;
+                          if (reportStatus === 'completed') return isLessonCompleted(les, prog) || Boolean(prog?.watchedVideo);
+                          if (reportStatus === 'perfect') return lessonRequiresQuiz(les) && prog?.quizScore === 100;
+                          if (reportStatus === 'pending') return !isLessonCompleted(les, prog);
                           return true;
                         });
 
                         let modCompletedCount = 0;
                         lessonsList.forEach(l => {
-                          if (l?.id && progress[l.id]?.quizPassed) modCompletedCount++;
+                          if (l?.id && isLessonCompleted(l, progress[l.id])) modCompletedCount++;
                         });
                         const modTotal = lessonsList.length;
                         const modPercentage = modTotal > 0 ? Math.round((modCompletedCount / modTotal) * 100) : 0;
@@ -1186,8 +1197,10 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                               <div className="divide-y divide-slate-200/60 border border-slate-200/60 rounded-xl bg-white overflow-hidden">
                                 {filteredLessons.map((les) => {
                                   const prog = progress[les.id];
+                                  const mode = getLessonCompletionMode(les);
                                   const watched = Boolean(prog?.watchedVideo);
                                   const passed = Boolean(prog?.quizPassed);
+                                  const done = isLessonCompleted(les, prog);
                                   const score = prog?.quizScore ?? 0;
 
                                   return (
@@ -1198,26 +1211,48 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                                       </div>
 
                                       <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
-                                        <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
-                                          watched ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'
+                                        <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 whitespace-nowrap ${
+                                          watched
+                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                            : mode === 'free'
+                                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                            : 'bg-slate-100 text-slate-500 border-slate-200'
                                         }`}>
-                                          {watched ? 'Vídeo Assistido' : 'Pendente'}
+                                          {watched ? 'Vídeo Assistido' : mode === 'free' ? 'Vídeo Opcional' : 'Pendente'}
                                         </span>
 
-                                        {passed ? (
+                                        {mode === 'free' ? (
+                                          <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 whitespace-nowrap ${
+                                            done
+                                              ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                              : 'bg-sky-50 text-sky-800 border-sky-200'
+                                          }`}>
+                                            {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                                            <span>{done ? 'Concluída (Livre)' : 'Acesso Livre'}</span>
+                                          </span>
+                                        ) : mode === 'video_only' ? (
+                                          <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 whitespace-nowrap ${
+                                            done
+                                              ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                              : 'bg-sky-50 text-sky-800 border-sky-200'
+                                          }`}>
+                                            {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                                            <span>{done ? 'Concluída (Só Vídeo)' : 'Só Vídeo'}</span>
+                                          </span>
+                                        ) : passed ? (
                                           score === 100 ? (
-                                            <span className="text-[11px] font-extrabold px-3 py-1 bg-sky-600 text-white rounded-lg border border-sky-700 flex items-center gap-1 shadow-2xs">
+                                            <span className="text-[11px] font-extrabold px-3 py-1 bg-sky-600 text-white rounded-lg border border-sky-700 flex items-center gap-1 shadow-2xs whitespace-nowrap">
                                               <Trophy className="w-3.5 h-3.5 text-white" />
                                               <span>100% Nota Máxima!</span>
                                             </span>
                                           ) : (
-                                            <span className="text-[11px] font-bold px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-lg border border-emerald-300 flex items-center gap-1">
+                                            <span className="text-[11px] font-bold px-2.5 py-1 bg-emerald-100 text-emerald-900 rounded-lg border border-emerald-300 flex items-center gap-1 whitespace-nowrap">
                                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                                               <span>Aprovado ({score}%)</span>
                                             </span>
                                           )
                                         ) : (
-                                          <span className="text-[11px] font-medium px-2.5 py-1 bg-slate-100 text-slate-400 rounded-lg border border-slate-200">
+                                          <span className="text-[11px] font-medium px-2.5 py-1 bg-slate-100 text-slate-400 rounded-lg border border-slate-200 whitespace-nowrap">
                                             Quiz Pendente
                                           </span>
                                         )}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, CourseModule, CourseSubModule, Lesson, UserRole, QuizQuestion, StudentLessonProgress, PastorCode, AppThemeConfig, CourseThemeId, AdConfig, OfferingRecord } from '../types';
+import { User, CourseModule, CourseSubModule, Lesson, LessonCompletionMode, UserRole, QuizQuestion, StudentLessonProgress, PastorCode, AppThemeConfig, CourseThemeId, AdConfig, OfferingRecord } from '../types';
 import { Shield, Users, BookOpen, Award, Search, Filter, Plus, Edit, Trash2, Eye, EyeOff, CheckCircle2, KeyRound, BarChart2, TrendingUp, Sparkles, Youtube, FileText, Upload, FileUp, FileCheck, Pencil, Paperclip, X, Phone, UserCheck, Check, Church, Clock, Printer, Save, RefreshCw, CloudUpload, AlertCircle, ArrowUp, ArrowDown, ListOrdered, Palette, Layers, FolderPlus, HeartHandshake, Database, HelpCircle, Lock } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid } from 'recharts';
 import { StudentReportModal } from './StudentReportModal';
@@ -14,6 +14,7 @@ import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils
 import { syncModulesWithFirestore, deleteModuleFromFirestore, saveUserToFirestore, RestoreBackupResult } from '../lib/firebase';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl } from '../utils/youtube';
 import { COURSE_THEMES, getCourseTheme } from '../utils/courseThemes';
+import { getLessonCompletionMode, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 
 interface AdminDashboardProps {
   adminUser: User;
@@ -165,6 +166,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [pdfFileName, setPdfFileName] = useState('');
   const [lessonPdfEnabled, setLessonPdfEnabled] = useState(true);
   const [lessonModalTab, setLessonModalTab] = useState<'video' | 'quiz' | 'security'>('video');
+  const [lessonCompletionMode, setLessonCompletionMode] = useState<LessonCompletionMode>('video_and_quiz');
   const [lessonQuiz, setLessonQuiz] = useState<QuizQuestion[]>([]);
   const [lessonPassingScore, setLessonPassingScore] = useState<number>(70);
   const [lessonPasswordLockEnabled, setLessonPasswordLockEnabled] = useState<boolean>(false);
@@ -229,12 +231,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   students.forEach(s => {
     const prog = s.progress || {};
-    (Object.values(prog) as StudentLessonProgress[]).forEach(p => {
-      if (p.watchedVideo) totalCompletedLessons++;
-      if (p.quizPassed) {
-        totalQuizPasses++;
+    allLessons.forEach(l => {
+      if (!l?.id) return;
+      const p = prog[l.id];
+      if (!p) return;
+      if (isLessonCompleted(l, p)) totalCompletedLessons++;
+      if (lessonRequiresQuiz(l)) {
+        if (p.quizPassed) {
+          totalQuizPasses++;
+        }
+        if (p.attempts > 0 || p.quizPassed) {
+          totalQuizAttempts += p.attempts || 1;
+        }
       }
-      totalQuizAttempts += p.attempts || 1;
     });
   });
 
@@ -264,8 +273,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const chartModulePerformance = visibleModules.map(m => {
     let sumScore = 0;
     let count = 0;
+    const modLessons = [
+      ...(m.lessons || []),
+      ...((m.subModules || []).flatMap(sm => sm.lessons || []))
+    ];
     students.forEach(st => {
-      m.lessons.forEach(l => {
+      modLessons.forEach(l => {
+        if (!lessonRequiresQuiz(l)) return;
         const p = st.progress?.[l.id];
         if (p?.quizPassed) {
           sumScore += p.quizScore;
@@ -492,6 +506,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLessonPdfSummary('');
     setPdfFileName('');
     setLessonPdfEnabled(true);
+    setLessonCompletionMode('video_and_quiz');
     setLessonQuiz([createDefaultQuizQuestion()]);
     setLessonPassingScore(70);
     setLessonPasswordLockEnabled(false);
@@ -524,6 +539,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? Math.min(100, Math.max(0, lesson.passingScorePercentage))
         : 70
     );
+    setLessonCompletionMode(lesson.completionMode || 'video_and_quiz');
     setLessonPasswordLockEnabled(Boolean(lesson.passwordLockEnabled));
     setLessonUnlockPassword(lesson.unlockPassword || '');
     setShowLessonUnlockPassword(false);
@@ -647,8 +663,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }));
 
     if (
-      sanitizedQuiz.length === 0 ||
-      sanitizedQuiz.some(q => !q.question || q.options.some(opt => !opt))
+      lessonCompletionMode === 'video_and_quiz' &&
+      (sanitizedQuiz.length === 0 ||
+        sanitizedQuiz.some(q => !q.question || q.options.some(opt => !opt)))
     ) {
       setLessonFormError('Preencha o enunciado e todas as alternativas de cada pergunta do Quiz.');
       setLessonModalTab('quiz');
@@ -694,6 +711,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         pdfUrl: trimmedPdfUrl,
         pdfSummary: lessonPdfSummary.trim(),
         pdfEnabled: lessonPdfEnabled,
+        completionMode: lessonCompletionMode,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -737,6 +755,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         pdfEnabled: lessonPdfEnabled,
         chordsHighlight: ['C', 'G', 'Am', 'F'],
         order: 10,
+        completionMode: lessonCompletionMode,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -1544,7 +1563,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {filteredStudents.map((st) => {
                     const isActive = Boolean(st.activeCodeUntil && new Date(st.activeCodeUntil) > new Date());
                     const prog = st.progress || {};
-                    const completedCount = (Object.values(prog) as StudentLessonProgress[]).filter(p => p.quizPassed).length;
+                    const completedCount = allLessons.filter(l => isLessonCompleted(l, prog[l.id])).length;
 
                     return (
                       <tr key={st.id} className="hover:bg-slate-50 transition-colors">
@@ -1924,7 +1943,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     <p className="text-slate-500 text-[11px] flex flex-wrap items-center gap-2 pt-0.5 font-medium">
                                       <span>ID YouTube: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
                                       <span>• {les.durationMinutes || 20} min</span>
-                                      <span>• {les.quiz.length} Pergunta(s) de Quiz (Mín. {les.passingScorePercentage ?? 70}%)</span>
+                                      <span>
+                                        • {(() => {
+                                          const mode = getLessonCompletionMode(les);
+                                          if (mode === 'free') return 'Acesso Livre (Sem Quiz)';
+                                          if (mode === 'video_only') return 'Só Vídeo (Sem Quiz)';
+                                          return `${les.quiz.length} Pergunta(s) de Quiz (Mín. ${les.passingScorePercentage ?? 70}%)`;
+                                        })()}
+                                      </span>
                                     </p>
                                   </div>
                                 </div>
@@ -2013,7 +2039,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 <p className="text-slate-500 text-[11px] flex flex-wrap items-center gap-2 pt-0.5 font-medium">
                                   <span>ID YouTube: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
                                   <span>• {les.durationMinutes || 20} min</span>
-                                  <span>• {les.quiz.length} Pergunta(s) de Quiz (Mín. {les.passingScorePercentage ?? 70}%)</span>
+                                  <span>
+                                    • {(() => {
+                                      const mode = getLessonCompletionMode(les);
+                                      if (mode === 'free') return 'Acesso Livre (Sem Quiz)';
+                                      if (mode === 'video_only') return 'Só Vídeo (Sem Quiz)';
+                                      return `${les.quiz.length} Pergunta(s) de Quiz (Mín. ${les.passingScorePercentage ?? 70}%)`;
+                                    })()}
+                                  </span>
                                 </p>
                               </div>
                             </div>
@@ -2717,7 +2750,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }`}
               >
                 <HelpCircle className="w-4 h-4" />
-                <span>2. Quiz & Nota Mínima ({lessonQuiz.length})</span>
+                <span>
+                  {lessonCompletionMode === 'video_and_quiz'
+                    ? `2. Quiz & Nota Mínima (${lessonQuiz.length})`
+                    : '2. Quiz (Oculto)'}
+                </span>
               </button>
               <button
                 type="button"
@@ -2791,6 +2828,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="Escreva uma orientação completa sobre os tópicos da aula, trechos de cifras, dicas harmônicas e orientações para o culto de louvor..."
                       className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none resize-none"
                     />
+                  </div>
+
+                  {/* Regra de Conclusão e Liberação */}
+                  <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">
+                    <div>
+                      <h4 className="font-bold text-xs sm:text-sm text-slate-900">Regra de Conclusão e Liberação</h4>
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        Escolha como o aluno conclui esta aula para liberar a próxima. As perguntas do quiz permanecem salvas mesmo se ocultas.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {[
+                        {
+                          value: 'video_and_quiz' as LessonCompletionMode,
+                          title: 'Vídeo + Quiz',
+                          desc: 'Assiste ao vídeo e atinge a nota mínima no quiz.'
+                        },
+                        {
+                          value: 'video_only' as LessonCompletionMode,
+                          title: 'Só Vídeo',
+                          desc: 'Oculta o quiz. Basta assistir ao vídeo para avançar.'
+                        },
+                        {
+                          value: 'free' as LessonCompletionMode,
+                          title: 'Livre',
+                          desc: 'Oculta o quiz. Libera ao clicar em "Concluir Aula".'
+                        }
+                      ].map((option) => {
+                        const isActive = lessonCompletionMode === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => setLessonCompletionMode(option.value)}
+                            className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                              isActive
+                                ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                                : 'bg-white text-slate-800 border-sky-200 hover:border-sky-400 hover:bg-sky-50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-extrabold text-xs whitespace-nowrap">{option.title}</span>
+                              {isActive && <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />}
+                            </div>
+                            <p className={`text-[11px] mt-1 leading-snug ${isActive ? 'text-sky-100' : 'text-slate-600'}`}>
+                              {option.desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {/* Link do Vídeo do YouTube */}
@@ -2975,6 +3063,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {lessonModalTab === 'quiz' && (
                 <div className="space-y-5">
+                  {lessonCompletionMode !== 'video_and_quiz' && (
+                    <div className="p-4 bg-sky-50 border border-sky-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-2.5">
+                        <EyeOff className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs sm:text-sm font-bold text-sky-950">
+                            Quiz oculto para os alunos no modo &ldquo;{lessonCompletionMode === 'video_only' ? 'Só Vídeo' : 'Livre'}&rdquo;
+                          </p>
+                          <p className="text-[11px] text-sky-800 mt-0.5">
+                            A aba de quiz não será exibida ao aluno nesta aula. As perguntas permanecem salvas como rascunho.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setLessonCompletionMode('video_and_quiz')}
+                        className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Reativar Quiz (Vídeo + Quiz)
+                      </button>
+                    </div>
+                  )}
+
                   {/* Passing Score Threshold Card */}
                   <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 sm:p-5 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -58,7 +58,13 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   const studentIdSafe = student?.id || 'TZ0000';
   const authCode = `TZ-${new Date().getFullYear()}-${studentIdSafe.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}-100`;
 
-  const totalLessons = (modules || []).reduce((acc, m) => acc + (m?.lessons?.length || 0), 0);
+  const totalLessons = (modules || []).reduce(
+    (acc, m) =>
+      acc +
+      (m?.lessons?.length || 0) +
+      ((m?.subModules || []).reduce((sAcc, sm) => sAcc + (sm?.lessons?.length || 0), 0)),
+    0
+  );
 
   const handlePrint = () => {
     window.print();

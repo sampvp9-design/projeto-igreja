@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CourseModule, StudentLessonProgress } from '../types';
 import { X, CheckCircle2, PlayCircle, Lock, BookOpen, Search, ChevronRight, XCircle, Clock } from 'lucide-react';
-import { getLessonStatusInfo } from '../utils/lessonStatus';
+import { getLessonCompletionMode, getLessonStatusInfo, isLessonCompleted } from '../utils/lessonStatus';
 
 interface MobileLessonSelectorProps {
   isOpen: boolean;
@@ -36,7 +36,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
       : [];
     return [...directLessons, ...subModuleLessons];
   });
-  const totalCompleted = allLessons.filter(l => userProgress[l.id]?.quizPassed).length;
+  const totalCompleted = allLessons.filter(l => isLessonCompleted(l, userProgress[l.id])).length;
   const progressPercent = Math.round((totalCompleted / (allLessons.length || 1)) * 100);
 
   return (
@@ -127,7 +127,9 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                           isUnlocked,
                           prog,
                           les.passingScorePercentage ?? 70,
-                          isPasswordLockedPending
+                          isPasswordLockedPending,
+                          getLessonCompletionMode(les),
+                          les
                         );
 
                         return (
@@ -248,7 +250,9 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                       isUnlocked,
                       prog,
                       les.passingScorePercentage ?? 70,
-                      isPasswordLockedPending
+                      isPasswordLockedPending,
+                      getLessonCompletionMode(les),
+                      les
                     );
 
                     return (

@@ -9,7 +9,7 @@ import { CertificateModal } from './CertificateModal';
 import { AdModal } from './AdModal';
 import { OfferingModal } from './OfferingModal';
 import { DEFAULT_AD_CONFIG } from '../utils/adDefaults';
-import { getLessonStatusInfo } from '../utils/lessonStatus';
+import { getLessonCompletionMode, getLessonStatusInfo, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getYouTubeEmbedUrl, extractYouTubeVideoId } from '../utils/youtube';
 import { getCourseTheme } from '../utils/courseThemes';
@@ -181,6 +181,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const selectedLesson = (allLessons.find(l => l && l.id === selectedLessonId) || allLessons[0]) || null;
 
+  useEffect(() => {
+    if (activeTab === 'quiz' && selectedLesson && !lessonRequiresQuiz(selectedLesson)) {
+      setActiveTab('video');
+    }
+  }, [activeTab, selectedLesson?.id, selectedLesson?.completionMode]);
+
   if (!selectedLesson || allLessons.length === 0) {
     return (
       <div className="bg-white border border-sky-200 rounded-3xl p-8 sm:p-12 text-center space-y-4 max-w-xl mx-auto my-8 shadow-xs">
@@ -206,7 +212,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   let quizAindaARealizarCount = 0;
 
   allLessons.forEach(l => {
-    if (!l?.id) return;
+    if (!l?.id || !lessonRequiresQuiz(l)) return;
     const prog = userProgress[l.id];
     if (!prog) {
       quizAindaARealizarCount += 1;
@@ -230,13 +236,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     const lessonIndex = allLessons.findIndex(l => l?.id === lessonId);
     if (lessonIndex <= 0) return true; // first lesson unlocked if pastor code active
 
-    // Otherwise previous lesson must have video watched, quiz passed, and required activity passed
+    // Otherwise previous lesson must satisfy its own completion rule (video_and_quiz, video_only, or free) and any required activity
     const prevLesson = allLessons[lessonIndex - 1];
     if (!prevLesson?.id) return true;
     const prevProg = userProgress[prevLesson.id];
-    const prevActivityReq = prevLesson.interactiveActivity?.enabled && prevLesson.interactiveActivity?.requiredToPass;
-    const prevActivityPassed = prevActivityReq ? Boolean(prevProg?.interactiveActivityPassed) : true;
-    return Boolean(prevProg?.watchedVideo && prevProg?.quizPassed && prevActivityPassed);
+    return isLessonCompleted(prevLesson, prevProg);
   };
 
   // Helper to check if a specific lesson requires a password unlock from the student
@@ -418,9 +422,27 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const handleMarkVideoWatched = () => {
     if (!selectedLesson?.id) return;
-    onUpdateProgress(selectedLesson.id, { watchedVideo: true });
+    const mode = getLessonCompletionMode(selectedLesson);
+    onUpdateProgress(selectedLesson.id, {
+      watchedVideo: true,
+      ...(mode === 'video_only' ? { completedAt: new Date().toISOString() } : {})
+    });
 
     // Trigger ad if afterLesson trigger is enabled in config
+    if (adConfig?.enabled && adConfig.triggerModes?.afterLessonEnabled) {
+      setTimeout(() => {
+        triggerAd('afterLesson');
+      }, 800);
+    }
+  };
+
+  const handleMarkLessonCompletedManual = () => {
+    if (!selectedLesson?.id) return;
+    onUpdateProgress(selectedLesson.id, {
+      manualCompleted: true,
+      completedAt: new Date().toISOString()
+    });
+
     if (adConfig?.enabled && adConfig.triggerModes?.afterLessonEnabled) {
       setTimeout(() => {
         triggerAd('afterLesson');
@@ -462,7 +484,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const isPrevUnlocked = prevLesson ? isLessonUnlocked(prevLesson.id) : false;
   const isNextUnlocked = nextLesson ? isLessonUnlocked(nextLesson.id) : false;
 
-  const totalCompleted = allLessons.filter(l => l?.id && userProgress[l.id]?.quizPassed).length;
+  const totalCompleted = allLessons.filter(l => l?.id && isLessonCompleted(l, userProgress[l.id])).length;
   const progressPercentage = Math.round((totalCompleted / (allLessons.length || 1)) * 100);
 
   // 3. After Course Completion Trigger Effect
@@ -718,10 +740,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {/* Lesson Status & Evolution Banner */}
               {(() => {
                 const isUnlocked = isLessonUnlocked(selectedLesson.id);
+                const completionMode = getLessonCompletionMode(selectedLesson);
+                const requiresQuiz = lessonRequiresQuiz(selectedLesson);
                 const requiredScore = selectedLesson.passingScorePercentage ?? 70;
                 const passwordPending = isLessonPasswordPending(selectedLesson);
-                const statusInfo = getLessonStatusInfo(isUnlocked, currentLessonProgress, requiredScore, passwordPending);
+                const statusInfo = getLessonStatusInfo(
+                  isUnlocked,
+                  currentLessonProgress,
+                  requiredScore,
+                  passwordPending,
+                  completionMode,
+                  selectedLesson
+                );
                 const videoDone = currentLessonProgress.watchedVideo;
+                const manualDone = Boolean(currentLessonProgress.manualCompleted);
                 const quizPassed = currentLessonProgress.quizPassed;
                 const quizScore = currentLessonProgress.quizScore;
                 const quizAttempted = (currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (quizScore !== undefined && quizScore !== null && quizScore > 0);
@@ -744,60 +776,102 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <p className="text-xs text-slate-800 font-semibold">{statusInfo.description}</p>
                     </div>
 
-                    {/* 2-Step Checklist Indicator */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200">
-                      {/* Step 1: Video */}
-                      <div className={`p-2.5 rounded-xl border flex items-center justify-between transition-all ${
-                        videoDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'
-                      }`}>
-                        <div className="flex items-center gap-2 min-w-0">
-                          {videoDone ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                          ) : (
-                            <Circle className="w-4 h-4 text-slate-400 shrink-0" />
-                          )}
-                          <span className="text-xs font-bold truncate">1. Assistir ao Vídeo da Aula</span>
-                        </div>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                          videoDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-800 font-semibold'
+                    {/* Dynamic Checklist Indicator based on completionMode */}
+                    {completionMode === 'free' ? (
+                      <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className={`flex-1 p-2.5 rounded-xl border flex items-center justify-between transition-all ${
+                          manualDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-white border-sky-200 text-slate-700'
                         }`}>
-                          {videoDone ? 'Concluído' : 'Pendente'}
-                        </span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            {manualDone ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            ) : (
+                              <Circle className="w-4 h-4 text-sky-500 shrink-0" />
+                            )}
+                            <span className="text-xs font-bold truncate">Acesso Livre (vídeo opcional e sem quiz)</span>
+                          </div>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
+                            manualDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'
+                          }`}>
+                            {manualDone ? 'Concluída' : 'Livre'}
+                          </span>
+                        </div>
+                        {isUnlocked && !passwordPending && (
+                          <button
+                            id="btn-banner-complete-lesson-free"
+                            type="button"
+                            onClick={handleMarkLessonCompletedManual}
+                            disabled={manualDone}
+                            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                              manualDone
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-default'
+                                : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm cursor-pointer active:scale-95'
+                            }`}
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>{manualDone ? 'Aula Concluída' : 'Concluir Aula'}</span>
+                          </button>
+                        )}
                       </div>
+                    ) : (
+                      <div className={`grid grid-cols-1 ${requiresQuiz ? 'sm:grid-cols-2' : ''} gap-2 pt-2 border-t border-slate-200`}>
+                        {/* Step 1: Video */}
+                        <div className={`p-2.5 rounded-xl border flex items-center justify-between transition-all ${
+                          videoDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'
+                        }`}>
+                          <div className="flex items-center gap-2 min-w-0">
+                            {videoDone ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            ) : (
+                              <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                            )}
+                            <span className="text-xs font-bold truncate">
+                              {requiresQuiz ? '1. Assistir ao Vídeo da Aula' : 'Assistir ao Vídeo da Aula (Sem Quiz)'}
+                            </span>
+                          </div>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
+                            videoDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-800 font-semibold'
+                          }`}>
+                            {videoDone ? 'Concluído' : 'Pendente'}
+                          </span>
+                        </div>
 
-                      {/* Step 2: Quiz */}
-                      <div className={`p-2.5 rounded-xl border flex items-center justify-between transition-all ${
-                        quizPassed
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                          : quizFailed
-                          ? 'bg-slate-100 border-slate-300 text-slate-800'
-                          : 'bg-slate-50 border-slate-200 text-slate-700'
-                      }`}>
-                        <div className="flex items-center gap-2 min-w-0">
-                          {quizPassed ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                          ) : quizFailed ? (
-                            <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
-                          ) : (
-                            <Circle className="w-4 h-4 text-slate-400 shrink-0" />
-                          )}
-                          <span className="text-xs font-bold truncate">2. Passar no Quiz (Mín. {requiredScore}%)</span>
-                        </div>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                          quizPassed
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                            : quizFailed
-                            ? 'bg-slate-200 text-slate-800 border border-slate-300'
-                            : 'bg-slate-100 text-slate-800 font-bold'
-                        }`}>
-                          {quizPassed
-                            ? `Aprovado (${quizScore}%)`
-                            : quizFailed
-                            ? `Reprovado (${quizScore}%)`
-                            : 'Não Iniciado'}
-                        </span>
+                        {/* Step 2: Quiz (only when required) */}
+                        {requiresQuiz && (
+                          <div className={`p-2.5 rounded-xl border flex items-center justify-between transition-all ${
+                            quizPassed
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : quizFailed
+                              ? 'bg-slate-100 border-slate-300 text-slate-800'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
+                          }`}>
+                            <div className="flex items-center gap-2 min-w-0">
+                              {quizPassed ? (
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                              ) : quizFailed ? (
+                                <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
+                              ) : (
+                                <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                              )}
+                              <span className="text-xs font-bold truncate">2. Passar no Quiz (Mín. {requiredScore}%)</span>
+                            </div>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
+                              quizPassed
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                : quizFailed
+                                ? 'bg-slate-200 text-slate-800 border border-slate-300'
+                                : 'bg-slate-100 text-slate-800 font-bold'
+                            }`}>
+                              {quizPassed
+                                ? `Aprovado (${quizScore}%)`
+                                : quizFailed
+                                ? `Reprovado (${quizScore}%)`
+                                : 'Não Iniciado'}
+                            </span>
+                          </div>
+                        )}
                       </div>
-                    </div>
+                    )}
                   </div>
                 );
               })()}
@@ -916,23 +990,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       {currentLessonProgress.watchedVideo && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
                     </button>
 
-                    <button
-                      id="btn-tab-quiz"
-                      onClick={() => setActiveTab('quiz')}
-                      className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                        activeTab === 'quiz'
-                          ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
-                          : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
-                      }`}
-                    >
-                      <Award className="w-4 h-4" />
-                      <span>Quiz da Aula</span>
-                      {currentLessonProgress.quizPassed ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : ((currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (currentLessonProgress.quizScore !== undefined && currentLessonProgress.quizScore > 0)) ? (
-                        <XCircle className="w-3.5 h-3.5 text-slate-600" />
-                      ) : null}
-                    </button>
+                    {lessonRequiresQuiz(selectedLesson) && (
+                      <button
+                        id="btn-tab-quiz"
+                        onClick={() => setActiveTab('quiz')}
+                        className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                          activeTab === 'quiz'
+                            ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
+                            : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
+                        }`}
+                      >
+                        <Award className="w-4 h-4" />
+                        <span>Quiz da Aula</span>
+                        {currentLessonProgress.quizPassed ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        ) : ((currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (currentLessonProgress.quizScore !== undefined && currentLessonProgress.quizScore > 0)) ? (
+                          <XCircle className="w-3.5 h-3.5 text-slate-600" />
+                        ) : null}
+                      </button>
+                    )}
 
                     {selectedLesson?.interactiveActivity?.enabled && (
                       <button
@@ -1159,30 +1235,71 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         </div>
                       )}
 
-                      {/* Mark as Watched & Status */}
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                        <div>
-                          <p className="text-xs font-bold text-slate-900">Status de Aprendizado da Aula:</p>
-                          <p className="text-xs text-slate-800 mt-0.5 font-medium">
-                            {currentLessonProgress.watchedVideo
-                              ? '✅ Vídeo assistido! Agora faça o Quiz abaixo para liberar a próxima aula.'
-                              : 'Assista ao vídeo e clique no botão para registrar que concluiu a visualização.'}
-                          </p>
-                        </div>
+                      {/* Mark as Watched / Complete Lesson & Status */}
+                      {(() => {
+                        const mode = getLessonCompletionMode(selectedLesson);
+                        const isManualDone = Boolean(currentLessonProgress.manualCompleted);
+                        const activityReq = Boolean(selectedLesson?.interactiveActivity?.enabled && selectedLesson?.interactiveActivity?.requiredToPass);
 
-                        <button
-                          id="btn-mark-video-watched"
-                          onClick={handleMarkVideoWatched}
-                          className={`w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer ${
-                            currentLessonProgress.watchedVideo
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-sky-600 hover:bg-sky-700 text-white shadow-md'
-                          }`}
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>{currentLessonProgress.watchedVideo ? 'Vídeo Assistido (Concluído)' : 'Marcar Aula como Assistida'}</span>
-                        </button>
-                      </div>
+                        return (
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                            <div>
+                              <p className="text-xs font-bold text-slate-900">Status de Aprendizado da Aula:</p>
+                              <p className="text-xs text-slate-800 mt-0.5 font-medium">
+                                {mode === 'free'
+                                  ? (isManualDone
+                                      ? (activityReq && !currentLessonProgress.interactiveActivityPassed
+                                          ? '✅ Aula concluída! Falta apenas finalizar a Atividade Prática no Teclado para liberar a próxima.'
+                                          : '✅ Aula concluída! A próxima aula já está liberada.')
+                                      : 'O vídeo desta aula é opcional. Assista se desejar ou clique em "Concluir Aula" para avançar.')
+                                  : mode === 'video_only'
+                                  ? (currentLessonProgress.watchedVideo
+                                      ? (activityReq && !currentLessonProgress.interactiveActivityPassed
+                                          ? '✅ Vídeo assistido! Conclua a Atividade Prática no Teclado para liberar a próxima aula.'
+                                          : '✅ Vídeo assistido! Esta aula não exige quiz e a próxima aula já está liberada.')
+                                      : 'Assista ao vídeo e clique no botão para concluir esta aula e liberar a próxima.')
+                                  : (currentLessonProgress.watchedVideo
+                                      ? '✅ Vídeo assistido! Agora faça o Quiz abaixo para liberar a próxima aula.'
+                                      : 'Assista ao vídeo e clique no botão para registrar que concluiu a visualização.')}
+                              </p>
+                            </div>
+
+                            <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                              <button
+                                id="btn-mark-video-watched"
+                                onClick={handleMarkVideoWatched}
+                                className={`w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer whitespace-nowrap ${
+                                  currentLessonProgress.watchedVideo
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : mode === 'free'
+                                    ? 'bg-white hover:bg-sky-50 text-sky-800 border border-sky-200'
+                                    : 'bg-sky-600 hover:bg-sky-700 text-white shadow-md'
+                                }`}
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>{currentLessonProgress.watchedVideo ? 'Vídeo Assistido (Concluído)' : 'Marcar Aula como Assistida'}</span>
+                              </button>
+
+                              {mode === 'free' && (
+                                <button
+                                  id="btn-complete-lesson-free"
+                                  type="button"
+                                  onClick={handleMarkLessonCompletedManual}
+                                  disabled={isManualDone}
+                                  className={`w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 shrink-0 whitespace-nowrap ${
+                                    isManualDone
+                                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-default'
+                                      : 'bg-sky-600 hover:bg-sky-700 text-white shadow-md cursor-pointer active:scale-95'
+                                  }`}
+                                >
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  <span>{isManualDone ? 'Aula Concluída' : 'Concluir Aula'}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       {/* Download PDF Section - Gated by lesson unlock rule and pdfEnabled toggle */}
                       {selectedLesson.pdfEnabled !== false && (() => {
@@ -1240,7 +1357,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   )}
 
                   {/* TAB CONTENT 2: QUIZ */}
-                  {activeTab === 'quiz' && (
+                  {activeTab === 'quiz' && lessonRequiresQuiz(selectedLesson) && (
                     <div className="space-y-6 animate-in fade-in">
                       <QuizView
                         lessonTitle={selectedLesson.title}
@@ -1274,23 +1391,31 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       </div>
 
                       {(() => {
+                        const mode = getLessonCompletionMode(selectedLesson);
                         const activityReq = selectedLesson?.interactiveActivity?.enabled && selectedLesson?.interactiveActivity?.requiredToPass;
-                        const activityPassed = activityReq ? Boolean(currentLessonProgress.interactiveActivityPassed) : true;
-                        const canAdvance = currentLessonProgress.watchedVideo && currentLessonProgress.quizPassed && activityPassed;
+                        const canAdvance = isLessonCompleted(selectedLesson, currentLessonProgress);
+                        const lockReason =
+                          activityReq && !currentLessonProgress.interactiveActivityPassed
+                            ? 'Conclua a Atividade Prática no Teclado para liberar'
+                            : mode === 'free'
+                            ? 'Clique em "Concluir Aula" para liberar a próxima aula'
+                            : mode === 'video_only'
+                            ? 'Marque o vídeo como assistido para liberar a próxima aula'
+                            : 'Conclua o vídeo e passe no Quiz para liberar a próxima aula';
 
                         return canAdvance ? (
                           <button
                             id="btn-go-next-lesson"
                             onClick={() => handleSelectLesson(nextLesson.id)}
-                            className="w-full sm:w-auto px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                            className="w-full sm:w-auto px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                           >
                             <span>Avançar para Próxima Aula</span>
                             <ChevronRight className="w-4 h-4" />
                           </button>
                         ) : (
                           <div className="w-full sm:w-auto text-[11px] text-slate-800 font-bold bg-slate-100 px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 border border-slate-200">
-                            <Lock className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{activityReq && !currentLessonProgress.interactiveActivityPassed ? 'Conclua a Atividade Prática no Teclado para liberar' : 'Conclua o vídeo e passe no Quiz para liberar a próxima aula'}</span>
+                            <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>{lockReason}</span>
                           </div>
                         );
                       })()}
@@ -1350,7 +1475,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             isUnlocked,
                             prog,
                             les.passingScorePercentage ?? 70,
-                            pwdPending
+                            pwdPending,
+                            getLessonCompletionMode(les),
+                            les
                           );
 
                           return (
@@ -1442,7 +1569,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                 isUnlocked,
                                 prog,
                                 les.passingScorePercentage ?? 70,
-                                pwdPending
+                                pwdPending,
+                                getLessonCompletionMode(les),
+                                les
                               );
 
                               return (
@@ -1533,7 +1662,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <button
           id="btn-mobile-dock-next"
           onClick={() => nextLesson && handleSelectLesson(nextLesson.id)}
-          disabled={!nextLesson || !(currentLessonProgress.watchedVideo && currentLessonProgress.quizPassed)}
+          disabled={!nextLesson || !isLessonCompleted(selectedLesson, currentLessonProgress)}
           className="flex-none py-2.5 px-3 bg-sky-600 disabled:opacity-40 disabled:bg-slate-100 disabled:text-slate-400 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
         >
           <span className="hidden xs:inline">Próxima</span>

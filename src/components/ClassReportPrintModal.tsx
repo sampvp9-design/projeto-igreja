@@ -1,6 +1,7 @@
 import React from 'react';
 import { User, CourseModule, StudentLessonProgress } from '../types';
 import { X, Printer, Church, Users, Award, BookOpen, Clock, Calendar, CheckCircle, AlertTriangle } from 'lucide-react';
+import { isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 
 interface ClassReportPrintModalProps {
   isOpen: boolean;
@@ -21,7 +22,10 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const allLessons = (modules || []).flatMap(m => m?.lessons || []);
+  const allLessons = (modules || []).flatMap(m => [
+    ...(m?.lessons || []),
+    ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
+  ]);
   const totalLessonsCount = allLessons.length;
 
   // Calculations for stats
@@ -38,9 +42,12 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
 
   safeStudents.forEach(s => {
     const prog = s.progress || {};
-    (Object.values(prog) as StudentLessonProgress[]).forEach(p => {
-      if (p.watchedVideo) totalCompletedLessons++;
-      if (p.quizPassed) {
+    allLessons.forEach(les => {
+      if (!les?.id) return;
+      const p = prog[les.id];
+      if (!p) return;
+      if (isLessonCompleted(les, p)) totalCompletedLessons++;
+      if (lessonRequiresQuiz(les) && p.quizPassed) {
         totalPassedQuizzesCount++;
         totalScoreSum += p.quizScore || 0;
       }
@@ -53,7 +60,7 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
   const avgCompletionRate = totalStudents > 0 ? Math.round(
     safeStudents.reduce((acc, s) => {
       const prog = s.progress || {};
-      const completed = Object.values(prog).filter((p: any) => p.quizPassed).length;
+      const completed = allLessons.filter(l => l?.id && isLessonCompleted(l, prog[l.id])).length;
       return acc + (totalLessonsCount > 0 ? (completed / totalLessonsCount) * 100 : 0);
     }, 0) / totalStudents
   ) : 0;
@@ -230,14 +237,16 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
                         students.map((st) => {
                           const isStActive = Boolean(st.activeCodeUntil && new Date(st.activeCodeUntil) > new Date());
                           const prog = st.progress || {};
-                          const completed = Object.values(prog).filter((p: any) => p.quizPassed).length;
+                          const completed = allLessons.filter(l => l?.id && isLessonCompleted(l, prog[l.id])).length;
                           const completionPct = totalLessonsCount > 0 ? Math.round((completed / totalLessonsCount) * 100) : 0;
 
-                          // Compute average quiz score for this student
+                          // Compute average quiz score for this student (only quiz-enabled lessons)
                           let studentQuizzesPassed = 0;
                           let studentScoreSum = 0;
-                          Object.values(prog).forEach((p: any) => {
-                            if (p.quizPassed) {
+                          allLessons.forEach(les => {
+                            if (!les?.id || !lessonRequiresQuiz(les)) return;
+                            const p = prog[les.id];
+                            if (p?.quizPassed) {
                               studentQuizzesPassed++;
                               studentScoreSum += p.quizScore || 0;
                             }

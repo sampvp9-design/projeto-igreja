@@ -12,7 +12,7 @@
         "order": { "type": "number", "description": "Ordem de exibição" },
         "colorPaletteId": { "type": "string", "description": "ID da paleta padrão Azul Celeste & Branco Claro (nordic_slate)" },
         "icon": { "type": "string", "description": "Nome do ícone Lucide" },
-        "lessons": { "type": "array", "description": "Lista de aulas do módulo (inclui quiz, passingScorePercentage, passwordLockEnabled e unlockPassword)" }
+        "lessons": { "type": "array", "description": "Lista de aulas do módulo (inclui quiz, completionMode, passingScorePercentage, passwordLockEnabled e unlockPassword)" }
       },
       "required": ["id", "title", "level", "order", "lessons"]
     },
@@ -28,7 +28,7 @@
         "avatar": { "type": "string", "description": "URL do avatar" },
         "registrationDate": { "type": "string", "description": "Data de cadastro" },
         "active": { "type": "boolean", "description": "Status da conta" },
-        "progress": { "type": "object", "description": "Progresso por aula incluindo watchedVideo, quizPassed, quizScore, interactiveActivityPassed e passwordUnlocked" },
+        "progress": { "type": "object", "description": "Progresso por aula incluindo watchedVideo, quizPassed, quizScore, interactiveActivityPassed, passwordUnlocked e manualCompleted" },
         "completedLessons": { "type": "array", "description": "IDs de aulas concluídas" },
         "pastorCodeUsed": { "type": "string", "description": "Código do pastor utilizado" }
       },

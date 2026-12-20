@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { User, CourseModule } from '../types';
 import { X, CheckCircle2, Award, BookOpen, KeyRound, Clock, UserCheck } from 'lucide-react';
 import { CertificateModal } from './CertificateModal';
+import { getLessonCompletionMode, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 
 interface StudentReportModalProps {
   isOpen: boolean;
@@ -20,7 +21,10 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
 
   if (!isOpen || !student) return null;
 
-  const allLessons = (modules || []).flatMap(m => m?.lessons || []);
+  const allLessons = (modules || []).flatMap(m => [
+    ...(m?.lessons || []),
+    ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
+  ]);
   const progress = student.progress || {};
 
   let totalScore = 0;
@@ -30,8 +34,10 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
   allLessons.forEach(les => {
     if (!les?.id) return;
     const prog = progress[les.id];
-    if (prog?.quizPassed) {
+    if (isLessonCompleted(les, prog)) {
       completedCount++;
+    }
+    if (lessonRequiresQuiz(les) && prog?.quizPassed) {
       totalScore += prog.quizScore || 0;
       scoredCount++;
     }
@@ -124,7 +130,8 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
           <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
             {allLessons.map((les) => {
               const prog = progress[les.id];
-              const isDone = prog?.quizPassed;
+              const mode = getLessonCompletionMode(les);
+              const isDone = isLessonCompleted(les, prog);
 
               return (
                 <div key={les.id} className="p-3.5 bg-white flex items-center justify-between text-xs gap-3">
@@ -137,18 +144,34 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
                     <span className="font-semibold text-slate-800 truncate">{les.title}</span>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                      prog?.watchedVideo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                      prog?.watchedVideo
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : mode === 'free'
+                        ? 'bg-sky-50 text-sky-700'
+                        : 'bg-slate-100 text-slate-500'
                     }`}>
-                      {prog?.watchedVideo ? 'Vídeo OK' : 'Pendente'}
+                      {prog?.watchedVideo ? 'Vídeo OK' : mode === 'free' ? 'Opcional' : 'Pendente'}
                     </span>
 
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                      prog?.quizPassed ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-500'
-                    }`}>
-                      Quiz: {prog?.quizPassed ? `${prog.quizScore}%` : 'Não feito'}
-                    </span>
+                    {mode === 'free' ? (
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                        isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-50 text-sky-800'
+                      }`}>
+                        {isDone ? 'Concluída (Livre)' : 'Acesso Livre'}
+                      </span>
+                    ) : mode === 'video_only' ? (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap bg-sky-50 text-sky-800">
+                        Só Vídeo
+                      </span>
+                    ) : (
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                        prog?.quizPassed ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-500'
+                      }`}>
+                        Quiz: {prog?.quizPassed ? `${prog.quizScore}%` : 'Não feito'}
+                      </span>
+                    )}
                   </div>
                 </div>
               );

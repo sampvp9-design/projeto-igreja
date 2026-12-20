@@ -1,5 +1,7 @@
 export type UserRole = 'aluno' | 'pastor' | 'professor' | 'admin';
 
+export type LessonCompletionMode = 'video_and_quiz' | 'video_only' | 'free';
+
 export interface StudentLessonProgress {
   watchedVideo: boolean;
   quizPassed: boolean;
@@ -7,6 +9,7 @@ export interface StudentLessonProgress {
   attempts: number;
   interactiveActivityPassed?: boolean;
   passwordUnlocked?: boolean;
+  manualCompleted?: boolean;
   completedAt?: string;
 }
 
@@ -97,6 +100,7 @@ export interface Lesson {
   description?: string; // Video lesson detailed description
   chordsHighlight?: string[]; // e.g., ['C', 'G', 'Am', 'F']
   quiz: QuizQuestion[];
+  completionMode?: LessonCompletionMode; // 'video_and_quiz' (default) | 'video_only' | 'free'
   passingScorePercentage?: number; // 0 to 100, default 70
   passwordLockEnabled?: boolean;
   unlockPassword?: string;
