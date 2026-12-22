@@ -173,29 +173,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             />
           </div>
 
-          {/* PWA App Download Banner inside Profile Popup */}
-          <div className="p-4 bg-sky-50 border border-sky-200 text-slate-900 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-1.5 text-sky-700 text-[11px] font-extrabold uppercase">
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Aplicativo Nativo (PWA)</span>
-              </div>
-              <h5 className="font-black text-sm text-slate-900">Baixar App no Celular ou PC</h5>
-              <p className="text-[11px] text-slate-600">Acesse suas aulas offline e direto da tela inicial.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenInstallModal();
-              }}
-              className="w-full sm:w-auto px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow transition-all shrink-0 flex items-center justify-center gap-1.5 whitespace-nowrap"
-            >
-              <Download className="w-4 h-4" />
-              <span>Baixar App</span>
-            </button>
-          </div>
-
           {/* Personal Info */}
           <div className="space-y-3">
             <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-1">

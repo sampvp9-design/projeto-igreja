@@ -305,17 +305,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            {/* Install PWA App Button */}
-            <button
-              id="btn-install-pwa"
-              onClick={onOpenInstallModal}
-              className="hidden lg:flex px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-xs rounded-xl border border-sky-200 transition-all items-center gap-1.5 shadow-xs cursor-pointer"
-              title="Baixar Aplicativo no Celular ou PC"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-sky-600" />
-              <span>Baixar App</span>
-            </button>
-
             {/* Notification Bell Center */}
             <NotificationCenter
               notifications={notifications}

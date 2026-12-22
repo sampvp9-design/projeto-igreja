@@ -367,35 +367,6 @@ export const GlobalMenuDrawer: React.FC<GlobalMenuDrawerProps> = ({
               )}
             </div>
 
-            {/* 5. Aplicativo PWA */}
-            <div className="space-y-2">
-              <p className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-sky-600" />
-                <span>Aplicativo Nativo</span>
-              </p>
-              <button
-                onClick={() => {
-                  onClose();
-                  onOpenInstallModal();
-                }}
-                className="w-full p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left transition-colors flex items-center justify-between cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-sky-600 text-white rounded-xl">
-                    <Smartphone className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h5 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                      Baixar App no Celular ou PC (PWA)
-                      <span className="bg-sky-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded">Gratuito</span>
-                    </h5>
-                    <p className="text-[11px] text-slate-600">Instale na tela inicial para acesso rápido</p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-sky-600" />
-              </button>
-            </div>
-
             {/* 6. Alternar Visão do Sistema (se aplicável) */}
             {onChangeRoleView && (currentUser.role === 'admin' || currentUser.role === 'pastor' || currentUser.role === 'professor') && (
               <div className="space-y-2 pt-2 border-t border-sky-100">
