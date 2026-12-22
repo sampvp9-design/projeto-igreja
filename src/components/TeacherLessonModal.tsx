@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Lesson, LessonCompletionMode, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
 import { 
   X, Save, Video, Youtube, FileText, Upload, Paperclip, Music, 
-  HelpCircle, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle, Eye, EyeOff, Image as ImageIcon, Lock, KeyRound, Award
+  HelpCircle, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle, Eye, EyeOff, Image as ImageIcon, Lock, KeyRound, Award, Clock
 } from 'lucide-react';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl, getYouTubeEmbedUrl } from '../utils/youtube';
 import { PhotoUploader } from './PhotoUploader';
@@ -120,6 +120,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
 
   // Quiz & Completion Mode
   const [completionMode, setCompletionMode] = useState<LessonCompletionMode>('video_and_quiz');
+  const [isComingSoon, setIsComingSoon] = useState<boolean>(false);
+  const [comingSoonDate, setComingSoonDate] = useState<string>('');
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [passingScorePercentage, setPassingScorePercentage] = useState<number>(70);
 
@@ -203,6 +205,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           : 70
       );
       setCompletionMode(editingLesson.completionMode || 'video_and_quiz');
+      setIsComingSoon(Boolean(editingLesson.isComingSoon));
+      setComingSoonDate(editingLesson.comingSoonDate || '');
       setPasswordLockEnabled(Boolean(editingLesson.passwordLockEnabled));
       setUnlockPassword(editingLesson.unlockPassword || '');
       setShowUnlockPassword(false);
@@ -253,6 +257,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
         }
       ]);
       setCompletionMode('video_and_quiz');
+      setIsComingSoon(false);
+      setComingSoonDate('');
       setPassingScorePercentage(70);
       setPasswordLockEnabled(false);
       setUnlockPassword('');
@@ -463,6 +469,8 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       chordsHighlight: chords,
       order: Number(order) || 1,
       completionMode,
+      isComingSoon,
+      comingSoonDate: isComingSoon && comingSoonDate.trim() ? comingSoonDate.trim() : undefined,
       passingScorePercentage: clampedPassingScore,
       passwordLockEnabled,
       unlockPassword: passwordLockEnabled ? unlockPassword.trim() : undefined,
@@ -671,6 +679,61 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                 />
               </div>
 
+              {/* Disponibilidade: Em Breve */}
+              <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Clock className={`w-4 h-4 shrink-0 ${isComingSoon ? 'text-sky-600' : 'text-slate-400'}`} />
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-xs sm:text-sm text-slate-900">Marcar aula como &ldquo;Em Breve&rdquo;</h4>
+                      <p className="text-[11px] text-slate-600 leading-snug">
+                        Visível e bloqueada para alunos, sem contar no progresso nem travar as próximas aulas.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    id="toggle-teacher-lesson-coming-soon"
+                    type="button"
+                    role="switch"
+                    aria-checked={isComingSoon}
+                    onClick={() => setIsComingSoon(prev => !prev)}
+                    className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${
+                      isComingSoon ? 'bg-sky-600' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                        isComingSoon ? 'translate-x-5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {isComingSoon && (
+                  <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-2">
+                    <label htmlFor="input-teacher-coming-soon-date" className="text-xs font-bold text-slate-700 whitespace-nowrap shrink-0">
+                      Data prevista (opcional):
+                    </label>
+                    <input
+                      id="input-teacher-coming-soon-date"
+                      type="date"
+                      value={comingSoonDate}
+                      onChange={e => setComingSoonDate(e.target.value)}
+                      className="w-full sm:w-auto bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 min-h-[40px]"
+                    />
+                    {comingSoonDate && (
+                      <button
+                        type="button"
+                        onClick={() => setComingSoonDate('')}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer self-start sm:self-center whitespace-nowrap"
+                      >
+                        Limpar data
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Regra de Conclusão da Aula */}
               <div className="bg-sky-50/70 border border-sky-200 p-4 sm:p-5 rounded-2xl space-y-3">
                 <div>
@@ -782,6 +845,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                   label="Foto de Capa / Thumbnail Personalizada da Aula"
                   description="Envie uma foto do seu celular/câmera para personalizar a capa da aula na visão dos alunos."
                   aspectRatio="16:9"
+                  maxSizeKb={55}
                   helperBadge="celular/câmera"
                 />
 

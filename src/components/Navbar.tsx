@@ -329,7 +329,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="btn-role-dropdown-toggle"
                 onClick={() => setShowRoleMenu(!showRoleMenu)}
-                className="flex items-center gap-1.5 px-2 py-1 sm:px-3 sm:py-1.5 bg-sky-50 hover:bg-sky-100 text-slate-800 rounded-xl text-xs font-medium border border-sky-200 transition-colors shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 min-h-[40px] px-2 py-1 sm:px-3 sm:py-1.5 bg-sky-50 hover:bg-sky-100 text-slate-800 rounded-xl text-xs font-medium border border-sky-200 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
                 title="Sua conta"
               >
                 <img
@@ -346,9 +346,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               {showRoleMenu && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-sky-200 p-3 z-50 text-xs animate-in fade-in duration-150">
+                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-sky-200 p-3 z-50 text-xs animate-in fade-in duration-150">
                   <div className="pb-2 border-b border-slate-100 space-y-1">
-                    <p className="font-bold text-slate-900 text-sm">{currentUser.name}</p>
+                    <p className="font-bold text-slate-900 text-sm truncate">{currentUser.name}</p>
                     <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
                     <p className="text-[10px] font-semibold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200 inline-block mt-1">
                       {currentUser.congregation}
@@ -363,7 +363,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('admin');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'admin' ? 'bg-sky-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -375,7 +375,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('professor');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'professor' ? 'bg-sky-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -387,7 +387,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('pastor');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'pastor' ? 'bg-sky-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -399,7 +399,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('aluno');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'aluno' ? 'bg-emerald-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -417,7 +417,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('professor');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'professor' ? 'bg-sky-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -429,7 +429,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('pastor');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'pastor' ? 'bg-sky-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -441,7 +441,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('aluno');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'aluno' ? 'bg-emerald-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -459,7 +459,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('pastor');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'pastor' ? 'bg-sky-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -471,7 +471,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('professor');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'professor' ? 'bg-sky-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -483,7 +483,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setShowRoleMenu(false);
                           onChangeRoleView('aluno');
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
+                        className={`w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 font-bold transition-colors cursor-pointer ${
                           activeRoleView === 'aluno' ? 'bg-emerald-600 text-white' : 'bg-sky-50/70 hover:bg-sky-100 text-slate-700'
                         }`}
                       >
@@ -500,7 +500,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setShowRoleMenu(false);
                         onOpenProfileModal();
                       }}
-                      className="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 bg-slate-50 hover:bg-sky-50 text-slate-800 font-bold transition-colors border border-slate-200 cursor-pointer"
+                      className="w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 bg-slate-50 hover:bg-sky-50 text-slate-800 font-bold transition-colors border border-slate-200 cursor-pointer"
                     >
                       <UserIcon className="w-4 h-4 text-sky-600" />
                       <span>Editar Perfil & Senha</span>
@@ -512,7 +512,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setShowRoleMenu(false);
                         onLogout();
                       }}
-                      className="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition-colors border border-rose-200 cursor-pointer"
+                      className="w-full text-left min-h-[42px] sm:min-h-0 px-3 py-2 rounded-xl flex items-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition-colors border border-rose-200 cursor-pointer"
                     >
                       <LogOut className="w-4 h-4 text-rose-600" />
                       <span>Sair da Conta</span>

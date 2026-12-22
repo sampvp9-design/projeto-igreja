@@ -8,7 +8,7 @@ import { User, CourseModule, PastorCode, UserRole, StudentLessonProgress, AppNot
 import { INITIAL_USERS, INITIAL_MODULES, INITIAL_PASTOR_CODES } from './data/mockData';
 import { DEFAULT_APP_THEMES } from './utils/courseThemes';
 import { DEFAULT_AD_CONFIG } from './utils/adDefaults';
-import { isLessonCompleted } from './utils/lessonStatus';
+import { getPublishedLessons, isLessonCompleted } from './utils/lessonStatus';
 import { Navbar } from './components/Navbar';
 import { StudentDashboard } from './components/StudentDashboard';
 import { PastorDashboard } from './components/PastorDashboard';
@@ -431,9 +431,10 @@ export default function App() {
         ...(m?.lessons || []),
         ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
       ]);
+      const publishedLessons = getPublishedLessons(allLessons);
       const userProgress = currentUser?.progress || {};
-      const completedCount = allLessons.filter(l => l?.id && isLessonCompleted(l, userProgress[l.id])).length;
-      if (allLessons.length > 0 && completedCount === allLessons.length) {
+      const completedCount = publishedLessons.filter(l => l?.id && isLessonCompleted(l, userProgress[l.id])).length;
+      if (publishedLessons.length > 0 && completedCount === publishedLessons.length) {
         list.push({
           id: 'notif-certificate-unlocked',
           title: '🏆 PARABÉNS! Certificado de Conclusão Liberado',
@@ -1081,7 +1082,7 @@ export default function App() {
       )}
 
       {/* Main Container */}
-      <main className={`flex-1 w-full ${showNetflixCatalog ? 'p-0 max-w-none bg-slate-50' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}`}>
+      <main className={`flex-1 w-full ${showNetflixCatalog ? 'p-0 max-w-none bg-slate-50' : activeRoleView === 'aluno' ? 'max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 pt-2 sm:pt-6' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}`}>
         {showNetflixCatalog ? (
           <NetflixCourseCatalog
             modules={modules}

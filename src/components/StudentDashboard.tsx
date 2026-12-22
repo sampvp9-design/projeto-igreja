@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { User, CourseModule, Lesson, StudentLessonProgress, AppThemeConfig, AdConfig, AdVideoItem } from '../types';
-import { PlayCircle, CheckCircle2, Lock, FileText, Download, Award, KeyRound, Sparkles, Church, BookOpen, ChevronRight, ChevronLeft, ListFilter, HelpCircle, XCircle, Clock, Circle, HeartHandshake, Eye, EyeOff } from 'lucide-react';
+import { PlayCircle, CheckCircle2, Lock, FileText, Download, Award, KeyRound, Sparkles, Church, BookOpen, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, HelpCircle, XCircle, Clock, Circle, HeartHandshake, Eye, EyeOff } from 'lucide-react';
 import { InteractivePiano } from './InteractivePiano';
 import { QuizView } from './QuizView';
 import { InteractiveActivityView } from './InteractiveActivityView';
@@ -9,11 +9,13 @@ import { CertificateModal } from './CertificateModal';
 import { AdModal } from './AdModal';
 import { OfferingModal } from './OfferingModal';
 import { DEFAULT_AD_CONFIG } from '../utils/adDefaults';
-import { getLessonCompletionMode, getLessonStatusInfo, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
-import { getYouTubeEmbedUrl, extractYouTubeVideoId } from '../utils/youtube';
+import { extractYouTubeVideoId } from '../utils/youtube';
+import { ProtectedVideoPlayer } from './ProtectedVideoPlayer';
 import { getCourseTheme } from '../utils/courseThemes';
 import { logAdEventInFirestore } from '../lib/firebase';
+import { ExpandableText, ExpandableSection } from './ExpandableText';
 
 interface StudentDashboardProps {
   currentUser: User;
@@ -119,6 +121,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     return availableCourses.find(m => m.id === selectedCourseId) || availableCourses[0] || modules[0];
   }, [availableCourses, selectedCourseId, modules]);
 
+  const isStudent = currentUser.role === 'aluno';
+
   // Find all lessons combining direct course lessons and submodule lessons
   const allLessons = useMemo(() => {
     if (!activeCourse) return [];
@@ -129,17 +133,26 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     return [...directLessons, ...subModuleLessons];
   }, [activeCourse]);
 
-  const [selectedLessonId, setSelectedLessonId] = useState<string>(() => targetLessonId || allLessons[0]?.id || 'les_1_1');
+  const publishedLessons = useMemo(() => getPublishedLessons(allLessons), [allLessons]);
+  const navigableLessons = isStudent ? publishedLessons : allLessons;
+
+  const [selectedLessonId, setSelectedLessonId] = useState<string>(() => targetLessonId || navigableLessons[0]?.id || allLessons[0]?.id || 'les_1_1');
 
   useEffect(() => {
     if (targetLessonId && targetLessonId !== selectedLessonId) {
-      setSelectedLessonId(targetLessonId);
+      const targetLes = allLessons.find(l => l?.id === targetLessonId);
+      if (targetLes && (!isStudent || !isLessonComingSoon(targetLes))) {
+        setSelectedLessonId(targetLessonId);
+      }
     }
-  }, [targetLessonId]);
+  }, [targetLessonId, allLessons, isStudent]);
   const [activeTab, setActiveTab] = useState<'video' | 'quiz' | 'activity'>('video');
   const [isMobileSelectorOpen, setIsMobileSelectorOpen] = useState(false);
-  const [isPianoExpanded, setIsPianoExpanded] = useState(false);
+  const [isPianoExpanded, setIsPianoExpanded] = useState(true);
   const [isCertificateModalOpen, setIsCertificateModalOpen] = useState(false);
+  const [isPastorMsgOpen, setIsPastorMsgOpen] = useState(false);
+  const [isStatusDetailsOpen, setIsStatusDetailsOpen] = useState(false);
+  const [isAdInfoOpen, setIsAdInfoOpen] = useState(false);
 
   // Ad & Offering Modal States
   const [isOfferingModalOpen, setIsOfferingModalOpen] = useState(false);
@@ -158,15 +171,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [hasTriggeredCompletionAd, setHasTriggeredCompletionAd] = useState<boolean>(false);
   const [secondsUntilNextTimeAd, setSecondsUntilNextTimeAd] = useState<number | null>(null);
 
-  // Auto sync selectedLessonId if current selected lesson was deleted or changed
+  // Auto sync selectedLessonId if current selected lesson was deleted, changed, or marked Coming Soon for students
   React.useEffect(() => {
-    if (allLessons.length > 0) {
+    if (navigableLessons.length > 0) {
+      const exists = navigableLessons.some(l => l && l.id === selectedLessonId);
+      if (!exists) {
+        setSelectedLessonId(navigableLessons[0].id);
+      }
+    } else if (allLessons.length > 0) {
       const exists = allLessons.some(l => l && l.id === selectedLessonId);
       if (!exists) {
         setSelectedLessonId(allLessons[0].id);
       }
     }
-  }, [allLessons, selectedLessonId]);
+  }, [navigableLessons, allLessons, selectedLessonId]);
 
   // Per-lesson Password Lock state
   const [lessonPasswordInput, setLessonPasswordInput] = useState('');
@@ -179,7 +197,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     setShowLessonPassword(false);
   }, [selectedLessonId]);
 
-  const selectedLesson = (allLessons.find(l => l && l.id === selectedLessonId) || allLessons[0]) || null;
+  const selectedLesson = (navigableLessons.find(l => l && l.id === selectedLessonId) || navigableLessons[0] || allLessons[0]) || null;
 
   useEffect(() => {
     if (activeTab === 'quiz' && selectedLesson && !lessonRequiresQuiz(selectedLesson)) {
@@ -189,11 +207,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   if (!selectedLesson || allLessons.length === 0) {
     return (
-      <div className="bg-white border border-sky-200 rounded-3xl p-8 sm:p-12 text-center space-y-4 max-w-xl mx-auto my-8 shadow-xs">
-        <div className="w-14 h-14 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center mx-auto border border-sky-200">
-          <Church className="w-7 h-7" />
+      <div className="bg-white border border-sky-200 rounded-2xl sm:rounded-3xl p-6 sm:p-12 text-center space-y-3 max-w-xl mx-auto my-6 shadow-xs">
+        <div className="w-12 h-12 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center mx-auto border border-sky-200">
+          <Church className="w-6 h-6" />
         </div>
-        <h3 className="text-lg font-extrabold text-slate-900">Nenhuma aula cadastrada ainda</h3>
+        <h3 className="text-base sm:text-lg font-extrabold text-slate-900">Nenhuma aula cadastrada ainda</h3>
         <p className="text-xs text-slate-600">
           {currentUser.role === 'professor' 
             ? 'Adicione uma nova aula ou módulo no Estúdio do Professor para visualizá-la aqui.' 
@@ -203,15 +221,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     );
   }
 
+  const allLessonsComingSoonForStudent = isStudent && allLessons.length > 0 && publishedLessons.length === 0;
+  const earliestComingSoonDate = allLessons
+    .filter(l => isLessonComingSoon(l) && l.comingSoonDate)
+    .map(l => l.comingSoonDate!)
+    .sort()[0];
+  const earliestComingSoonDateFormatted = formatComingSoonDate(earliestComingSoonDate);
+
   const userProgress = currentUser?.progress || {};
   const currentLessonProgress = (selectedLesson?.id ? userProgress[selectedLesson.id] : null) || { watchedVideo: false, quizPassed: false, quizScore: 0, attempts: 0 };
 
-  // Calculate course-wide Quiz evolution metrics
+  // Calculate course-wide Quiz evolution metrics (published lessons only)
   let quizAprovadosCount = 0;
   let quizReprovadosCount = 0;
   let quizAindaARealizarCount = 0;
 
-  allLessons.forEach(l => {
+  publishedLessons.forEach(l => {
     if (!l?.id || !lessonRequiresQuiz(l)) return;
     const prog = userProgress[l.id];
     if (!prog) {
@@ -230,17 +255,27 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     // Professors and Admins have full immediate unlock access to all lessons in student view
     if (currentUser?.role === 'professor' || currentUser?.role === 'admin') return true;
 
+    const lessonIndex = allLessons.findIndex(l => l?.id === lessonId);
+    const targetLesson = lessonIndex >= 0 ? allLessons[lessonIndex] : null;
+    // Coming Soon lessons are always visibly locked for students
+    if (isLessonComingSoon(targetLesson)) return false;
+
     // If pastor code is invalid, all materials are restricted
     if (!pastorCodeStatus.isValid && !activeCourse?.isFree) return false;
 
-    const lessonIndex = allLessons.findIndex(l => l?.id === lessonId);
     if (lessonIndex <= 0) return true; // first lesson unlocked if pastor code active
 
-    // Otherwise previous lesson must satisfy its own completion rule (video_and_quiz, video_only, or free) and any required activity
-    const prevLesson = allLessons[lessonIndex - 1];
-    if (!prevLesson?.id) return true;
-    const prevProg = userProgress[prevLesson.id];
-    return isLessonCompleted(prevLesson, prevProg);
+    // Scan backwards to find the nearest published previous lesson so Coming Soon lessons never block progression
+    let prevPublishedLesson: Lesson | null = null;
+    for (let i = lessonIndex - 1; i >= 0; i--) {
+      if (allLessons[i] && !isLessonComingSoon(allLessons[i])) {
+        prevPublishedLesson = allLessons[i];
+        break;
+      }
+    }
+    if (!prevPublishedLesson?.id) return true;
+    const prevProg = userProgress[prevPublishedLesson.id];
+    return isLessonCompleted(prevPublishedLesson, prevProg);
   };
 
   // Helper to check if a specific lesson requires a password unlock from the student
@@ -436,6 +471,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     }
   };
 
+  const handleAutoMarkVideoWatched = () => {
+    if (!selectedLesson?.id || currentLessonProgress.watchedVideo) return;
+    const mode = getLessonCompletionMode(selectedLesson);
+    onUpdateProgress(selectedLesson.id, {
+      watchedVideo: true,
+      ...(mode === 'video_only' ? { completedAt: new Date().toISOString() } : {})
+    });
+  };
+
   const handleMarkLessonCompletedManual = () => {
     if (!selectedLesson?.id) return;
     onUpdateProgress(selectedLesson.id, {
@@ -476,16 +520,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     });
   };
 
-  // Find prev & next lesson
-  const currentIdx = allLessons.findIndex(l => l?.id === selectedLesson.id);
-  const prevLesson = currentIdx > 0 ? allLessons[currentIdx - 1] : null;
-  const nextLesson = currentIdx >= 0 && currentIdx < allLessons.length - 1 ? allLessons[currentIdx + 1] : null;
+  // Find prev & next lesson (skip Coming Soon lessons for students)
+  const navList = navigableLessons.length > 0 ? navigableLessons : allLessons;
+  const currentIdx = Math.max(0, navList.findIndex(l => l?.id === selectedLesson.id));
+  const prevLesson = currentIdx > 0 ? navList[currentIdx - 1] : null;
+  const nextLesson = currentIdx >= 0 && currentIdx < navList.length - 1 ? navList[currentIdx + 1] : null;
 
   const isPrevUnlocked = prevLesson ? isLessonUnlocked(prevLesson.id) : false;
   const isNextUnlocked = nextLesson ? isLessonUnlocked(nextLesson.id) : false;
 
-  const totalCompleted = allLessons.filter(l => l?.id && isLessonCompleted(l, userProgress[l.id])).length;
-  const progressPercentage = Math.round((totalCompleted / (allLessons.length || 1)) * 100);
+  const totalCompleted = publishedLessons.filter(l => l?.id && isLessonCompleted(l, userProgress[l.id])).length;
+  const progressPercentage = publishedLessons.length > 0 ? Math.round((totalCompleted / publishedLessons.length) * 100) : 0;
 
   // 3. After Course Completion Trigger Effect
   React.useEffect(() => {
@@ -538,7 +583,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const currentTheme = getCourseTheme(appThemes?.studentThemeId || currentModule?.colorPaletteId || 'nordic_slate');
 
   return (
-    <div className="space-y-6 pb-24 lg:pb-12">
+    <div className="space-y-2.5 sm:space-y-5 pb-16 lg:pb-10">
       {/* Mobile Lesson Selector Drawer */}
       <MobileLessonSelector
         isOpen={isMobileSelectorOpen}
@@ -552,105 +597,109 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         isStudentRole={currentUser.role === 'aluno'}
       />
 
-      {/* Top Welcome Banner & Pastoral Word */}
-      <div className="rounded-3xl p-5 sm:p-8 bg-sky-50 text-slate-900 border-2 border-sky-200 shadow-sm relative overflow-hidden">
-        <div className="absolute right-0 top-0 opacity-15 pointer-events-none transform translate-x-10 -translate-y-10 text-sky-200">
-          <Church className="w-80 h-80" />
+      {/* Top Welcome Banner — shown only when student is linked to a pastor */}
+      {Boolean(currentUser.affiliatedPastorId) && (
+      <div className="rounded-xl sm:rounded-3xl px-3 py-2 sm:p-5 bg-sky-50 text-slate-900 border border-sky-200 shadow-xs relative overflow-hidden">
+        <div className="hidden sm:block absolute right-0 top-0 opacity-10 pointer-events-none transform translate-x-10 -translate-y-10 text-sky-300">
+          <Church className="w-64 h-64" />
         </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-sky-300 bg-sky-100 text-sky-950 text-xs font-bold">
-              <Church className="w-3.5 h-3.5 text-sky-700" />
-              <span>Escola de Música no Louvor da Igreja</span>
-            </div>
-            <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-sky-950">
-              Paz do Senhor, {currentUser.name}!
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-800 max-w-xl font-bold">
-              {availableCourses.length === 1 ? `Curso Vinculado: ${activeCourse?.title || ''}` : 'Escolha seu curso abaixo e domine as técnicas para tocar nos cultos com unção.'}
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 relative z-20">
-            {!pastorCodeStatus.isValid && !adConfig?.disableContributionMessages && (
-              <button
-                id="btn-banner-offering"
-                onClick={() => setIsOfferingModalOpen(true)}
-                className="px-4 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer border border-sky-500 active:scale-95 shrink-0 whitespace-nowrap"
-              >
-                <HeartHandshake className="w-4 h-4" />
-                <span>Oferta & Isenção de Anúncios</span>
-              </button>
-            )}
-
-            {availableCourses.length > 1 && (
-              <div className="bg-white/90 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-sky-200 shadow-sm shrink-0 flex flex-col gap-1.5 w-full sm:w-auto sm:min-w-[240px]">
-                <label className="text-[10px] font-black uppercase text-sky-950 tracking-wider">Seus Cursos Vinculados ({availableCourses.length}):</label>
-                <select
-                  value={selectedCourseId}
-                  onChange={(e) => {
-                    const newCourseId = e.target.value;
-                    setSelectedCourseId(newCourseId);
-                  }}
-                  className="w-full bg-white text-slate-800 border border-slate-300 font-extrabold text-xs py-2.5 px-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
-                >
-                  {availableCourses.map(c => (
-                    <option key={c.id} value={c.id}>{c.title}</option>
-                  ))}
-                </select>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="space-y-0.5 min-w-0">
+              <div className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-700 uppercase tracking-wider">
+                <Church className="w-3.5 h-3.5" />
+                <span>Escola de Música no Louvor da Igreja</span>
               </div>
-            )}
+              <h1 className="text-sm sm:text-xl font-extrabold tracking-tight text-sky-950 truncate">
+                Paz do Senhor, {currentUser.name.split(' ')[0]}<span className="hidden sm:inline">{currentUser.name.slice(currentUser.name.split(' ')[0].length)}</span>!
+              </h1>
+              <p className="hidden sm:block text-xs text-slate-600 font-medium truncate">
+                {availableCourses.length === 1 ? (activeCourse?.title || '') : `${availableCourses.length} cursos disponíveis · ${progressPercentage}% concluído`}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              id="btn-toggle-pastor-message"
+              onClick={() => setIsPastorMsgOpen(prev => !prev)}
+              className="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-sky-200 text-[11px] font-bold text-sky-800 shrink-0 whitespace-nowrap cursor-pointer active:scale-95"
+              aria-expanded={isPastorMsgOpen}
+            >
+              <Church className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <span>Pastor</span>
+              {isPastorMsgOpen ? <ChevronUp className="w-3 h-3 shrink-0" /> : <ChevronDown className="w-3 h-3 shrink-0" />}
+            </button>
           </div>
+
+          {((!pastorCodeStatus.isValid && !adConfig?.disableContributionMessages) || availableCourses.length > 1) && (
+            <div className="flex items-center gap-2 relative z-20 shrink-0">
+              {!pastorCodeStatus.isValid && !adConfig?.disableContributionMessages && (
+                <button
+                  id="btn-banner-offering"
+                  onClick={() => setIsOfferingModalOpen(true)}
+                  className="px-3 py-1.5 sm:px-4 sm:py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-[11px] sm:text-xs rounded-lg sm:rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap"
+                >
+                  <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden">Ofertar</span>
+                  <span className="hidden sm:inline">Ofertar / Sem Anúncios</span>
+                </button>
+              )}
+
+              {availableCourses.length > 1 && (
+                <div className="flex-1 sm:flex-initial flex flex-col gap-0.5 min-w-0 sm:min-w-[200px]">
+                  <label className="hidden sm:block text-[10px] font-black uppercase text-sky-900 tracking-wider">Seus Cursos ({availableCourses.length})</label>
+                  <select
+                    value={selectedCourseId}
+                    onChange={(e) => setSelectedCourseId(e.target.value)}
+                    className="w-full bg-white text-slate-800 border border-sky-200 font-bold text-[11px] sm:text-xs py-1.5 px-2.5 sm:py-2 sm:px-3 rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer"
+                  >
+                    {availableCourses.map(c => (
+                      <option key={c.id} value={c.id}>{c.title}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Pastoral Encouragement Message */}
-        {pastorMessage ? (
-          <div className="mt-4 pt-4 sm:mt-6 sm:pt-5 border-t border-sky-200 flex items-start gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-sky-200 shadow-xs">
-            <div className="p-2 rounded-xl shrink-0 bg-sky-100 text-sky-950 border border-sky-200">
-              <Church className="w-5 h-5 text-sky-700" />
-            </div>
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider mb-0.5 text-sky-950">
-                Mensagem do seu Pastor:
-              </p>
-              <p className="text-xs text-slate-900 italic font-bold">"{pastorMessage}"</p>
-            </div>
+        {/* Pastoral Encouragement Message — hidden on mobile unless toggled, visible on sm+ */}
+        <div className={`relative z-10 ${isPastorMsgOpen ? 'block mt-2 pt-2 border-t border-sky-200/80' : 'hidden'} sm:block sm:mt-2.5 sm:pt-2 sm:border-t sm:border-sky-200/80`}>
+          <div className="hidden sm:flex items-center gap-2 text-xs font-extrabold text-sky-900 mb-1">
+            <Church className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            <span>{pastorMessage ? 'Mensagem do seu Pastor' : 'Mensagem Pastoral'}</span>
           </div>
-        ) : (
-          <div className="mt-4 pt-4 sm:mt-6 sm:pt-5 border-t border-sky-200 flex items-start gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border border-sky-200 shadow-xs">
-            <div className="p-2 bg-sky-100 text-sky-950 rounded-xl shrink-0 border border-sky-200">
-              <Church className="w-5 h-5 text-sky-700" />
-            </div>
-            <div>
-              <p className="text-xs font-black text-slate-800 uppercase tracking-wider mb-0.5">
-                Mensagem Pastoral:
-              </p>
-              <p className="text-xs text-slate-700 font-bold">
-                Você ainda não está afiliado a um pastor. Peça ao seu pastor para vinculá-lo no painel dele para receber mensagens pastorais exclusivas.
-              </p>
-            </div>
-          </div>
-        )}
+          {pastorMessage ? (
+            <ExpandableText
+              text={`"${pastorMessage}"`}
+              collapsedLines={2}
+              className="text-xs text-slate-800 italic font-medium leading-relaxed"
+            />
+          ) : (
+            <ExpandableText
+              text="Você ainda não está afiliado a um pastor. Peça ao seu pastor para vinculá-lo no painel dele para receber mensagens exclusivas."
+              collapsedLines={2}
+              className="text-xs text-slate-600 font-medium leading-relaxed"
+            />
+          )}
+        </div>
       </div>
+      )}
 
       {/* 100% Completion Glorious Celebration Banner */}
-      {progressPercentage === 100 && (
-        <div className="bg-emerald-50 rounded-3xl p-5 sm:p-6 text-slate-900 shadow-sm border-2 border-emerald-200 relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-4 animate-in zoom-in-95 duration-300">
-          <div className="flex items-center gap-4">
-            <div className="p-3.5 bg-emerald-100 text-emerald-950 rounded-2xl shadow-sm shrink-0 border border-emerald-200">
-              <Award className="w-8 h-8 text-emerald-700" />
+      {publishedLessons.length > 0 && progressPercentage === 100 && (
+        <div className="bg-emerald-50 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-slate-900 shadow-xs border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 animate-in zoom-in-95 duration-300">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="p-2.5 sm:p-3 bg-emerald-100 text-emerald-700 rounded-xl shrink-0 border border-emerald-200">
+              <Award className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
-            <div>
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-100 text-emerald-950 border border-emerald-300 rounded-full text-[11px] font-black uppercase tracking-wider mb-1">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Curso 100% Concluído</span>
-              </div>
-              <h3 className="font-black text-lg sm:text-xl tracking-tight text-sky-950">
-                Parabéns! Seu Certificado Oficial de Conclusão está Pronto!
+            <div className="min-w-0">
+              <h3 className="font-black text-sm sm:text-lg tracking-tight text-sky-950">
+                Curso 100% concluído!
               </h3>
-              <p className="text-xs text-slate-800 font-bold max-w-xl mt-0.5">
-                Você concluiu todas as {allLessons.length} aulas do curso. Emita agora o seu certificado oficial em PDF.
+              <p className="text-xs text-slate-700 font-medium mt-0.5">
+                {publishedLessons.length} {publishedLessons.length === 1 ? 'aula concluída' : 'aulas concluídas'}. Seu certificado está pronto.
               </p>
             </div>
           </div>
@@ -658,27 +707,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           <button
             id="btn-banner-emit-certificate"
             onClick={() => setIsCertificateModalOpen(true)}
-            className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm rounded-2xl shadow-xl transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-xs transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
           >
-            <Award className="w-5 h-5" />
-            <span>Emitir Certificado Oficial</span>
+            <Award className="w-4 h-4" />
+            <span>Emitir Certificado</span>
           </button>
         </div>
       )}
 
       {/* Platform Access Pending Warning Banner */}
       {!pastorCodeStatus.isValid && (
-        <div className="bg-sky-50 border-2 border-sky-200 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in">
-          <div className="flex items-start gap-3">
-            <div className="p-3 bg-sky-100 text-sky-700 rounded-2xl shrink-0 shadow-xs border border-sky-300">
-              <KeyRound className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-extrabold text-slate-900 text-base">
-                Acesso à Plataforma Pendente de Liberação!
+        <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <KeyRound className="w-5 h-5 text-sky-600 shrink-0" />
+            <div className="min-w-0">
+              <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                Acesso pendente de liberação pastoral
               </h3>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Seu cadastro foi realizado. Peça ao pastor da sua congregação para liberar seu acesso no painel pastoral.
+              <p className="hidden sm:block text-xs text-slate-600 mt-0.5">
+                Peça ao pastor da sua congregação para liberar seu acesso no painel pastoral.
               </p>
             </div>
           </div>
@@ -686,58 +733,63 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           <button
             id="btn-banner-enter-pastor-code"
             onClick={onOpenCodeModal}
-            className="w-full md:w-auto px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-md transition-all shrink-0 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all shrink-0 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <KeyRound className="w-4 h-4" />
-            <span>Verificar Status do Acesso</span>
+            <span>Verificar Acesso</span>
           </button>
         </div>
       )}
 
       {/* Main Layout: Flex Col on Mobile (Player First!), Grid on Desktop */}
-      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8">
+      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-2.5 sm:gap-6">
         {/* Selected Lesson Player & Workspace (ORDER 1 on mobile so video is on top!) */}
-        <div id="lesson-player-container" className="order-1 lg:order-2 lg:col-span-8 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-8 shadow-xs space-y-5 sm:space-y-6">
+        <div id="lesson-player-container" className="order-1 lg:order-2 lg:col-span-8 space-y-2.5 sm:space-y-5 min-w-0">
+          {allLessonsComingSoonForStudent ? (
+            <div className="bg-white border border-sky-200 rounded-2xl sm:rounded-3xl p-6 sm:p-10 text-center space-y-3 shadow-xs">
+              <div className="w-14 h-14 bg-sky-50 text-sky-600 rounded-2xl flex items-center justify-center mx-auto border border-sky-200">
+                <Clock className="w-7 h-7" />
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-900">Aulas em breve</h3>
+              <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                {earliestComingSoonDateFormatted
+                  ? `As aulas deste curso estão sendo preparadas. Primeira liberação prevista para ${earliestComingSoonDateFormatted}.`
+                  : 'As aulas deste curso estão sendo preparadas e serão liberadas em breve.'}
+              </p>
+            </div>
+          ) : (
+          <div className="bg-white border border-slate-200 rounded-xl sm:rounded-3xl p-2.5 sm:p-5 shadow-xs space-y-2 sm:space-y-4">
             
-            {/* Mobile Fast Bar above Player */}
-            <div className={`flex items-center justify-between p-3 rounded-2xl lg:hidden shadow-xs border ${currentTheme.badgeAccentBg} ${currentTheme.badgeAccentBorder}`}>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={`text-[10px] uppercase font-bold px-2.5 py-1 rounded-lg shrink-0 ${currentTheme.btnPrimary} ${currentTheme.btnPrimaryText}`}>
-                  Aula {currentIdx + 1}/{allLessons.length}
-                </span>
-                <span className="text-xs font-bold text-slate-900 truncate">
-                  {selectedLesson.title}
+            {/* Teacher/Admin Preview Notice when inspecting a Coming Soon lesson */}
+            {!isStudent && isLessonComingSoon(selectedLesson) && (
+              <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">
+                <Clock className="w-4 h-4 text-sky-600 shrink-0" />
+                <span className="min-w-0">
+                  Prévia: esta aula está <strong>Em Breve</strong> para os alunos
+                  {formatComingSoonDate(selectedLesson.comingSoonDate) ? ` (prev. ${formatComingSoonDate(selectedLesson.comingSoonDate)})` : ''}.
                 </span>
               </div>
-              <button
-                id="btn-fast-open-mobile-drawer"
-                onClick={() => setIsMobileSelectorOpen(true)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer ${currentTheme.btnPrimary} ${currentTheme.btnPrimaryText}`}
-              >
-                <ListFilter className="w-4 h-4" />
-                <span>Mudar Aula</span>
-              </button>
-            </div>
+            )}
 
             {/* Lesson Title & Header */}
-            <div className="space-y-4">
-              <div>
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                  <span className={`text-xs font-bold px-2.5 py-0.5 rounded-md border ${currentTheme.badgeAccentBg} ${currentTheme.badgeAccentText} ${currentTheme.badgeAccentBorder}`}>
-                    {currentModule?.title || 'Curso de Teclado'}
-                  </span>
-                  <span className="text-xs text-slate-700 font-semibold">• {selectedLesson.durationMinutes} minutos</span>
-                </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 leading-tight break-words">
+            <div className="space-y-1.5 sm:space-y-2.5">
+              <div className="min-w-0">
+                <p className="hidden sm:block text-xs text-slate-500 font-semibold truncate mb-0.5">
+                  {currentModule?.title || 'Curso'} · <span className="tabular-nums">{selectedLesson.durationMinutes} min</span>
+                </p>
+                <h2 className="text-sm sm:text-2xl font-extrabold text-slate-900 leading-snug break-words">
                   {selectedLesson.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-800 mt-1 font-medium leading-relaxed break-words">
-                  {selectedLesson.subtitle}
-                </p>
+                {selectedLesson.subtitle && (
+                  <ExpandableText
+                    text={selectedLesson.subtitle}
+                    collapsedLines={1}
+                    className="hidden sm:block text-xs sm:text-sm text-slate-600 mt-1 font-medium leading-relaxed"
+                  />
+                )}
               </div>
 
-              {/* Lesson Status & Evolution Banner */}
+              {/* Compact Lesson Status & Collapsible Checklist */}
               {(() => {
                 const isUnlocked = isLessonUnlocked(selectedLesson.id);
                 const completionMode = getLessonCompletionMode(selectedLesson);
@@ -759,117 +811,97 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 const quizAttempted = (currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (quizScore !== undefined && quizScore !== null && quizScore > 0);
                 const quizFailed = quizAttempted && !quizPassed;
 
-                return (
-                  <div className={`p-4 rounded-2xl border ${statusInfo.badgeBg} ${statusInfo.badgeBorder} space-y-3 shadow-2xs`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">Status Geral:</span>
-                        <span className={`text-xs font-extrabold px-3 py-1 rounded-full border shadow-2xs flex items-center gap-1.5 ${statusInfo.badgeBg} ${statusInfo.badgeText} ${statusInfo.badgeBorder}`}>
-                          {statusInfo.iconType === 'check' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                          {statusInfo.iconType === 'x' && <XCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" />}
-                          {statusInfo.iconType === 'clock' && <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
-                          {statusInfo.iconType === 'play' && <PlayCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
-                          {statusInfo.iconType === 'lock' && <Lock className={`w-3.5 h-3.5 shrink-0 ${passwordPending ? 'text-sky-600' : 'text-slate-400'}`} />}
-                          <span>{statusInfo.label}</span>
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-800 font-semibold">{statusInfo.description}</p>
-                    </div>
+                // Minimal mode: when a free lesson is unlocked and not yet completed, show nothing above the video
+                if (completionMode === 'free' && isUnlocked && !passwordPending && !manualDone) {
+                  return null;
+                }
 
-                    {/* Dynamic Checklist Indicator based on completionMode */}
-                    {completionMode === 'free' ? (
-                      <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div className={`flex-1 p-2.5 rounded-xl border flex items-center justify-between transition-all ${
-                          manualDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-white border-sky-200 text-slate-700'
-                        }`}>
-                          <div className="flex items-center gap-2 min-w-0">
-                            {manualDone ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                            ) : (
-                              <Circle className="w-4 h-4 text-sky-500 shrink-0" />
-                            )}
-                            <span className="text-xs font-bold truncate">Acesso Livre (vídeo opcional e sem quiz)</span>
-                          </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
-                            manualDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'
-                          }`}>
-                            {manualDone ? 'Concluída' : 'Livre'}
+                return (
+                  <div className="pt-1.5 sm:pt-2 border-t border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                        {statusInfo.shortLabel && (
+                          <span className={`text-xs font-bold px-2.5 py-1 rounded-lg border inline-flex items-center gap-1.5 whitespace-nowrap ${statusInfo.badgeBg} ${statusInfo.badgeText} ${statusInfo.badgeBorder}`}>
+                            {statusInfo.iconType === 'check' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                            {statusInfo.iconType === 'x' && <XCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" />}
+                            {statusInfo.iconType === 'clock' && <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />}
+                            {statusInfo.iconType === 'play' && <PlayCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
+                            {statusInfo.iconType === 'lock' && <Lock className={`w-3.5 h-3.5 shrink-0 ${passwordPending ? 'text-sky-600' : 'text-slate-400'}`} />}
+                            <span>{statusInfo.shortLabel}</span>
                           </span>
-                        </div>
-                        {isUnlocked && !passwordPending && (
-                          <button
-                            id="btn-banner-complete-lesson-free"
-                            type="button"
-                            onClick={handleMarkLessonCompletedManual}
-                            disabled={manualDone}
-                            className={`px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
-                              manualDone
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-default'
-                                : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm cursor-pointer active:scale-95'
-                            }`}
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>{manualDone ? 'Aula Concluída' : 'Concluir Aula'}</span>
-                          </button>
+                        )}
+                        {statusInfo.description && (
+                          <span className="hidden sm:inline text-xs text-slate-600 font-medium truncate">
+                            {statusInfo.description}
+                          </span>
                         )}
                       </div>
-                    ) : (
-                      <div className={`grid grid-cols-1 ${requiresQuiz ? 'sm:grid-cols-2' : ''} gap-2 pt-2 border-t border-slate-200`}>
-                        {/* Step 1: Video */}
-                        <div className={`p-2.5 rounded-xl border flex items-center justify-between transition-all ${
-                          videoDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'
-                        }`}>
-                          <div className="flex items-center gap-2 min-w-0">
-                            {videoDone ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                            ) : (
-                              <Circle className="w-4 h-4 text-slate-400 shrink-0" />
-                            )}
-                            <span className="text-xs font-bold truncate">
-                              {requiresQuiz ? '1. Assistir ao Vídeo da Aula' : 'Assistir ao Vídeo da Aula (Sem Quiz)'}
-                            </span>
-                          </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
-                            videoDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-800 font-semibold'
-                          }`}>
-                            {videoDone ? 'Concluído' : 'Pendente'}
-                          </span>
-                        </div>
 
-                        {/* Step 2: Quiz (only when required) */}
-                        {requiresQuiz && (
-                          <div className={`p-2.5 rounded-xl border flex items-center justify-between transition-all ${
-                            quizPassed
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                              : quizFailed
-                              ? 'bg-slate-100 border-slate-300 text-slate-800'
-                              : 'bg-slate-50 border-slate-200 text-slate-700'
+                      {completionMode !== 'free' && (
+                        <button
+                          type="button"
+                          id="btn-toggle-status-details"
+                          onClick={() => setIsStatusDetailsOpen(prev => !prev)}
+                          className="sm:hidden min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200 inline-flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
+                        >
+                          <span>{isStatusDetailsOpen ? 'Ocultar' : 'Detalhes'}</span>
+                          {isStatusDetailsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Dynamic Checklist Indicator — hidden for free lessons, collapsible on mobile */}
+                    {completionMode !== 'free' && (
+                      <div className={`${isStatusDetailsOpen ? 'block' : 'hidden'} sm:block space-y-2`}>
+                        {statusInfo.description && (
+                          <p className="sm:hidden text-xs text-slate-600 font-medium leading-snug">
+                            {statusInfo.description}
+                          </p>
+                        )}
+
+                        <div className={`grid grid-cols-1 ${requiresQuiz ? 'sm:grid-cols-2' : ''} gap-2`}>
+                          {/* Step 1: Video */}
+                          <div className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs border ${
+                            videoDone ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'
                           }`}>
                             <div className="flex items-center gap-2 min-w-0">
-                              {quizPassed ? (
+                              {videoDone ? (
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                              ) : quizFailed ? (
-                                <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
                               ) : (
                                 <Circle className="w-4 h-4 text-slate-400 shrink-0" />
                               )}
-                              <span className="text-xs font-bold truncate">2. Passar no Quiz (Mín. {requiredScore}%)</span>
+                              <span className="font-semibold truncate">{requiresQuiz ? '1. Vídeo' : 'Vídeo (sem quiz)'}</span>
                             </div>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap tabular-nums ${
-                              quizPassed
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                : quizFailed
-                                ? 'bg-sky-50 text-sky-900 border border-sky-200'
-                                : 'bg-slate-100 text-slate-800 font-bold'
-                            }`}>
-                              {quizPassed
-                                ? `Aprovado (${quizScore}%)`
-                                : quizFailed
-                                ? `Nota ${quizScore}% · Refazer`
-                                : 'Não Iniciado'}
+                            <span className="text-[11px] font-bold whitespace-nowrap shrink-0">
+                              {videoDone ? 'OK' : 'Pendente'}
                             </span>
                           </div>
-                        )}
+
+                          {/* Step 2: Quiz */}
+                          {requiresQuiz && (
+                            <div className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs border ${
+                              quizPassed
+                                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
+                                : quizFailed
+                                ? 'bg-sky-50/70 border-sky-200 text-sky-900'
+                                : 'bg-slate-50 border-slate-200 text-slate-700'
+                            }`}>
+                              <div className="flex items-center gap-2 min-w-0">
+                                {quizPassed ? (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                ) : quizFailed ? (
+                                  <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
+                                ) : (
+                                  <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                                )}
+                                <span className="font-semibold truncate">2. Quiz (mín. {requiredScore}%)</span>
+                              </div>
+                              <span className="text-[11px] font-bold whitespace-nowrap shrink-0 tabular-nums">
+                                {quizPassed ? `${quizScore}%` : quizFailed ? `${quizScore}% · Refazer` : 'Pendente'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -971,41 +1003,41 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   {/* Sub-tabs: Video, Quiz */}
                   <HorizontalScrollContainer
                     ariaLabel="Abas da aula"
-                    className="border-b border-slate-200 pb-1.5"
+                    className="border-b border-slate-200 pb-1"
                     scrollClassName="flex flex-nowrap w-full max-w-full whitespace-nowrap"
-                    barContainerClassName="px-2"
+                    barContainerClassName="px-1"
                     variant="compact"
                   >
                     <button
                       id="btn-tab-video"
                       onClick={() => setActiveTab('video')}
-                      className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                      className={`min-h-[40px] px-3 sm:px-4 py-2 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
                         activeTab === 'video'
                           ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
                           : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
                       }`}
                     >
-                      <PlayCircle className="w-4 h-4" />
-                      <span>Vídeo da Aula</span>
-                      {currentLessonProgress.watchedVideo && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                      <PlayCircle className="w-4 h-4 shrink-0" />
+                      <span>Vídeo</span>
+                      {currentLessonProgress.watchedVideo && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
                     </button>
 
                     {lessonRequiresQuiz(selectedLesson) && (
                       <button
                         id="btn-tab-quiz"
                         onClick={() => setActiveTab('quiz')}
-                        className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                        className={`min-h-[40px] px-3 sm:px-4 py-2 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
                           activeTab === 'quiz'
                             ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
                             : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
                         }`}
                       >
-                        <Award className="w-4 h-4" />
-                        <span>Quiz da Aula</span>
+                        <Award className="w-4 h-4 shrink-0" />
+                        <span>Quiz</span>
                         {currentLessonProgress.quizPassed ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         ) : ((currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (currentLessonProgress.quizScore !== undefined && currentLessonProgress.quizScore > 0)) ? (
-                          <XCircle className="w-3.5 h-3.5 text-slate-600" />
+                          <XCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                         ) : null}
                       </button>
                     )}
@@ -1014,22 +1046,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <button
                         id="btn-tab-activity"
                         onClick={() => setActiveTab('activity')}
-                        className={`px-3.5 sm:px-4 py-3 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                        className={`min-h-[40px] px-3 sm:px-4 py-2 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
                           activeTab === 'activity'
                             ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
                             : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
                         }`}
                       >
-                        <Sparkles className="w-4 h-4 text-sky-600" />
-                        <span>Atividade no Teclado</span>
-                        {currentLessonProgress.interactiveActivityPassed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                        <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
+                        <span>Atividade</span>
+                        {currentLessonProgress.interactiveActivityPassed && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
                       </button>
                     )}
                   </HorizontalScrollContainer>
 
                   {/* TAB CONTENT 1: VIDEO WITH INTERACTIVE PIANO */}
                   {activeTab === 'video' && (
-                    <div className="space-y-6 animate-in fade-in">
+                    <div className="space-y-2.5 sm:space-y-4 animate-in fade-in">
                       {/* Embedded YouTube Player or Blocking Card */}
                       {needsPlatformRelease ? (
                         <div className="relative aspect-video bg-sky-50 rounded-2xl overflow-hidden shadow-xs border-2 border-sky-200 p-6 sm:p-8 flex flex-col items-center justify-center text-center text-slate-900 space-y-4">
@@ -1061,25 +1093,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <div className="space-y-4">
-                          {/* YouTube Video Player Embed */}
+                        <div className="space-y-2 sm:space-y-3">
+                          {/* Protected Custom YouTube Player (no external links, title, channel, or suggestions) */}
                           {(() => {
-                            const embedUrl = getYouTubeEmbedUrl(selectedLesson.youtubeVideoId || selectedLesson.youtubeUrl);
-                            if (embedUrl) {
+                            const videoId = extractYouTubeVideoId(selectedLesson.youtubeVideoId || selectedLesson.youtubeUrl);
+                            if (videoId) {
                               return (
-                                <div className="relative aspect-video bg-slate-900 rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg border border-sky-200">
-                                  <iframe
-                                    src={embedUrl}
-                                    title={selectedLesson.title}
-                                    className="w-full h-full border-0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                  />
-                                </div>
+                                <ProtectedVideoPlayer
+                                  videoId={videoId}
+                                  ariaLabel={selectedLesson.title}
+                                  watchThreshold={0.9}
+                                  onWatchThresholdReached={handleAutoMarkVideoWatched}
+                                />
                               );
                             }
                             return (
-                              <div className="relative aspect-video bg-sky-50 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs border-2 border-sky-200 flex flex-col items-center justify-center text-slate-700 p-6 text-center space-y-2">
+                              <div className="relative aspect-video bg-sky-50 rounded-xl sm:rounded-3xl overflow-hidden shadow-xs border-2 border-sky-200 flex flex-col items-center justify-center text-slate-700 p-6 text-center space-y-2">
                                 <PlayCircle className="w-12 h-12 text-sky-600" />
                                 <p className="text-sm font-bold text-slate-900">Vídeo não configurado para esta aula</p>
                                 <p className="text-xs text-slate-600">O conteúdo de texto, cifras e materiais continuam disponíveis abaixo.</p>
@@ -1087,152 +1116,121 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                             );
                           })()}
 
-                          {/* Visual Ad Progress / Exemption Transparency Indicator */}
-                          <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-4 text-xs">
-                            {isStudentExemptFromAds ? (
-                              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 w-full">
-                                <div className="flex items-center gap-2.5 text-emerald-800 font-semibold text-left">
-                                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                  <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-                                  <span>
-                                    {pastorCodeStatus.isValid 
-                                      ? 'Acesso livre de mensagens por Código de Pastor ativo! Bons estudos.' 
-                                      : currentUser.adFreeUntil && new Date(currentUser.adFreeUntil) > new Date()
-                                      ? `Acesso livre por Oferta Solidária ativa! Isenção até ${new Date(currentUser.adFreeUntil).toLocaleDateString('pt-BR')}.`
-                                      : !activeCourse?.isFree && (activeCourse?.price || 0) > 0
-                                      ? 'Este é um curso pago e está 100% livre de mensagens de apoio!'
-                                      : 'Mensagens de apoio suspensas para esta aula.'}
-                                  </span>
-                                </div>
+                          {/* Interactive Piano Directly Under Video (open by default, collapsible) */}
+                          {isPianoExpanded ? (
+                            <div className="animate-in fade-in duration-200">
+                              <InteractivePiano onCollapse={() => setIsPianoExpanded(false)} />
+                            </div>
+                          ) : (
+                            <button
+                              id="btn-toggle-piano-under-video"
+                              onClick={() => setIsPianoExpanded(true)}
+                              className="w-full min-h-[40px] px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap"
+                            >
+                              <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                              <span>Teclado Prático · Abrir</span>
+                            </button>
+                          )}
 
-                                {!adConfig?.disableContributionMessages && (
-                                  <button
-                                    onClick={() => setIsOfferingModalOpen(true)}
-                                    className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 justify-center w-full md:w-auto whitespace-nowrap"
-                                  >
-                                    <HeartHandshake className="w-4 h-4 shrink-0" />
-                                    <span>Contribuir com a Obra</span>
-                                  </button>
-                                )}
-                              </div>
-                            ) : (
-                              <div className="space-y-3">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-                                  <div className="flex items-center gap-2 text-slate-700 font-extrabold text-xs">
-                                    <Clock className="w-4 h-4 text-sky-600 shrink-0" />
-                                    <span>{adConfig?.disableContributionMessages ? 'Acompanhamento de Aulas' : 'Mensagens de Apoio ao Projeto 💖'}</span>
+                          {/* Compact Ad Progress / Exemption Row — placed below keyboard */}
+                          <div className="pt-1 border-t border-slate-100 text-xs">
+                            {isStudentExemptFromAds ? (
+                              (() => {
+                                const exemptLabel = pastorCodeStatus.isValid
+                                  ? ''
+                                  : currentUser.adFreeUntil && new Date(currentUser.adFreeUntil) > new Date()
+                                  ? `Sem anúncios até ${new Date(currentUser.adFreeUntil).toLocaleDateString('pt-BR')}`
+                                  : !activeCourse?.isFree && (activeCourse?.price || 0) > 0
+                                  ? 'Curso sem anúncios'
+                                  : 'Mensagens de apoio desativadas';
+                                const showContribute = !adConfig?.disableContributionMessages;
+                                if (!exemptLabel && !showContribute) return null;
+                                return (
+                                  <div className={`flex items-center gap-2 py-1 flex-wrap ${exemptLabel ? 'justify-between' : 'justify-end'}`}>
+                                    {exemptLabel && (
+                                      <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px] min-w-0">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                        <span className="truncate">{exemptLabel}</span>
+                                      </span>
+                                    )}
+                                    {showContribute && (
+                                      <button
+                                        onClick={() => setIsOfferingModalOpen(true)}
+                                        className="px-2.5 min-h-[34px] py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-[11px] rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                                      >
+                                        <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
+                                        <span>Contribuir</span>
+                                      </button>
+                                    )}
                                   </div>
+                                );
+                              })()
+                            ) : (
+                              <div className="space-y-1.5 py-0.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsAdInfoOpen(prev => !prev)}
+                                    className="flex items-center gap-1.5 text-slate-600 font-bold text-[11px] min-h-[34px] cursor-pointer"
+                                  >
+                                    <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                    <span className="truncate">{adConfig?.disableContributionMessages ? 'Info da aula' : 'Mensagens de apoio'}</span>
+                                    {isAdInfoOpen ? <ChevronUp className="w-3.5 h-3.5 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 shrink-0" />}
+                                  </button>
 
                                   {!adConfig?.disableContributionMessages && (
                                     <button
                                       onClick={() => setIsOfferingModalOpen(true)}
-                                      className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 justify-center w-full sm:w-auto whitespace-nowrap"
+                                      className="px-2.5 min-h-[34px] py-1 bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                                     >
-                                      <HeartHandshake className="w-4 h-4 shrink-0" />
-                                      <span>Contribuir com a Obra</span>
+                                      <HeartHandshake className="w-3.5 h-3.5 shrink-0" />
+                                      <span>Contribuir</span>
                                     </button>
                                   )}
                                 </div>
 
-                                {/* Render specific active triggers countdowns */}
-                                <div className="flex flex-wrap items-center gap-2.5 w-full justify-start">
-                                  {/* 1. Time-Based trigger indicator */}
-                                  {adConfig?.triggerModes?.timeBasedEnabled && secondsUntilNextTimeAd !== null && (
-                                    <div className="w-full sm:w-64 space-y-1">
-                                      <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-                                        <span>Próxima mensagem em tempo</span>
-                                        <span className="font-extrabold text-sky-800 bg-sky-100 px-1.5 py-0.5 rounded text-[10px]">
-                                          {formatCountdownTime(secondsUntilNextTimeAd)}
-                                        </span>
-                                      </div>
-                                      <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                        <div 
-                                          className="h-full bg-sky-500 rounded-full transition-all duration-1000 ease-linear"
-                                          style={{ width: `${Math.max(0, Math.min(100, (secondsUntilNextTimeAd / maxSecondsForTimeBased) * 100))}%` }}
-                                        />
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* 2. Lesson-based trigger indicator */}
-                                  {adConfig?.triggerModes?.lessonCountEnabled && (
-                                    <div className="flex items-center gap-2 text-[11px] text-slate-600 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
-                                      <BookOpen className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                                      <span>
-                                        Próxima aula: {((adConfig.frequencyLessons || 1) - lessonsViewedCount) <= 1 
-                                          ? 'Vídeo de Apoio' 
-                                          : `Vídeo de Apoio em ${((adConfig.frequencyLessons || 1) - lessonsViewedCount)} aulas`}
+                                {isAdInfoOpen && (
+                                  <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-600">
+                                    {adConfig?.triggerModes?.timeBasedEnabled && secondsUntilNextTimeAd !== null && (
+                                      <span className="inline-flex items-center gap-1.5 font-semibold bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 tabular-nums">
+                                        Próximo: <strong className="text-sky-700">{formatCountdownTime(secondsUntilNextTimeAd)}</strong>
                                       </span>
-                                    </div>
-                                  )}
-
-                                  {/* 3. Quiz trigger indicator */}
-                                  {adConfig?.triggerModes?.afterQuizEnabled && (
-                                    <div className="flex items-center gap-2 text-[11px] text-slate-600 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
-                                      <FileText className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                                      <span>Vídeo de Apoio após o Quiz</span>
-                                    </div>
-                                  )}
-
-                                  {/* 4. Lesson Complete trigger indicator */}
-                                  {adConfig?.triggerModes?.afterLessonEnabled && (
-                                    <div className="flex items-center gap-2 text-[11px] text-slate-600 font-semibold bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
-                                      <Sparkles className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                                      <span>Vídeo de Apoio ao assistir aula</span>
-                                    </div>
-                                  )}
-                                </div>
+                                    )}
+                                    {adConfig?.triggerModes?.lessonCountEnabled && (
+                                      <span className="inline-flex items-center gap-1.5 font-semibold bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+                                        {((adConfig.frequencyLessons || 1) - lessonsViewedCount) <= 1
+                                          ? 'Vídeo de apoio na próxima'
+                                          : `Apoio em ${((adConfig.frequencyLessons || 1) - lessonsViewedCount)} aulas`}
+                                      </span>
+                                    )}
+                                    {adConfig?.triggerModes?.afterQuizEnabled && (
+                                      <span className="font-semibold bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">Após o Quiz</span>
+                                    )}
+                                    {adConfig?.triggerModes?.afterLessonEnabled && (
+                                      <span className="font-semibold bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">Ao concluir aula</span>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
-
-                          {/* Interactive Piano Right Under Video with minimal gap */}
-                          {isPianoExpanded && (
-                            <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300 pt-1">
-                              <InteractivePiano />
-
-                              <div className="bg-sky-50 border border-sky-200 p-2.5 rounded-xl text-xs text-sky-800 flex items-center justify-between gap-2">
-                                <p className="font-medium flex items-center gap-2 text-xs">
-                                  <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
-                                  <span>Teclado Prático Ativo — Toque nas teclas enquanto assiste à aula!</span>
-                                </p>
-                                <button
-                                  onClick={() => setIsPianoExpanded(false)}
-                                  className="text-[11px] font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-300 shrink-0 shadow-xs cursor-pointer"
-                                >
-                                  Fechar Teclado
-                                </button>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Quick Toggle Button when in Video Tab and piano is closed */}
-                          {!isPianoExpanded && (
-                            <div className="flex justify-end pt-1">
-                              <button
-                                id="btn-toggle-piano-under-video"
-                                onClick={() => setIsPianoExpanded(true)}
-                                className="px-4 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl font-bold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
-                              >
-                                <Sparkles className="w-4 h-4 text-sky-600" />
-                                <span>Abrir Teclado Prático em Baixo da Videoaula</span>
-                              </button>
-                            </div>
-                          )}
                         </div>
                       )}
 
-                      {/* Video Lesson Description Box */}
+                      {/* Video Lesson Description Box (Collapsible) */}
                       {selectedLesson.description && (
-                        <div className="p-4 sm:p-5 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5">
-                          <h4 className="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-sky-600" />
-                            <span>Sobre esta Videoaula:</span>
-                          </h4>
-                          <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line font-medium">
+                        <ExpandableSection
+                          title="Sobre esta Videoaula"
+                          summary={selectedLesson.description}
+                          icon={<BookOpen className="w-4 h-4 text-sky-600" />}
+                          defaultOpen={false}
+                          expandLabel="Ver descrição"
+                          collapseLabel="Recolher"
+                        >
+                          <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line font-medium pt-2 break-words">
                             {selectedLesson.description}
                           </p>
-                        </div>
+                        </ExpandableSection>
                       )}
 
                       {/* Mark as Watched / Complete Lesson & Status */}
@@ -1241,43 +1239,44 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         const isManualDone = Boolean(currentLessonProgress.manualCompleted);
                         const activityReq = Boolean(selectedLesson?.interactiveActivity?.enabled && selectedLesson?.interactiveActivity?.requiredToPass);
 
+                        const statusHelperText = mode === 'free'
+                          ? (isManualDone
+                              ? (activityReq && !currentLessonProgress.interactiveActivityPassed
+                                  ? 'Concluída! Finalize a atividade no teclado para avançar.'
+                                  : 'Aula concluída! Próxima aula liberada.')
+                              : '')
+                          : mode === 'video_only'
+                          ? (currentLessonProgress.watchedVideo
+                              ? (activityReq && !currentLessonProgress.interactiveActivityPassed
+                                  ? 'Vídeo assistido! Conclua a atividade no teclado para avançar.'
+                                  : 'Concluída! Sem quiz obrigatório.')
+                              : 'Assista ao vídeo e marque como assistida.')
+                          : (currentLessonProgress.watchedVideo
+                              ? 'Vídeo assistido! Agora faça o Quiz.'
+                              : 'Marque o vídeo como assistido ao terminar.');
+
                         return (
-                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                            <div>
-                              <p className="text-xs font-bold text-slate-900">Status de Aprendizado da Aula:</p>
-                              <p className="text-xs text-slate-800 mt-0.5 font-medium">
-                                {mode === 'free'
-                                  ? (isManualDone
-                                      ? (activityReq && !currentLessonProgress.interactiveActivityPassed
-                                          ? '✅ Aula concluída! Falta apenas finalizar a Atividade Prática no Teclado para liberar a próxima.'
-                                          : '✅ Aula concluída! A próxima aula já está liberada.')
-                                      : 'O vídeo desta aula é opcional. Assista se desejar ou clique em "Concluir Aula" para avançar.')
-                                  : mode === 'video_only'
-                                  ? (currentLessonProgress.watchedVideo
-                                      ? (activityReq && !currentLessonProgress.interactiveActivityPassed
-                                          ? '✅ Vídeo assistido! Conclua a Atividade Prática no Teclado para liberar a próxima aula.'
-                                          : '✅ Vídeo assistido! Esta aula não exige quiz e a próxima aula já está liberada.')
-                                      : 'Assista ao vídeo e clique no botão para concluir esta aula e liberar a próxima.')
-                                  : (currentLessonProgress.watchedVideo
-                                      ? '✅ Vídeo assistido! Agora faça o Quiz abaixo para liberar a próxima aula.'
-                                      : 'Assista ao vídeo e clique no botão para registrar que concluiu a visualização.')}
+                          <div className={`pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4 ${statusHelperText ? 'justify-between' : 'justify-end'}`}>
+                            {statusHelperText && (
+                              <p className="text-xs text-slate-600 font-medium leading-snug">
+                                {statusHelperText}
                               </p>
-                            </div>
+                            )}
 
                             <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                               <button
                                 id="btn-mark-video-watched"
                                 onClick={handleMarkVideoWatched}
-                                className={`w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer whitespace-nowrap ${
+                                className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap ${
                                   currentLessonProgress.watchedVideo
                                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                                     : mode === 'free'
                                     ? 'bg-white hover:bg-sky-50 text-sky-800 border border-sky-200'
-                                    : 'bg-sky-600 hover:bg-sky-700 text-white shadow-md'
+                                    : 'bg-sky-600 hover:bg-sky-700 text-white shadow-xs'
                                 }`}
                               >
-                                <CheckCircle2 className="w-4 h-4" />
-                                <span>{currentLessonProgress.watchedVideo ? 'Vídeo Assistido (Concluído)' : 'Marcar Aula como Assistida'}</span>
+                                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                <span>{currentLessonProgress.watchedVideo ? 'Assistida' : 'Marcar Assistida'}</span>
                               </button>
 
                               {mode === 'free' && (
@@ -1286,14 +1285,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   type="button"
                                   onClick={handleMarkLessonCompletedManual}
                                   disabled={isManualDone}
-                                  className={`w-full sm:w-auto px-4 py-3 sm:py-2.5 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 shrink-0 whitespace-nowrap ${
+                                  className={`w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2.5 text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap ${
                                     isManualDone
                                       ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-default'
-                                      : 'bg-sky-600 hover:bg-sky-700 text-white shadow-md cursor-pointer active:scale-95'
+                                      : 'bg-sky-600 hover:bg-sky-700 text-white shadow-xs cursor-pointer active:scale-95'
                                   }`}
                                 >
-                                  <CheckCircle2 className="w-4 h-4" />
-                                  <span>{isManualDone ? 'Aula Concluída' : 'Concluir Aula'}</span>
+                                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                  <span>{isManualDone ? 'Concluída' : 'Concluir Aula'}</span>
                                 </button>
                               )}
                             </div>
@@ -1328,8 +1327,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-xs font-semibold text-slate-800 mt-0.5">{selectedLesson.pdfTitle}</p>
-                                  <p className="text-xs text-slate-700 font-semibold mt-1">{selectedLesson.pdfSummary}</p>
+                                  <p className="text-xs font-semibold text-slate-800 mt-0.5 break-words">{selectedLesson.pdfTitle}</p>
+                                  {selectedLesson.pdfSummary && (
+                                    <ExpandableText
+                                      text={selectedLesson.pdfSummary}
+                                      collapsedLines={2}
+                                      className="text-xs text-slate-700 font-semibold mt-1 leading-relaxed"
+                                    />
+                                  )}
                                 </div>
                               </div>
 
@@ -1408,13 +1413,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           <button
                             id="btn-go-next-lesson"
                             onClick={() => handleSelectLesson(nextLesson.id)}
-                            className="w-full sm:w-auto px-5 py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
-                            <span>Avançar para Próxima Aula</span>
-                            <ChevronRight className="w-4 h-4" />
+                            <span>Próxima Aula</span>
+                            <ChevronRight className="w-4 h-4 shrink-0" />
                           </button>
                         ) : (
-                          <div className="w-full sm:w-auto text-[11px] text-slate-800 font-bold bg-slate-100 px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 border border-slate-200">
+                          <div className="w-full sm:w-auto text-[11px] text-slate-700 font-semibold bg-slate-50 px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 border border-slate-200">
                             <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>{lockReason}</span>
                           </div>
@@ -1426,10 +1431,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               );
             })()}
           </div>
+          )}
         </div>
 
-        {/* Modules Sidebar (ORDER 2 on mobile, sidebar on desktop) */}
-        <div className="order-2 lg:order-1 lg:col-span-4 space-y-4">
+        {/* Modules Sidebar (hidden on mobile where the fixed selector button handles navigation; shown on desktop) */}
+        <div className="hidden lg:block lg:order-1 lg:col-span-4 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-sky-600" />
@@ -1462,7 +1468,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           {hasSubModules ? 'Aulas Introdutórias' : activeCourse.title}
                         </h3>
                         {activeCourse.description && (
-                          <p className="text-xs text-slate-700 mt-1 line-clamp-2 font-medium">{activeCourse.description}</p>
+                          <ExpandableText
+                            text={activeCourse.description}
+                            collapsedLines={2}
+                            className="text-xs text-slate-700 mt-1 font-medium leading-relaxed"
+                          />
                         )}
                       </div>
 
@@ -1516,17 +1526,26 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   <p className={`text-xs font-semibold truncate ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
                                     {les.title}
                                   </p>
-                                  <div className="flex items-center gap-2 mt-1">
-                                    <span className="text-[11px] text-slate-700 font-semibold">{les.durationMinutes} min</span>
-                                    <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${statusInfo.badgeBg} ${statusInfo.badgeText} ${statusInfo.badgeBorder}`}>
-                                      {statusInfo.shortLabel}
-                                    </span>
+                                  <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-600 font-medium">
+                                    <span className="tabular-nums">{les.durationMinutes} min</span>
+                                    {statusInfo.shortLabel && (
+                                      <>
+                                        <span>·</span>
+                                        <span className={`font-bold ${statusInfo.badgeText}`}>
+                                          {statusInfo.shortLabel}
+                                        </span>
+                                      </>
+                                    )}
                                   </div>
                                 </div>
                               </div>
 
-                              {!isUnlocked && (
-                                <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md shrink-0">
+                              {isLessonComingSoon(les) ? (
+                                <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap">
+                                  {formatComingSoonDate(les.comingSoonDate) ? formatComingSoonDate(les.comingSoonDate) : 'Em Breve'}
+                                </span>
+                              ) : !isUnlocked && (
+                                <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap">
                                   Bloqueado
                                 </span>
                               )}
@@ -1551,7 +1570,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           </div>
                           <h3 className="font-bold text-slate-900 text-sm">{subM.title}</h3>
                           {subM.description && (
-                            <p className="text-xs text-slate-700 mt-1 line-clamp-2 font-medium">{subM.description}</p>
+                            <ExpandableText
+                              text={subM.description}
+                              collapsedLines={2}
+                              className="text-xs text-slate-700 mt-1 font-medium leading-relaxed"
+                            />
                           )}
                         </div>
 
@@ -1610,17 +1633,26 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                       <p className={`text-xs font-semibold truncate ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
                                         {les.title}
                                       </p>
-                                      <div className="flex items-center gap-2 mt-1">
-                                        <span className="text-[11px] text-slate-700 font-semibold">{les.durationMinutes} min</span>
-                                        <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${statusInfo.badgeBg} ${statusInfo.badgeText} ${statusInfo.badgeBorder}`}>
-                                          {statusInfo.shortLabel}
-                                        </span>
+                                      <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-600 font-medium">
+                                        <span className="tabular-nums">{les.durationMinutes} min</span>
+                                        {statusInfo.shortLabel && (
+                                          <>
+                                            <span>·</span>
+                                            <span className={`font-bold ${statusInfo.badgeText}`}>
+                                              {statusInfo.shortLabel}
+                                            </span>
+                                          </>
+                                        )}
                                       </div>
                                     </div>
                                   </div>
 
-                                  {!isUnlocked && (
-                                    <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md shrink-0">
+                                  {isLessonComingSoon(les) ? (
+                                    <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap">
+                                      {formatComingSoonDate(les.comingSoonDate) ? formatComingSoonDate(les.comingSoonDate) : 'Em Breve'}
+                                    </span>
+                                  ) : !isUnlocked && (
+                                    <span className="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap">
                                       Bloqueado
                                     </span>
                                   )}
@@ -1639,13 +1671,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
       </div>
 
-      {/* FLOATING STICKY DOCK ON MOBILE (Allows instant 1-tap lesson changes without scrolling) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white text-slate-900 border-t-2 border-sky-300 px-3 py-2.5 lg:hidden flex items-center justify-between gap-2 shadow-2xl">
+      {/* FLOATING STICKY DOCK ON MOBILE (Compact 56px height with 44px touch targets) */}
+      {!allLessonsComingSoonForStudent && (
+      <div className="fixed bottom-0 left-0 right-0 z-40 h-14 bg-white/95 backdrop-blur-md text-slate-900 border-t border-sky-200 px-2.5 lg:hidden flex items-center justify-between gap-2 shadow-lg">
         <button
           id="btn-mobile-dock-prev"
           onClick={() => prevLesson && handleSelectLesson(prevLesson.id)}
           disabled={!prevLesson || !isPrevUnlocked}
-          className="flex-none py-2.5 px-3 bg-sky-50 disabled:opacity-40 disabled:bg-slate-100 text-sky-950 rounded-xl text-xs font-black flex items-center justify-center gap-1 border border-sky-200 active:scale-95 transition-all"
+          className="flex-none min-h-[44px] min-w-[44px] px-3 bg-sky-50 disabled:opacity-40 disabled:bg-slate-100 text-sky-950 rounded-xl text-xs font-black flex items-center justify-center gap-1 border border-sky-200 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4 shrink-0 text-sky-700" />
           <span className="hidden xs:inline">Anterior</span>
@@ -1654,22 +1687,23 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <button
           id="btn-mobile-dock-selector"
           onClick={() => setIsMobileSelectorOpen(true)}
-          className="flex-1 min-w-0 py-2.5 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
+          className="flex-1 min-w-0 min-h-[44px] px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all whitespace-nowrap cursor-pointer"
         >
           <BookOpen className="w-4 h-4 shrink-0" />
-          <span className="truncate">Aulas ({currentIdx + 1}/{allLessons.length})</span>
+          <span className="truncate tabular-nums">Aulas ({currentIdx + 1}/{navList.length})</span>
         </button>
 
         <button
           id="btn-mobile-dock-next"
           onClick={() => nextLesson && handleSelectLesson(nextLesson.id)}
           disabled={!nextLesson || !isLessonCompleted(selectedLesson, currentLessonProgress)}
-          className="flex-none py-2.5 px-3 bg-sky-600 disabled:opacity-40 disabled:bg-slate-100 disabled:text-slate-400 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
+          className="flex-none min-h-[44px] min-w-[44px] px-3 bg-sky-600 disabled:opacity-40 disabled:bg-slate-100 disabled:text-slate-400 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
         >
           <span className="hidden xs:inline">Próxima</span>
           <ChevronRight className="w-4 h-4 shrink-0" />
         </button>
       </div>
+      )}
 
       {/* Certificate Modal */}
       <CertificateModal

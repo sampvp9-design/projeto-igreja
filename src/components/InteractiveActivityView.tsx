@@ -3,6 +3,7 @@ import { InteractiveActivity, InteractiveActivityQuestion } from '../types';
 import { Sparkles, CheckCircle2, RotateCcw, Volume2, Music, HelpCircle, Award, AlertCircle, ArrowRight, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
+import { ExpandableText } from './ExpandableText';
 
 interface InteractiveActivityViewProps {
   activity: InteractiveActivity;
@@ -301,72 +302,81 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
   const allCompleted = passedQuestions.length >= questions.length || isCompleted;
 
   return (
-    <div className="bg-white border border-sky-200 rounded-3xl p-5 sm:p-7 text-slate-900 shadow-sm space-y-6 animate-in fade-in">
+    <div className="bg-white border border-sky-200 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 text-slate-900 shadow-xs space-y-4 sm:space-y-5 animate-in fade-in">
       {/* Activity Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-sky-100 pb-5">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-sky-50 text-sky-600 rounded-2xl border border-sky-200 shrink-0">
-            <Sparkles className="w-6 h-6" />
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-sky-100 pb-3.5 sm:pb-4">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="p-2.5 bg-sky-50 text-sky-600 rounded-xl border border-sky-200 shrink-0">
+            <Sparkles className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 font-medium">
-              <span className="text-sky-700 font-extrabold uppercase tracking-wider">
-                {currentQ.type === 'single_note' ? 'Nota Única' : currentQ.type === 'chord' ? 'Montar Acorde' : currentQ.type === 'scale' ? 'Executar Escala' : 'Campo Harmônico'}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap text-[11px] sm:text-xs text-slate-500 font-medium">
+              <span className="text-sky-700 font-bold uppercase tracking-wider">
+                {currentQ.type === 'single_note' ? 'Nota Única' : currentQ.type === 'chord' ? 'Acorde' : currentQ.type === 'scale' ? 'Escala' : 'Campo Harmônico'}
               </span>
               <span>·</span>
-              <span>Pergunta {currentQuestionIndex + 1} de {questions.length}</span>
-              <span>·</span>
-              <span>{lessonTitle}</span>
+              <span className="tabular-nums">{currentQuestionIndex + 1}/{questions.length}</span>
+              <span className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline truncate">{lessonTitle}</span>
             </div>
-            <h3 className="text-lg sm:text-xl font-black text-slate-900 mt-1">
+            <h3 className="text-base sm:text-lg font-black text-slate-900 mt-0.5 truncate">
               {activity.title || 'Desafio Prático no Teclado'}
             </h3>
           </div>
         </div>
 
         {/* Completion Badge or Mode Toggle */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
           {allCompleted ? (
-            <div className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3.5 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 shadow-xs">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Desafio Concluído</span>
+            <div className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Concluído</span>
             </div>
           ) : (
             <button
               onClick={() => setFreePlayMode(!freePlayMode)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                 freePlayMode
                   ? 'bg-sky-600 text-white border-sky-600'
                   : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200'
               }`}
             >
-              <Music className="w-3.5 h-3.5" />
-              <span>{freePlayMode ? 'Modo Avaliação Ativo' : 'Modo Treino Livre'}</span>
+              <Music className="w-3.5 h-3.5 shrink-0" />
+              <span>{freePlayMode ? 'Avaliação' : 'Treino Livre'}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Question Prompt & Orientations Box */}
-      <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 sm:p-5 space-y-2 relative overflow-hidden">
-        <div className="flex items-start gap-3">
-          <div className="p-2.5 bg-sky-600 text-white rounded-xl font-extrabold shrink-0 text-xs">
+      <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 sm:p-5 space-y-2 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-3">
+          <div className="self-start px-2.5 py-1.5 bg-sky-600 text-white rounded-xl font-extrabold shrink-0 text-xs whitespace-nowrap tabular-nums">
             Exercício {currentQuestionIndex + 1}
           </div>
-          <div className="space-y-1">
-            <h4 className="font-extrabold text-sky-900 text-sm sm:text-base leading-snug">
+          <div className="space-y-1 min-w-0 flex-1">
+            <h4 className="font-extrabold text-sky-900 text-sm sm:text-base leading-snug break-words">
               {currentQ.prompt}
             </h4>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-              {currentQ.instructions || 'Toque as notas correspondentes no teclado virtual abaixo.'}
-            </p>
+            <ExpandableText
+              text={currentQ.instructions || 'Toque as notas correspondentes no teclado virtual abaixo.'}
+              collapsedLines={2}
+              className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium"
+            />
           </div>
         </div>
 
         {currentQ.explanation && isCurrentPassed && (
-          <div className="pt-3 border-t border-sky-200 mt-3 text-xs text-sky-900 flex items-start gap-2">
+          <div className="pt-3 border-t border-sky-200 mt-3 text-xs text-sky-900 flex items-start gap-2 min-w-0">
             <HelpCircle className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-            <span><strong>Explicação Teórica:</strong> {currentQ.explanation}</span>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="font-bold text-sky-950">Explicação Teórica:</p>
+              <ExpandableText
+                text={currentQ.explanation}
+                collapsedLines={2}
+                className="text-xs text-sky-900 leading-relaxed"
+              />
+            </div>
           </div>
         )}
       </div>
@@ -476,23 +486,26 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
 
       {/* Interactive Piano Keyboard */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-slate-600 font-semibold">
-          <span className="flex items-center gap-1.5">
-            <Volume2 className="w-4 h-4 text-sky-600" />
-            <span>Teclado Interativo (Toque nas teclas para emitir som e responder):</span>
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-600 font-semibold">
+          <span className="flex items-center gap-1.5 min-w-0">
+            <Volume2 className="w-4 h-4 text-sky-600 shrink-0" />
+            <span className="truncate">
+              <span className="sm:hidden">Toque nas teclas</span>
+              <span className="hidden sm:inline">Teclado Interativo (toque para ouvir e responder)</span>
+            </span>
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {currentQ.hideKeyLabels && (
-              <span className="text-[10px] bg-sky-50 text-sky-800 px-2 py-0.5 rounded border border-sky-200 font-bold">
-                Nomes das teclas ocultos pelo professor
+              <span className="hidden sm:inline text-[10px] bg-sky-50 text-sky-800 px-2 py-0.5 rounded border border-sky-200 font-bold whitespace-nowrap">
+                Nomes ocultos
               </span>
             )}
             <button
               onClick={handleResetQuestion}
-              className="text-sky-600 hover:text-sky-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="min-h-[36px] text-sky-600 hover:text-sky-700 text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Limpar Teclas</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Limpar</span>
             </button>
           </div>
         </div>
@@ -570,11 +583,11 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
         <div className="flex justify-end pt-1">
           <button
             onClick={handleConfirmAnswer}
-            className="px-6 py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-sm transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+            className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
           >
-            <Check className="w-4 h-4" />
+            <Check className="w-4 h-4 shrink-0" />
             <span>
-              {currentQ.type === 'harmonic_field' ? 'Confirmar Acorde do Grau' : 'Confirmar Resposta do Acorde'}
+              {currentQ.type === 'harmonic_field' ? 'Confirmar Grau' : 'Confirmar Acorde'}
             </span>
           </button>
         </div>
@@ -582,22 +595,22 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
 
       {/* Feedback & Result Card / Next Question */}
       {feedbackMessage && (
-        <div className={`p-4 rounded-2xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs animate-in zoom-in-95 duration-200 ${
+        <div className={`p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm font-bold flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs animate-in zoom-in-95 duration-200 ${
           isCurrentPassed
             ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
             : status === 'error'
             ? 'bg-rose-50 text-rose-900 border border-rose-200'
             : 'bg-sky-50 text-sky-900 border border-sky-200'
         }`}>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             {isCurrentPassed ? (
-              <Award className="w-6 h-6 text-emerald-600 shrink-0" />
+              <Award className="w-5 h-5 text-emerald-600 shrink-0" />
             ) : status === 'error' ? (
-              <AlertCircle className="w-6 h-6 text-rose-600 shrink-0" />
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
             ) : (
               <Volume2 className="w-5 h-5 text-sky-600 shrink-0" />
             )}
-            <span>{feedbackMessage}</span>
+            <span className="break-words">{feedbackMessage}</span>
           </div>
 
           {/* Next Question or Complete Activity Button */}
@@ -606,17 +619,17 @@ export const InteractiveActivityView: React.FC<InteractiveActivityViewProps> = (
               {currentQuestionIndex < questions.length - 1 ? (
                 <button
                   onClick={handleNextQuestion}
-                  className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-transform active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <span>Próxima Pergunta</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>Próxima</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               ) : (
                 <button
                   onClick={onActivityCompleted}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-transform active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <span>Concluir Atividade Prática</span>
+                  <span>Concluir Atividade</span>
                 </button>
               )}
             </div>

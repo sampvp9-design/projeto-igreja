@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { QuizQuestion } from '../types';
 import { HelpCircle, CheckCircle2, XCircle, Award, RotateCcw, Sparkles, AlertCircle, Clock, Trophy, Star, Shuffle } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { ExpandableText } from './ExpandableText';
 
 interface QuizViewProps {
   lessonTitle: string;
@@ -212,23 +213,23 @@ export const QuizView: React.FC<QuizViewProps> = ({
     : 0;
 
   return (
-    <div ref={containerRef} className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-xs space-y-6">
+    <div ref={containerRef} className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-xs space-y-4 sm:space-y-6">
       {/* Header & Status Banner */}
-      <div className="border-b border-slate-200 pb-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-sky-100 text-sky-600 rounded-2xl border border-sky-200 shrink-0">
-              <Award className="w-6 h-6" />
+      <div className="border-b border-slate-200 pb-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="p-2.5 sm:p-3 bg-sky-100 text-sky-600 rounded-xl sm:rounded-2xl border border-sky-200 shrink-0">
+              <Award className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">Quiz de Fixação da Aula</h3>
-              <p className="text-xs text-slate-700 font-medium">
-                Nota mínima para aprovação:{' '}
-                <strong className="text-sky-700 font-bold tabular-nums">{passingScorePercentage}%</strong>
-                <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
-                <span className="inline-flex items-center gap-1 text-slate-600">
-                  <Shuffle className="w-3 h-3 text-sky-600" />
-                  Questões e alternativas embaralhadas a cada tentativa
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 truncate">Quiz da Aula</h3>
+              <p className="text-[11px] sm:text-xs text-slate-600 font-medium flex items-center gap-1.5 flex-wrap">
+                <span>Mín. <strong className="text-sky-700 font-bold tabular-nums">{passingScorePercentage}%</strong></span>
+                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Shuffle className="w-3 h-3 text-sky-600 shrink-0" />
+                  <span className="sm:hidden">Embaralhado</span>
+                  <span className="hidden sm:inline">Questões e alternativas embaralhadas a cada tentativa</span>
                 </span>
               </p>
             </div>
@@ -236,33 +237,31 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
           {/* Current Quiz Status Badge */}
           {isAlreadyPassed || (calculatedScore !== null && isPassed) ? (
-            <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap tabular-nums">
+            <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap tabular-nums shrink-0">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Aprovado · Nota {calculatedScore ?? previousScore}%</span>
+              <span>Aprovado · {calculatedScore ?? previousScore}%</span>
             </span>
           ) : isFailed ? (
-            <span className="bg-sky-50 text-sky-900 border border-sky-300 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap tabular-nums">
+            <span className="bg-sky-50 text-sky-900 border border-sky-300 text-xs font-extrabold px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap tabular-nums shrink-0">
               <RotateCcw className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-              <span>Tente novamente · Nota {calculatedScore}%</span>
+              <span>Nota {calculatedScore}% · Refazer</span>
             </span>
           ) : (
-            <span className="bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold px-3 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap">
-              <Clock className="w-4 h-4 text-sky-600 shrink-0" />
+            <span className="bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold px-2.5 sm:px-3 py-1 rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0">
+              <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
               <span>Não iniciado</span>
             </span>
           )}
         </div>
 
-        {/* Informative Quiz State Alert */}
+        {/* Informative Quiz State Alert (compact on mobile) */}
         {isNotStarted && (
-          <div className="bg-sky-50 border border-sky-200 p-3.5 rounded-2xl text-xs text-sky-900 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold text-sky-950">Você ainda não enviou as respostas deste Quiz.</p>
-              <p className="text-[11px] text-sky-900 font-medium mt-0.5">
-                Selecione uma alternativa para cada pergunta abaixo e clique em &ldquo;Enviar Respostas do Quiz&rdquo;.
-              </p>
-            </div>
+          <div className="bg-sky-50 border border-sky-200 px-3 py-2.5 rounded-xl text-xs text-sky-900 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-sky-700 shrink-0" />
+            <p className="font-semibold text-sky-950 leading-snug">
+              <span className="sm:hidden">Responda todas as perguntas e envie ao final.</span>
+              <span className="hidden sm:inline">Selecione uma alternativa para cada pergunta abaixo e clique em &ldquo;Enviar Respostas do Quiz&rdquo;.</span>
+            </p>
           </div>
         )}
 
@@ -357,9 +356,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
                   id="btn-retry-quiz-top"
                   type="button"
                   onClick={handleRetry}
-                  className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                   <span>Refazer Quiz</span>
                 </button>
               )}
@@ -398,16 +397,22 @@ export const QuizView: React.FC<QuizViewProps> = ({
             return (
               <div
                 key={`${q.key}_${qIdx}`}
-                className={`p-5 rounded-2xl border space-y-3 transition-colors duration-200 ${cardClass}`}
+                className={`p-3.5 sm:p-5 rounded-2xl border space-y-3 transition-colors duration-200 ${cardClass}`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <span className={`font-bold text-xs border px-2.5 py-0.5 rounded-md shrink-0 mt-0.5 tabular-nums ${numberBadgeClass}`}>
+                <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+                  <div className="flex items-start gap-2 sm:gap-2.5 min-w-0 flex-1">
+                    <span className={`font-bold text-xs border px-2 sm:px-2.5 py-0.5 rounded-md shrink-0 mt-0.5 tabular-nums ${numberBadgeClass}`}>
                       Q{qIdx + 1}
                     </span>
-                    <p className={`font-semibold text-sm sm:text-base leading-snug ${isWrong ? 'text-red-950' : 'text-slate-900'}`}>
-                      {q.question}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <ExpandableText
+                        text={q.question}
+                        collapsedLines={3}
+                        minCharsForToggle={180}
+                        tone={isWrong ? 'danger' : 'default'}
+                        className={`font-semibold text-sm sm:text-base leading-snug ${isWrong ? 'text-red-950' : 'text-slate-900'}`}
+                      />
+                    </div>
                   </div>
 
                   {isWrong && (
@@ -451,7 +456,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                         type="button"
                         disabled={submitted}
                         onClick={() => handleSelectOption(q.key, opt.originalIndex)}
-                        className={`w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm transition-all duration-150 flex items-center justify-between gap-3 ${
+                        className={`w-full text-left min-h-[44px] p-3 sm:p-3.5 rounded-xl border text-xs sm:text-sm transition-all duration-150 flex items-center justify-between gap-2.5 sm:gap-3 ${
                           submitted ? 'cursor-default' : 'cursor-pointer'
                         } ${optStyle}`}
                       >
@@ -495,14 +500,19 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 {/* Explanation note when submitted */}
                 {submitted && q.explanation && (
                   <div
-                    className={`sm:ml-9 p-3.5 rounded-xl text-xs border ${
+                    className={`sm:ml-9 p-3 sm:p-3.5 rounded-xl text-xs border space-y-1 ${
                       isWrong
                         ? 'bg-red-50 text-red-950 border-red-200'
                         : 'bg-emerald-50 text-emerald-900 border-emerald-200'
                     }`}
                   >
-                    <strong className={isWrong ? 'text-red-900' : 'text-emerald-950'}>Explicação:</strong>{' '}
-                    {q.explanation}
+                    <p className={`font-bold ${isWrong ? 'text-red-900' : 'text-emerald-950'}`}>Explicação:</p>
+                    <ExpandableText
+                      text={q.explanation}
+                      collapsedLines={2}
+                      tone={isWrong ? 'danger' : 'success'}
+                      className="text-xs leading-relaxed"
+                    />
                   </div>
                 )}
               </div>
@@ -523,23 +533,26 @@ export const QuizView: React.FC<QuizViewProps> = ({
               type="button"
               onClick={handleCalculateScore}
               disabled={!allAnswered}
-              className="px-6 py-3 bg-sky-600 hover:bg-sky-700 disabled:opacity-40 disabled:bg-slate-100 disabled:text-slate-400 text-white font-extrabold text-xs sm:text-sm rounded-xl transition-all flex items-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-sky-600 hover:bg-sky-700 disabled:opacity-40 disabled:bg-slate-100 disabled:text-slate-400 text-white font-extrabold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
             >
-              <span>Enviar Respostas do Quiz</span>
-              <Sparkles className="w-4 h-4" />
+              <span>
+                <span className="sm:hidden">Enviar Respostas</span>
+                <span className="hidden sm:inline">Enviar Respostas do Quiz</span>
+              </span>
+              <Sparkles className="w-4 h-4 shrink-0" />
             </button>
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between w-full gap-3">
-            <div>
+            <div className="min-w-0 flex-1">
               {isPassed ? (
-                <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs sm:text-sm tabular-nums">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex items-start sm:items-center gap-2 text-emerald-800 font-bold text-xs sm:text-sm tabular-nums">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>Parabéns! Sua nota foi {calculatedScore}% — próxima aula liberada conforme as regras da aula.</span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-sky-900 font-bold text-xs sm:text-sm tabular-nums">
-                  <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
+                <div className="flex items-start sm:items-center gap-2 text-sky-900 font-bold text-xs sm:text-sm tabular-nums">
+                  <Sparkles className="w-4 h-4 text-sky-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>Sua nota foi {calculatedScore}% (meta: {passingScorePercentage}%). Você é capaz e consegue — é só tentar mais uma vez!</span>
                 </div>
               )}
@@ -549,9 +562,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
               id="btn-retry-quiz"
               type="button"
               onClick={handleRetry}
-              className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-2 transition-colors cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Refazer Quiz</span>
             </button>
           </div>

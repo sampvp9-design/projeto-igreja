@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CourseModule, StudentLessonProgress } from '../types';
 import { X, CheckCircle2, PlayCircle, Lock, BookOpen, Search, ChevronRight, XCircle, Clock } from 'lucide-react';
-import { getLessonCompletionMode, getLessonStatusInfo, isLessonCompleted } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, isLessonComingSoon, isLessonCompleted } from '../utils/lessonStatus';
 
 interface MobileLessonSelectorProps {
   isOpen: boolean;
@@ -36,8 +36,9 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
       : [];
     return [...directLessons, ...subModuleLessons];
   });
-  const totalCompleted = allLessons.filter(l => isLessonCompleted(l, userProgress[l.id])).length;
-  const progressPercent = Math.round((totalCompleted / (allLessons.length || 1)) * 100);
+  const publishedLessons = getPublishedLessons(allLessons);
+  const totalCompleted = publishedLessons.filter(l => isLessonCompleted(l, userProgress[l.id])).length;
+  const progressPercent = publishedLessons.length > 0 ? Math.round((totalCompleted / publishedLessons.length) * 100) : 0;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center items-center bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200 p-0 sm:p-4">
@@ -55,8 +56,8 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="font-extrabold text-slate-900 text-base truncate">Seletor de Aulas</h3>
-              <p className="text-xs text-slate-700 truncate font-medium">
-                Progresso: <strong className="text-sky-600 font-extrabold">{totalCompleted}/{allLessons.length} Aulas ({progressPercent}%)</strong>
+              <p className="text-xs text-slate-700 truncate font-medium tabular-nums">
+                Progresso: <strong className="text-sky-600 font-extrabold">{totalCompleted}/{publishedLessons.length} ({progressPercent}%)</strong>
               </p>
             </div>
           </div>
@@ -64,7 +65,7 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
           <button
             id="btn-close-mobile-selector"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-all shrink-0 ml-2 cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-full transition-all shrink-0 ml-2 cursor-pointer"
             aria-label="Fechar seletor"
           >
             <X className="w-5 h-5" />
@@ -115,6 +116,8 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
 
                     <div className="p-2 space-y-1.5 bg-white">
                       {filteredLessons.map((les) => {
+                        const comingSoon = isLessonComingSoon(les);
+                        const comingSoonDate = formatComingSoonDate(les.comingSoonDate);
                         const isUnlocked = isLessonUnlocked(les.id);
                         const isSelected = les.id === selectedLessonId;
                         const prog = userProgress[les.id];
@@ -143,15 +146,17 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                               }
                             }}
                             disabled={!isUnlocked}
-                            className={`w-full text-left p-3 transition-all flex items-center justify-between gap-3 rounded-xl border ${
+                            className={`w-full text-left min-h-[52px] px-3 py-2.5 transition-all flex items-center justify-between gap-2.5 rounded-xl border ${
                               isSelected
-                                ? 'bg-sky-50/70 border-sky-400 font-bold shadow-2xs'
+                                ? 'bg-sky-50/80 border-sky-400 font-bold shadow-2xs'
                                 : isUnlocked
                                 ? 'bg-white hover:bg-slate-50 border-slate-200 cursor-pointer'
-                                : 'opacity-50 bg-slate-50/50 border-slate-100 cursor-not-allowed'
+                                : comingSoon
+                                ? 'bg-sky-50/30 border-sky-100 cursor-not-allowed'
+                                : 'opacity-55 bg-slate-50/50 border-slate-100 cursor-not-allowed'
                             }`}
                           >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
                               <div className="shrink-0">
                                 {statusInfo.iconType === 'check' && (
                                   <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -171,35 +176,36 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                               </div>
 
                               <div className="min-w-0 flex-1">
-                                <p className={`text-xs sm:text-sm font-bold truncate ${isSelected ? 'text-sky-950' : 'text-slate-800'}`}>
+                                <p className={`text-xs sm:text-sm font-bold truncate ${isSelected ? 'text-sky-950' : comingSoon && isStudentRole ? 'text-slate-500' : 'text-slate-800'}`}>
                                   {les.title}
                                 </p>
-                                {les.subtitle && (
-                                  <p className="text-[11px] text-slate-700 truncate font-semibold">
-                                    {les.subtitle}
-                                  </p>
-                                )}
-                                <div className="flex items-center gap-2 text-[10px] text-slate-700 mt-1 flex-wrap font-bold">
-                                  <span className="font-bold text-slate-800">{les.durationMinutes} min</span>
-                                  <span className={`font-bold px-1.5 py-0.2 rounded border ${statusInfo.badgeBg} ${statusInfo.badgeText} ${statusInfo.badgeBorder}`}>
-                                    {statusInfo.shortLabel}
-                                  </span>
+                                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 font-medium truncate">
+                                  <span className="tabular-nums">{les.durationMinutes} min</span>
+                                  {statusInfo.shortLabel && (
+                                    <>
+                                      <span>·</span>
+                                      <span className={`font-bold ${statusInfo.badgeText}`}>
+                                        {statusInfo.shortLabel}
+                                      </span>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </div>
 
                             <div className="shrink-0 flex items-center">
                               {isSelected ? (
-                                <span className="text-[10px] sm:text-xs font-extrabold text-sky-600 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-full whitespace-nowrap shadow-2xs">
-                                  Em reprodução
+                                <span className="text-[10px] font-extrabold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                  Atual
+                                </span>
+                              ) : comingSoon ? (
+                                <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                  {comingSoonDate ? comingSoonDate : 'Em Breve'}
                                 </span>
                               ) : isUnlocked ? (
-                                <div className="flex items-center gap-1 text-slate-700 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 transition-colors">
-                                  <span className="hidden sm:inline">{isPasswordLockedPending ? 'Desbloquear' : 'Assistir'}</span>
-                                  <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                                </div>
+                                <ChevronRight className="w-4 h-4 text-slate-400" />
                               ) : (
-                                <span className="text-[10px] font-bold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded whitespace-nowrap">
+                                <span className="text-[10px] font-bold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">
                                   Bloqueado
                                 </span>
                               )}
@@ -238,6 +244,8 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
 
                 <div className="p-2 space-y-1.5 bg-white">
                   {(searchTerm ? filteredLessons : mod.lessons || []).map((les) => {
+                    const comingSoon = isLessonComingSoon(les);
+                    const comingSoonDate = formatComingSoonDate(les.comingSoonDate);
                     const isUnlocked = isLessonUnlocked(les.id);
                     const isSelected = les.id === selectedLessonId;
                     const prog = userProgress[les.id];
@@ -266,16 +274,17 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                           }
                         }}
                         disabled={!isUnlocked}
-                        className={`w-full text-left p-3 transition-all flex items-center justify-between gap-3 rounded-xl border ${
+                        className={`w-full text-left min-h-[52px] px-3 py-2.5 transition-all flex items-center justify-between gap-2.5 rounded-xl border ${
                           isSelected
-                            ? 'bg-sky-50/70 border-sky-400 font-bold shadow-2xs'
+                            ? 'bg-sky-50/80 border-sky-400 font-bold shadow-2xs'
                             : isUnlocked
                             ? 'bg-white hover:bg-slate-50 border-slate-200 cursor-pointer'
-                            : 'opacity-50 bg-slate-50/50 border-slate-100 cursor-not-allowed'
+                            : comingSoon
+                            ? 'bg-sky-50/30 border-sky-100 cursor-not-allowed'
+                            : 'opacity-55 bg-slate-50/50 border-slate-100 cursor-not-allowed'
                         }`}
                       >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {/* Status Icon */}
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div className="shrink-0">
                             {statusInfo.iconType === 'check' && (
                               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -294,38 +303,37 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                             )}
                           </div>
 
-                          {/* Lesson Info */}
                           <div className="min-w-0 flex-1">
-                            <p className={`text-xs sm:text-sm font-bold truncate ${isSelected ? 'text-sky-950' : 'text-slate-800'}`}>
+                            <p className={`text-xs sm:text-sm font-bold truncate ${isSelected ? 'text-sky-950' : comingSoon && isStudentRole ? 'text-slate-500' : 'text-slate-800'}`}>
                               {les.title}
                             </p>
-                            {les.subtitle && (
-                              <p className="text-[11px] text-slate-700 truncate font-semibold">
-                                {les.subtitle}
-                              </p>
-                            )}
-                            <div className="flex items-center gap-2 text-[10px] text-slate-700 mt-1 flex-wrap font-bold">
-                              <span className="font-bold text-slate-800">{les.durationMinutes} min</span>
-                              <span className={`font-bold px-1.5 py-0.2 rounded border ${statusInfo.badgeBg} ${statusInfo.badgeText} ${statusInfo.badgeBorder}`}>
-                                {statusInfo.shortLabel}
-                              </span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 font-medium truncate">
+                              <span className="tabular-nums">{les.durationMinutes} min</span>
+                              {statusInfo.shortLabel && (
+                                <>
+                                  <span>·</span>
+                                  <span className={`font-bold ${statusInfo.badgeText}`}>
+                                    {statusInfo.shortLabel}
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
 
-                        {/* Action Badge */}
                         <div className="shrink-0 flex items-center">
                           {isSelected ? (
-                            <span className="text-[10px] sm:text-xs font-extrabold text-sky-600 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-full whitespace-nowrap shadow-2xs">
-                              Em reprodução
+                            <span className="text-[10px] font-extrabold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                              Atual
+                            </span>
+                          ) : comingSoon ? (
+                            <span className="text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap">
+                              {comingSoonDate ? comingSoonDate : 'Em Breve'}
                             </span>
                           ) : isUnlocked ? (
-                            <div className="flex items-center gap-1 text-slate-700 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 transition-colors">
-                              <span className="hidden sm:inline">{isPasswordLockedPending ? 'Desbloquear' : 'Assistir'}</span>
-                              <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400" />
                           ) : (
-                            <span className="text-[10px] font-bold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded whitespace-nowrap">
+                            <span className="text-[10px] font-bold text-slate-400 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">
                               Bloqueado
                             </span>
                           )}

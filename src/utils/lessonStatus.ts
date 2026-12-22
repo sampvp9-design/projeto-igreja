@@ -1,6 +1,6 @@
 import { Lesson, LessonCompletionMode, StudentLessonProgress } from '../types';
 
-export type LessonProgressStatus = 'LOCKED' | 'PASSWORD_LOCKED' | 'NOT_STARTED' | 'VIDEO_WATCHED' | 'QUIZ_FAILED' | 'APPROVED';
+export type LessonProgressStatus = 'COMING_SOON' | 'LOCKED' | 'PASSWORD_LOCKED' | 'NOT_STARTED' | 'VIDEO_WATCHED' | 'QUIZ_FAILED' | 'APPROVED';
 
 export interface StatusInfo {
   status: LessonProgressStatus;
@@ -15,11 +15,32 @@ export interface StatusInfo {
   quizStatusLabel: string;
 }
 
+export function isLessonComingSoon(lesson?: Pick<Lesson, 'isComingSoon'> | null): boolean {
+  return Boolean(lesson?.isComingSoon);
+}
+
+export function formatComingSoonDate(dateStr?: string | null): string | null {
+  if (!dateStr) return null;
+  const trimmed = dateStr.trim();
+  const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleDateString('pt-BR');
+}
+
+export function getPublishedLessons(lessons: Lesson[] = []): Lesson[] {
+  return lessons.filter((l) => l && !isLessonComingSoon(l));
+}
+
 export function getLessonCompletionMode(lesson?: Pick<Lesson, 'completionMode'> | null): LessonCompletionMode {
   return lesson?.completionMode || 'video_and_quiz';
 }
 
-export function lessonRequiresQuiz(lesson?: Pick<Lesson, 'completionMode'> | null): boolean {
+export function lessonRequiresQuiz(lesson?: Pick<Lesson, 'completionMode' | 'isComingSoon'> | null): boolean {
+  if (isLessonComingSoon(lesson)) return false;
   return getLessonCompletionMode(lesson) === 'video_and_quiz';
 }
 
@@ -27,7 +48,7 @@ export function isLessonCompleted(
   lesson?: Lesson | null,
   prog?: StudentLessonProgress
 ): boolean {
-  if (!lesson) return false;
+  if (!lesson || isLessonComingSoon(lesson)) return false;
   const mode = getLessonCompletionMode(lesson);
   const activityRequired = Boolean(lesson.interactiveActivity?.enabled && lesson.interactiveActivity?.requiredToPass);
   const activityOk = activityRequired ? Boolean(prog?.interactiveActivityPassed) : true;
@@ -47,8 +68,26 @@ export function getLessonStatusInfo(
   passingScorePercentage = 70,
   isPasswordLockedPending = false,
   completionMode: LessonCompletionMode = 'video_and_quiz',
-  lesson?: Pick<Lesson, 'interactiveActivity'>
+  lesson?: Pick<Lesson, 'interactiveActivity' | 'isComingSoon' | 'comingSoonDate'>
 ): StatusInfo {
+  if (isLessonComingSoon(lesson)) {
+    const formattedDate = formatComingSoonDate(lesson?.comingSoonDate);
+    return {
+      status: 'COMING_SOON',
+      label: formattedDate ? `Em Breve · ${formattedDate}` : 'Em Breve',
+      shortLabel: 'Em Breve',
+      badgeBg: 'bg-sky-50/70',
+      badgeText: 'text-sky-800 font-bold',
+      badgeBorder: 'border-sky-200',
+      dotColor: 'bg-sky-400',
+      iconType: 'clock',
+      description: formattedDate
+        ? `Aula em preparação com previsão de liberação para ${formattedDate}. Não bloqueia seu avanço.`
+        : 'Aula em preparação. Ela não conta no progresso nem bloqueia as próximas aulas.',
+      quizStatusLabel: 'Em Breve'
+    };
+  }
+
   if (!isUnlocked) {
     return {
       status: 'LOCKED',
@@ -94,7 +133,7 @@ export function getLessonStatusInfo(
         dotColor: 'bg-emerald-600',
         iconType: 'check',
         description: 'Aula concluída com sucesso! A próxima aula já está liberada.',
-        quizStatusLabel: 'Sem Quiz (Acesso Livre)'
+        quizStatusLabel: 'Concluída'
       };
     }
 
@@ -108,24 +147,22 @@ export function getLessonStatusInfo(
         badgeBorder: 'border-sky-300',
         dotColor: 'bg-sky-600',
         iconType: 'clock',
-        description: 'Aula marcada como concluída! Conclua também a atividade prática obrigatória no teclado para liberar a próxima aula.',
-        quizStatusLabel: 'Sem Quiz (Acesso Livre)'
+        description: 'Conclua a atividade prática no teclado para liberar a próxima aula.',
+        quizStatusLabel: 'Prática Pendente'
       };
     }
 
     return {
       status: 'NOT_STARTED',
-      label: 'Acesso Livre',
-      shortLabel: 'Livre',
-      badgeBg: 'bg-sky-50',
-      badgeText: 'text-sky-800 font-bold',
-      badgeBorder: 'border-sky-200',
+      label: '',
+      shortLabel: '',
+      badgeBg: 'bg-transparent',
+      badgeText: 'text-slate-600',
+      badgeBorder: 'border-transparent',
       dotColor: 'bg-sky-500',
       iconType: 'play',
-      description: activityRequired
-        ? 'Aula de acesso livre. O vídeo é opcional: clique em "Concluir Aula" e finalize a atividade prática obrigatória para avançar.'
-        : 'Aula de acesso livre. Você pode assistir ao vídeo se desejar ou clicar diretamente em "Concluir Aula" para liberar a próxima.',
-      quizStatusLabel: 'Sem Quiz (Acesso Livre)'
+      description: '',
+      quizStatusLabel: ''
     };
   }
 

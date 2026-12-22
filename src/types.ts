@@ -101,6 +101,8 @@ export interface Lesson {
   chordsHighlight?: string[]; // e.g., ['C', 'G', 'Am', 'F']
   quiz: QuizQuestion[];
   completionMode?: LessonCompletionMode; // 'video_and_quiz' (default) | 'video_only' | 'free'
+  isComingSoon?: boolean; // When true, visible as locked 'Em Breve' for students and excluded from progress/certificate
+  comingSoonDate?: string; // Optional YYYY-MM-DD expected release date
   passingScorePercentage?: number; // 0 to 100, default 70
   passwordLockEnabled?: boolean;
   unlockPassword?: string;

@@ -3,7 +3,7 @@ import { User, CourseModule } from '../types';
 import { INITIAL_MODULES } from '../data/mockData';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid, Legend, Cell, PieChart, Pie } from 'recharts';
 import { BarChart2, TrendingUp, Users, Award, BookOpen, Clock, ShieldCheck, AlertTriangle } from 'lucide-react';
-import { isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { getPublishedLessons, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 
 interface PlatformAnalyticsChartProps {
   students: User[];
@@ -20,10 +20,10 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
   subtitle = "Métricas em tempo real de visualização de aulas e aprovação nos quizzes",
   isPastorView = false
 }) => {
-  const allLessons = (modules || []).flatMap(m => [
+  const allLessons = getPublishedLessons((modules || []).flatMap(m => [
     ...(m?.lessons || []),
     ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
-  ]);
+  ]));
 
   // 1. Data per module: completed count and average quiz score
   const moduleChartData = (modules || []).map(mod => {
@@ -31,10 +31,10 @@ export const PlatformAnalyticsChart: React.FC<PlatformAnalyticsChartProps> = ({
     let quizScoreSum = 0;
     let quizCount = 0;
 
-    const modLessons = [
+    const modLessons = getPublishedLessons([
       ...(mod?.lessons || []),
       ...((mod?.subModules || []).flatMap(sm => sm?.lessons || []))
-    ];
+    ]);
 
     modLessons.forEach(les => {
       if (!les?.id) return;

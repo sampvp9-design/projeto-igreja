@@ -8,7 +8,8 @@ import { ClassReportPrintModal } from './ClassReportPrintModal';
 import { INITIAL_MODULES } from '../data/mockData';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme, COURSE_THEMES } from '../utils/courseThemes';
-import { getLessonCompletionMode, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getPublishedLessons, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { ExpandableText } from './ExpandableText';
 
 interface PastorDashboardProps {
   pastorUser: User;
@@ -286,10 +287,10 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
         let totalAffiliatedCompletedLessons = 0;
         let totalAffiliatedQuizzesPassed = 0;
         
-        const allCourseLessons = (modules || INITIAL_MODULES).flatMap(m => [
+        const allCourseLessons = getPublishedLessons((modules || INITIAL_MODULES).flatMap(m => [
           ...(m?.lessons || []),
           ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
-        ]);
+        ]));
 
         const studentEngagementList = affiliatedStudents.map(st => {
           let completedCount = 0;
@@ -1158,20 +1159,21 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                           ...(mod.lessons || []),
                           ...((mod.subModules || []).flatMap(sm => sm.lessons || []))
                         ];
+                        const publishedLessonsList = getPublishedLessons(lessonsList);
                         const filteredLessons = lessonsList.filter(les => {
                           if (!les?.id) return false;
                           const prog = progress[les.id];
-                          if (reportStatus === 'completed') return isLessonCompleted(les, prog) || Boolean(prog?.watchedVideo);
+                          if (reportStatus === 'completed') return !isLessonComingSoon(les) && (isLessonCompleted(les, prog) || Boolean(prog?.watchedVideo));
                           if (reportStatus === 'perfect') return lessonRequiresQuiz(les) && prog?.quizScore === 100;
-                          if (reportStatus === 'pending') return !isLessonCompleted(les, prog);
+                          if (reportStatus === 'pending') return !isLessonComingSoon(les) && !isLessonCompleted(les, prog);
                           return true;
                         });
 
                         let modCompletedCount = 0;
-                        lessonsList.forEach(l => {
+                        publishedLessonsList.forEach(l => {
                           if (l?.id && isLessonCompleted(l, progress[l.id])) modCompletedCount++;
                         });
-                        const modTotal = lessonsList.length;
+                        const modTotal = publishedLessonsList.length;
                         const modPercentage = modTotal > 0 ? Math.round((modCompletedCount / modTotal) * 100) : 0;
 
                         return (
@@ -1197,6 +1199,8 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                               <div className="divide-y divide-slate-200/60 border border-slate-200/60 rounded-xl bg-white overflow-hidden">
                                 {filteredLessons.map((les) => {
                                   const prog = progress[les.id];
+                                  const comingSoon = isLessonComingSoon(les);
+                                  const comingSoonDate = formatComingSoonDate(les.comingSoonDate);
                                   const mode = getLessonCompletionMode(les);
                                   const watched = Boolean(prog?.watchedVideo);
                                   const passed = Boolean(prog?.quizPassed);
@@ -1204,12 +1208,27 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                                   const score = prog?.quizScore ?? 0;
 
                                   return (
-                                    <div key={les.id} className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors">
-                                      <div className="space-y-0.5">
-                                        <p className="font-bold text-xs sm:text-sm text-slate-900">{les.title}</p>
-                                        <p className="text-[11px] text-slate-500">{les.subtitle}</p>
+                                    <div key={les.id} className={`p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${comingSoon ? 'bg-slate-50/80' : 'hover:bg-slate-50/80'}`}>
+                                      <div className="space-y-0.5 min-w-0 flex-1">
+                                        <p className={`font-bold text-xs sm:text-sm break-words ${comingSoon ? 'text-slate-500' : 'text-slate-900'}`}>{les.title}</p>
+                                        {les.subtitle && (
+                                          <ExpandableText
+                                            text={les.subtitle}
+                                            collapsedLines={1}
+                                            minCharsForToggle={80}
+                                            className="text-[11px] text-slate-500 leading-snug"
+                                          />
+                                        )}
                                       </div>
 
+                                      {comingSoon ? (
+                                        <div className="flex items-center shrink-0">
+                                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-sky-50 text-sky-700 border-sky-200 flex items-center gap-1.5 whitespace-nowrap">
+                                            <Clock className="w-3.5 h-3.5" />
+                                            <span>{comingSoonDate ? `Em Breve · ${comingSoonDate}` : 'Em Breve'}</span>
+                                          </span>
+                                        </div>
+                                      ) : (
                                       <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
                                         <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 whitespace-nowrap ${
                                           watched
@@ -1257,6 +1276,7 @@ export const PastorDashboard: React.FC<PastorDashboardProps> = ({
                                           </span>
                                         )}
                                       </div>
+                                      )}
                                     </div>
                                   );
                                 })}

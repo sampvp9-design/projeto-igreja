@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { User, CourseModule } from '../types';
 import { X, CheckCircle2, Award, BookOpen, KeyRound, Clock, UserCheck } from 'lucide-react';
 import { CertificateModal } from './CertificateModal';
-import { getLessonCompletionMode, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getPublishedLessons, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 
 interface StudentReportModalProps {
   isOpen: boolean;
@@ -25,13 +25,14 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
     ...(m?.lessons || []),
     ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
   ]);
+  const publishedLessons = getPublishedLessons(allLessons);
   const progress = student.progress || {};
 
   let totalScore = 0;
   let scoredCount = 0;
   let completedCount = 0;
 
-  allLessons.forEach(les => {
+  publishedLessons.forEach(les => {
     if (!les?.id) return;
     const prog = progress[les.id];
     if (isLessonCompleted(les, prog)) {
@@ -82,7 +83,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center">
             <p className="text-xs font-semibold text-slate-500">Aulas Concluídas</p>
-            <p className="text-2xl font-black text-slate-900 mt-1">{completedCount} / {allLessons.length}</p>
+            <p className="text-2xl font-black text-slate-900 mt-1">{completedCount} / {publishedLessons.length}</p>
           </div>
 
           <div className="bg-sky-50 p-4 rounded-2xl border border-sky-200 text-center">
@@ -99,7 +100,7 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
         </div>
 
         {/* Certificate Completion Badge if 100% */}
-        {completedCount === allLessons.length && allLessons.length > 0 && (
+        {completedCount === publishedLessons.length && publishedLessons.length > 0 && (
           <div className="mb-6 p-4 bg-gradient-to-r from-sky-600 to-sky-500 rounded-2xl text-white flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-white/20 text-white rounded-xl shrink-0">
@@ -130,49 +131,62 @@ export const StudentReportModal: React.FC<StudentReportModalProps> = ({
           <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
             {allLessons.map((les) => {
               const prog = progress[les.id];
+              const comingSoon = isLessonComingSoon(les);
+              const comingSoonDate = formatComingSoonDate(les.comingSoonDate);
               const mode = getLessonCompletionMode(les);
               const isDone = isLessonCompleted(les, prog);
 
               return (
-                <div key={les.id} className="p-3.5 bg-white flex items-center justify-between text-xs gap-3">
+                <div key={les.id} className={`p-3.5 flex items-center justify-between text-xs gap-3 ${comingSoon ? 'bg-slate-50/80' : 'bg-white'}`}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    {isDone ? (
+                    {comingSoon ? (
+                      <Clock className="w-4 h-4 text-sky-500 shrink-0" />
+                    ) : isDone ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     ) : (
                       <Clock className="w-4 h-4 text-slate-300 shrink-0" />
                     )}
-                    <span className="font-semibold text-slate-800 truncate">{les.title}</span>
+                    <span className={`font-semibold truncate ${comingSoon ? 'text-slate-500' : 'text-slate-800'}`}>{les.title}</span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
-                      prog?.watchedVideo
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : mode === 'free'
-                        ? 'bg-sky-50 text-sky-700'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}>
-                      {prog?.watchedVideo ? 'Vídeo OK' : mode === 'free' ? 'Opcional' : 'Pendente'}
-                    </span>
+                  {comingSoon ? (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap bg-sky-50 text-sky-700 border border-sky-200 inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        <span>{comingSoonDate ? `Em Breve · ${comingSoonDate}` : 'Em Breve'}</span>
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                        prog?.watchedVideo
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : mode === 'free'
+                          ? 'bg-sky-50 text-sky-700'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}>
+                        {prog?.watchedVideo ? 'Vídeo OK' : mode === 'free' ? 'Opcional' : 'Pendente'}
+                      </span>
 
-                    {mode === 'free' ? (
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
-                        isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-50 text-sky-800'
-                      }`}>
-                        {isDone ? 'Concluída (Livre)' : 'Acesso Livre'}
-                      </span>
-                    ) : mode === 'video_only' ? (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap bg-sky-50 text-sky-800">
-                        Só Vídeo
-                      </span>
-                    ) : (
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
-                        prog?.quizPassed ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-500'
-                      }`}>
-                        Quiz: {prog?.quizPassed ? `${prog.quizScore}%` : 'Não feito'}
-                      </span>
-                    )}
-                  </div>
+                      {mode === 'free' ? (
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                          isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-50 text-sky-800'
+                        }`}>
+                          {isDone ? 'Concluída (Livre)' : 'Acesso Livre'}
+                        </span>
+                      ) : mode === 'video_only' ? (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap bg-sky-50 text-sky-800">
+                          Só Vídeo
+                        </span>
+                      ) : (
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                          prog?.quizPassed ? 'bg-sky-100 text-sky-900' : 'bg-slate-100 text-slate-500'
+                        }`}>
+                          Quiz: {prog?.quizPassed ? `${prog.quizScore}%` : 'Não feito'}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

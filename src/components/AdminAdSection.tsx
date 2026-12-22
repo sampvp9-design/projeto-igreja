@@ -4,6 +4,7 @@ import { HeartHandshake, Plus, Edit, Trash2, CheckCircle2, XCircle, Sparkles, Yo
 import { extractYouTubeVideoId, formatYouTubeWatchUrl } from '../utils/youtube';
 import { subscribeToAdStats } from '../lib/firebase';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
+import { ExpandableText } from './ExpandableText';
 
 interface AdminAdSectionProps {
   adConfig: AdConfig;
@@ -834,18 +835,22 @@ export const AdminAdSection: React.FC<AdminAdSectionProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {videos.map((vid, idx) => (
               <div key={vid.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black text-slate-400">#{idx + 1}</span>
-                      <span className="font-black text-slate-900 text-sm">{vid.title}</span>
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs font-black text-slate-400 shrink-0 tabular-nums">#{idx + 1}</span>
+                      <span className="font-black text-slate-900 text-sm truncate">{vid.title}</span>
                     </div>
-                    <span className="text-[10px] font-extrabold bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full border border-sky-200">
+                    <span className="text-[10px] font-extrabold bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full border border-sky-200 whitespace-nowrap shrink-0 tabular-nums">
                       Pula em {vid.skipAfterSeconds}s
                     </span>
                   </div>
                   {vid.description && (
-                    <p className="text-xs text-slate-600 line-clamp-2">{vid.description}</p>
+                    <ExpandableText
+                      text={vid.description}
+                      collapsedLines={2}
+                      className="text-xs text-slate-600 leading-relaxed"
+                    />
                   )}
                   <p className="text-[11px] font-mono text-slate-500 truncate">
                     ID YouTube: {vid.youtubeVideoId}

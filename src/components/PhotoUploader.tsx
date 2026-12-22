@@ -19,8 +19,10 @@ interface PhotoUploaderProps {
   aspectRatio?: 'avatar' | '16:9' | '21:9' | 'banner' | 'auto';
   maxWidth?: number;
   maxHeight?: number;
+  maxSizeKb?: number;
   presets?: PhotoPreset[];
   showPresets?: boolean;
+  allowUrlFallback?: boolean;
   placeholderText?: string;
   className?: string;
   helperBadge?: string;
@@ -33,10 +35,12 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
   label = 'Foto / Imagem de Capa',
   description = 'Envie uma foto do seu celular ou computador',
   aspectRatio = '16:9',
-  maxWidth = 1200,
-  maxHeight = 1200,
+  maxWidth,
+  maxHeight,
+  maxSizeKb,
   presets = [],
   showPresets = true,
+  allowUrlFallback = false,
   placeholderText = 'Nenhuma foto selecionada',
   className = '',
   helperBadge
@@ -61,10 +65,15 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
     setIsProcessing(true);
 
     try {
+      const targetW = maxWidth ?? (isAvatar ? 360 : aspectRatio === '21:9' || aspectRatio === 'banner' ? 960 : 800);
+      const targetH = maxHeight ?? (isAvatar ? 360 : aspectRatio === '21:9' || aspectRatio === 'banner' ? 420 : 480);
+      const targetKb = maxSizeKb ?? (isAvatar ? 55 : aspectRatio === '21:9' || aspectRatio === 'banner' ? 95 : 75);
+
       const result = await processImageFile(file, {
-        maxWidth: isAvatar ? 400 : maxWidth,
-        maxHeight: isAvatar ? 400 : maxHeight,
-        quality: 0.85,
+        maxWidth: targetW,
+        maxHeight: targetH,
+        quality: 0.82,
+        maxSizeKb: targetKb,
         squareCrop: isAvatar,
         targetMime: 'image/jpeg'
       });
@@ -155,21 +164,23 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
           )}
         </div>
 
-        {/* URL / Presets Toggle */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsUrlMode(!isUrlMode)}
-            className={`px-2 py-1 text-[10px] font-bold rounded-lg border transition-all flex items-center gap-1 ${
-              isUrlMode 
-                ? 'bg-sky-600 text-white border-sky-600 shadow-xs' 
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <LinkIcon className="w-3 h-3" />
-            <span className="hidden sm:inline">Colar Link</span>
-          </button>
-        </div>
+        {/* Optional URL Fallback Toggle (hidden by default so upload is the primary flow) */}
+        {allowUrlFallback && (
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsUrlMode(!isUrlMode)}
+              className={`px-2 py-1 text-[10px] font-bold rounded-lg border transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                isUrlMode 
+                  ? 'bg-sky-600 text-white border-sky-600 shadow-xs' 
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <LinkIcon className="w-3 h-3" />
+              <span className="hidden sm:inline">Colar Link</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Error Message */}
@@ -180,8 +191,8 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
         </div>
       )}
 
-      {/* URL Input Box (if active) */}
-      {isUrlMode && (
+      {/* URL Input Box (only when explicitly enabled and toggled) */}
+      {allowUrlFallback && isUrlMode && (
         <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-2xl space-y-2 animate-in fade-in">
           <label className="text-xs font-bold text-sky-950 flex items-center gap-1">
             <LinkIcon className="w-3 h-3 text-sky-600" /> Insira o link direto da imagem (URL):

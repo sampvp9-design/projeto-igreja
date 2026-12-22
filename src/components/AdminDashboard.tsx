@@ -14,7 +14,9 @@ import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils
 import { syncModulesWithFirestore, deleteModuleFromFirestore, saveUserToFirestore, RestoreBackupResult } from '../lib/firebase';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl } from '../utils/youtube';
 import { COURSE_THEMES, getCourseTheme } from '../utils/courseThemes';
-import { getLessonCompletionMode, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getPublishedLessons, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { ExpandableText } from './ExpandableText';
+import { PhotoUploader } from './PhotoUploader';
 
 interface AdminDashboardProps {
   adminUser: User;
@@ -167,6 +169,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [lessonPdfEnabled, setLessonPdfEnabled] = useState(true);
   const [lessonModalTab, setLessonModalTab] = useState<'video' | 'quiz' | 'security'>('video');
   const [lessonCompletionMode, setLessonCompletionMode] = useState<LessonCompletionMode>('video_and_quiz');
+  const [lessonIsComingSoon, setLessonIsComingSoon] = useState<boolean>(false);
+  const [lessonComingSoonDate, setLessonComingSoonDate] = useState<string>('');
   const [lessonQuiz, setLessonQuiz] = useState<QuizQuestion[]>([]);
   const [lessonPassingScore, setLessonPassingScore] = useState<number>(70);
   const [lessonPasswordLockEnabled, setLessonPasswordLockEnabled] = useState<boolean>(false);
@@ -214,12 +218,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     ? modules 
     : modules.filter(m => m.professorId === adminUser.id || !m.professorId);
   
-  const allLessons = visibleModules.flatMap(m => {
+  const allLessons = getPublishedLessons(visibleModules.flatMap(m => {
     if (m.subModules && m.subModules.length > 0) {
       return m.subModules.flatMap(sm => sm.lessons || []);
     }
     return m.lessons || [];
-  });
+  }));
 
   // Stats calculations
   const totalStudents = students.length;
@@ -507,6 +511,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setPdfFileName('');
     setLessonPdfEnabled(true);
     setLessonCompletionMode('video_and_quiz');
+    setLessonIsComingSoon(false);
+    setLessonComingSoonDate('');
     setLessonQuiz([createDefaultQuizQuestion()]);
     setLessonPassingScore(70);
     setLessonPasswordLockEnabled(false);
@@ -540,6 +546,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         : 70
     );
     setLessonCompletionMode(lesson.completionMode || 'video_and_quiz');
+    setLessonIsComingSoon(Boolean(lesson.isComingSoon));
+    setLessonComingSoonDate(lesson.comingSoonDate || '');
     setLessonPasswordLockEnabled(Boolean(lesson.passwordLockEnabled));
     setLessonUnlockPassword(lesson.unlockPassword || '');
     setShowLessonUnlockPassword(false);
@@ -712,6 +720,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         pdfSummary: lessonPdfSummary.trim(),
         pdfEnabled: lessonPdfEnabled,
         completionMode: lessonCompletionMode,
+        isComingSoon: lessonIsComingSoon,
+        comingSoonDate: lessonIsComingSoon && lessonComingSoonDate.trim() ? lessonComingSoonDate.trim() : undefined,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -756,6 +766,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         chordsHighlight: ['C', 'G', 'Am', 'F'],
         order: 10,
         completionMode: lessonCompletionMode,
+        isComingSoon: lessonIsComingSoon,
+        comingSoonDate: lessonIsComingSoon && lessonComingSoonDate.trim() ? lessonComingSoonDate.trim() : undefined,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -788,6 +800,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       isEditing
         ? `Aula "${lessonTitle.trim()}" atualizada e salva no sistema com sucesso!`
         : `Nova aula "${lessonTitle.trim()}" criada e salva no sistema com sucesso!`
+    );
+  };
+
+  const handleToggleLessonComingSoon = async (moduleId: string, lesson: Lesson, subModuleId?: string) => {
+    const nextValue = !lesson.isComingSoon;
+    const updated = modules.map(m => {
+      if (m.id !== moduleId) return m;
+      if (subModuleId) {
+        return {
+          ...m,
+          subModules: (m.subModules || []).map(sm =>
+            sm.id === subModuleId
+              ? {
+                  ...sm,
+                  lessons: (sm.lessons || []).map(l =>
+                    l.id === lesson.id
+                      ? { ...l, isComingSoon: nextValue, comingSoonDate: nextValue ? l.comingSoonDate : undefined }
+                      : l
+                  )
+                }
+              : sm
+          )
+        };
+      }
+      return {
+        ...m,
+        lessons: (m.lessons || []).map(l =>
+          l.id === lesson.id
+            ? { ...l, isComingSoon: nextValue, comingSoonDate: nextValue ? l.comingSoonDate : undefined }
+            : l
+        )
+      };
+    });
+    await handleTriggerSaveSystem(
+      updated,
+      nextValue
+        ? `Aula "${lesson.title}" marcada como Em Breve.`
+        : `Aula "${lesson.title}" publicada novamente.`
     );
   };
 
@@ -1765,8 +1815,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           );
                         })()}
                       </div>
-                      <h4 className="font-bold text-slate-900 text-base mt-1">{m.title}</h4>
-                      <p className="text-xs text-slate-500">{m.description}</p>
+                      <h4 className="font-bold text-slate-900 text-base mt-1 break-words">{m.title}</h4>
+                      {m.description && (
+                        <ExpandableText
+                          text={m.description}
+                          collapsedLines={2}
+                          className="text-xs text-slate-500 leading-relaxed"
+                        />
+                      )}
                     </div>
                   </div>
 
@@ -1858,9 +1914,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <Layers className="w-4 h-4" />
                             </div>
 
-                            <div>
-                              <h4 className="font-extrabold text-slate-900 text-sm">{sm.title}</h4>
-                              {sm.description && <p className="text-[11px] text-slate-500">{sm.description}</p>}
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-extrabold text-slate-900 text-sm break-words">{sm.title}</h4>
+                              {sm.description && (
+                                <ExpandableText
+                                  text={sm.description}
+                                  collapsedLines={2}
+                                  className="text-[11px] text-slate-500 leading-snug"
+                                />
+                              )}
                             </div>
                           </div>
 
@@ -1932,13 +1994,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   <div className="p-2 bg-sky-50 text-sky-600 rounded-xl shrink-0 mt-0.5 border border-sky-100">
                                     <Youtube className="w-4 h-4" />
                                   </div>
-                                  <div className="space-y-1">
-                                    <p className="font-bold text-slate-900 text-xs sm:text-sm">{les.title}</p>
-                                    <p className="text-slate-500 text-[11px] font-medium">{les.subtitle}</p>
+                                  <div className="space-y-1 min-w-0 flex-1">
+                                    <p className="font-bold text-slate-900 text-xs sm:text-sm break-words">{les.title}</p>
+                                    {les.subtitle && (
+                                      <ExpandableText
+                                        text={les.subtitle}
+                                        collapsedLines={1}
+                                        minCharsForToggle={85}
+                                        className="text-slate-500 text-[11px] font-medium leading-snug"
+                                      />
+                                    )}
                                     {les.description && (
-                                      <p className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-100 line-clamp-2">
-                                        <strong>Descrição:</strong> {les.description}
-                                      </p>
+                                      <div className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-100 space-y-0.5">
+                                        <span className="font-bold text-slate-700">Descrição:</span>
+                                        <ExpandableText
+                                          text={les.description}
+                                          collapsedLines={2}
+                                          className="text-[11px] text-slate-600 leading-relaxed"
+                                        />
+                                      </div>
                                     )}
                                     <p className="text-slate-500 text-[11px] flex flex-wrap items-center gap-2 pt-0.5 font-medium">
                                       <span>ID YouTube: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
@@ -1955,33 +2029,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-slate-500 text-[11px]">
+                                  {isLessonComingSoon(les) && (
+                                    <span className="inline-flex items-center gap-1 font-bold text-sky-800 whitespace-nowrap">
+                                      <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                      <span>
+                                        Em Breve{formatComingSoonDate(les.comingSoonDate) ? ` · ${formatComingSoonDate(les.comingSoonDate)}` : ''}
+                                      </span>
+                                    </span>
+                                  )}
                                   {les.passwordLockEnabled && (
                                     <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border bg-sky-50 text-sky-900 border-sky-200 whitespace-nowrap">
                                       <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                                       <span>Bloqueada por Senha</span>
                                     </span>
                                   )}
-                                  <span className={`px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border whitespace-nowrap ${
-                                    les.pdfUrl ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'
-                                  }`}>
-                                    <FileText className={`w-3.5 h-3.5 shrink-0 ${les.pdfUrl ? 'text-emerald-600' : 'text-slate-400'}`} />
-                                    <span>{les.pdfUrl ? 'PDF Anexado' : 'Sem PDF'}</span>
-                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleLessonComingSoon(m.id, les, sm.id)}
+                                    className={`min-h-[36px] px-2.5 py-1.5 font-bold rounded-lg transition-colors border flex items-center gap-1 text-[11px] cursor-pointer whitespace-nowrap ${
+                                      isLessonComingSoon(les)
+                                        ? 'bg-sky-600 text-white border-sky-600 hover:bg-sky-700'
+                                        : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:text-sky-800'
+                                    }`}
+                                    title={isLessonComingSoon(les) ? 'Publicar aula agora' : 'Marcar como Em Breve'}
+                                  >
+                                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                                    <span>{isLessonComingSoon(les) ? 'Publicar' : 'Em Breve'}</span>
+                                  </button>
                                   <button
                                     id={`btn-edit-lesson-${les.id}`}
                                     onClick={() => handleOpenEditLessonModal(m.id, les, sm.id)}
-                                    className="px-2.5 py-1.5 bg-white hover:bg-sky-50 text-sky-900 font-bold rounded-lg transition-colors border border-sky-200 flex items-center gap-1.5 text-[11px] cursor-pointer whitespace-nowrap"
+                                    className="min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-sky-50 text-sky-900 font-bold rounded-lg transition-colors border border-sky-200 flex items-center gap-1.5 text-[11px] cursor-pointer whitespace-nowrap"
                                   >
                                     <Pencil className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                                    <span>Editar Aula</span>
+                                    <span>Editar</span>
                                   </button>
                                   <button
                                     id={`btn-delete-lesson-${les.id}`}
                                     onClick={() => handleDeleteLesson(m.id, les.id, les.title)}
-                                    className="px-2 py-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-slate-200 flex items-center gap-1 text-[11px] font-bold cursor-pointer"
+                                    className="min-h-[36px] px-2 py-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-slate-200 flex items-center gap-1 text-[11px] font-bold cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
-                                    <span>Excluir</span>
+                                    <span className="hidden sm:inline">Excluir</span>
                                   </button>
                                 </div>
                               </div>
@@ -2028,13 +2117,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <div className="p-2 bg-sky-50 text-sky-600 rounded-xl shrink-0 mt-0.5 border border-sky-100">
                                 <Youtube className="w-4 h-4" />
                               </div>
-                              <div className="space-y-1">
-                                <p className="font-bold text-slate-900 text-xs sm:text-sm">{les.title}</p>
-                                <p className="text-slate-500 text-[11px] font-medium">{les.subtitle}</p>
+                              <div className="space-y-1 min-w-0 flex-1">
+                                <p className="font-bold text-slate-900 text-xs sm:text-sm break-words">{les.title}</p>
+                                {les.subtitle && (
+                                  <ExpandableText
+                                    text={les.subtitle}
+                                    collapsedLines={1}
+                                    minCharsForToggle={85}
+                                    className="text-slate-500 text-[11px] font-medium leading-snug"
+                                  />
+                                )}
                                 {les.description && (
-                                  <p className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-100 line-clamp-2">
-                                    <strong>Descrição:</strong> {les.description}
-                                  </p>
+                                  <div className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-100 space-y-0.5">
+                                    <span className="font-bold text-slate-700">Descrição:</span>
+                                    <ExpandableText
+                                      text={les.description}
+                                      collapsedLines={2}
+                                      className="text-[11px] text-slate-600 leading-relaxed"
+                                    />
+                                  </div>
                                 )}
                                 <p className="text-slate-500 text-[11px] flex flex-wrap items-center gap-2 pt-0.5 font-medium">
                                   <span>ID YouTube: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">{les.youtubeVideoId || 'Nenhum'}</code></span>
@@ -2051,33 +2152,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 text-slate-500 text-[11px]">
+                              {isLessonComingSoon(les) && (
+                                <span className="inline-flex items-center gap-1 font-bold text-sky-800 whitespace-nowrap">
+                                  <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                  <span>
+                                    Em Breve{formatComingSoonDate(les.comingSoonDate) ? ` · ${formatComingSoonDate(les.comingSoonDate)}` : ''}
+                                  </span>
+                                </span>
+                              )}
                               {les.passwordLockEnabled && (
                                 <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border bg-sky-50 text-sky-900 border-sky-200 whitespace-nowrap">
                                   <Lock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                                   <span>Bloqueada por Senha</span>
                                 </span>
                               )}
-                              <span className={`px-2.5 py-1 rounded-lg flex items-center gap-1 font-semibold border whitespace-nowrap ${
-                                les.pdfUrl ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'
-                              }`}>
-                                <FileText className={`w-3.5 h-3.5 shrink-0 ${les.pdfUrl ? 'text-emerald-600' : 'text-slate-400'}`} />
-                                <span>{les.pdfUrl ? 'PDF Anexado' : 'Sem PDF'}</span>
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleLessonComingSoon(m.id, les)}
+                                className={`min-h-[36px] px-2.5 py-1.5 font-bold rounded-lg transition-colors border flex items-center gap-1 text-[11px] cursor-pointer whitespace-nowrap ${
+                                  isLessonComingSoon(les)
+                                    ? 'bg-sky-600 text-white border-sky-600 hover:bg-sky-700'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:text-sky-800'
+                                }`}
+                                title={isLessonComingSoon(les) ? 'Publicar aula agora' : 'Marcar como Em Breve'}
+                              >
+                                <Clock className="w-3.5 h-3.5 shrink-0" />
+                                <span>{isLessonComingSoon(les) ? 'Publicar' : 'Em Breve'}</span>
+                              </button>
                               <button
                                 id={`btn-edit-lesson-${les.id}`}
                                 onClick={() => handleOpenEditLessonModal(m.id, les)}
-                                className="px-2.5 py-1.5 bg-white hover:bg-sky-50 text-sky-900 font-bold rounded-lg transition-colors border border-sky-200 flex items-center gap-1.5 text-[11px] cursor-pointer whitespace-nowrap"
+                                className="min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-sky-50 text-sky-900 font-bold rounded-lg transition-colors border border-sky-200 flex items-center gap-1.5 text-[11px] cursor-pointer whitespace-nowrap"
                               >
                                 <Pencil className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                                <span>Editar Aula</span>
+                                <span>Editar</span>
                               </button>
                               <button
                                 id={`btn-delete-lesson-${les.id}`}
                                 onClick={() => handleDeleteLesson(m.id, les.id, les.title)}
-                                className="px-2 py-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-slate-200 flex items-center gap-1 text-[11px] font-bold cursor-pointer"
+                                className="min-h-[36px] px-2 py-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors border border-slate-200 flex items-center gap-1 text-[11px] font-bold cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                                <span>Excluir</span>
+                                <span className="hidden sm:inline">Excluir</span>
                               </button>
                             </div>
                           </div>
@@ -2465,28 +2581,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Foto de Capa do Curso (URL):</label>
-                    <input
-                      type="url"
+                  <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                    <PhotoUploader
                       value={newModuleCoverImage}
-                      onChange={(e) => setNewModuleCoverImage(e.target.value)}
-                      placeholder="Ex: https://images.unsplash.com/photo-..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
+                      onChange={(val) => setNewModuleCoverImage(val)}
+                      onRemove={() => setNewModuleCoverImage('')}
+                      label="Foto de Capa do Curso"
+                      description="Envie a capa direto do celular ou computador."
+                      aspectRatio="16:9"
+                      maxSizeKb={75}
                     />
-                    <span className="text-[10px] text-slate-400 mt-0.5 block">Recomendado proporção vertical 3:4 ou similar.</span>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Banner de Fundo / Backdrop (URL):</label>
-                    <input
-                      type="url"
+                  <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                    <PhotoUploader
                       value={newModuleBackdropImage}
-                      onChange={(e) => setNewModuleBackdropImage(e.target.value)}
-                      placeholder="Ex: https://images.unsplash.com/photo-..."
-                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-sky-600"
+                      onChange={(val) => setNewModuleBackdropImage(val)}
+                      onRemove={() => setNewModuleBackdropImage('')}
+                      label="Banner de Fundo do Curso"
+                      description="Envie o banner widescreen direto do seu dispositivo."
+                      aspectRatio="21:9"
+                      maxSizeKb={95}
                     />
-                    <span className="text-[10px] text-slate-400 mt-0.5 block">Recomendado proporção widescreen 16:9.</span>
                   </div>
                 </div>
 
@@ -2828,6 +2944,60 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="Escreva uma orientação completa sobre os tópicos da aula, trechos de cifras, dicas harmônicas e orientações para o culto de louvor..."
                       className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600 outline-none resize-none"
                     />
+                  </div>
+
+                  {/* Disponibilidade: Em Breve */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Clock className={`w-4 h-4 shrink-0 ${lessonIsComingSoon ? 'text-sky-600' : 'text-slate-400'}`} />
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-xs sm:text-sm text-slate-900">Marcar aula como &ldquo;Em Breve&rdquo;</h4>
+                          <p className="text-[11px] text-slate-600 leading-snug">
+                            Visível e bloqueada para alunos, sem contar no progresso nem travar próximas aulas.
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        id="toggle-admin-lesson-coming-soon"
+                        type="button"
+                        role="switch"
+                        aria-checked={lessonIsComingSoon}
+                        onClick={() => setLessonIsComingSoon(prev => !prev)}
+                        className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${
+                          lessonIsComingSoon ? 'bg-sky-600' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                            lessonIsComingSoon ? 'translate-x-5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                    {lessonIsComingSoon && (
+                      <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <label htmlFor="input-admin-coming-soon-date" className="text-xs font-bold text-slate-700 whitespace-nowrap shrink-0">
+                          Data prevista (opcional):
+                        </label>
+                        <input
+                          id="input-admin-coming-soon-date"
+                          type="date"
+                          value={lessonComingSoonDate}
+                          onChange={e => setLessonComingSoonDate(e.target.value)}
+                          className="w-full sm:w-auto bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 min-h-[40px]"
+                        />
+                        {lessonComingSoonDate && (
+                          <button
+                            type="button"
+                            onClick={() => setLessonComingSoonDate('')}
+                            className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer self-start sm:self-center whitespace-nowrap"
+                          >
+                            Limpar data
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Regra de Conclusão e Liberação */}

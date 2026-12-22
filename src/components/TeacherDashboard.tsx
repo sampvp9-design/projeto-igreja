@@ -5,15 +5,16 @@ import {
   FileText, Music, Sparkles, HelpCircle, Layers, FolderPlus, 
   ArrowUp, ArrowDown, Copy, Search, Eye, CheckCircle2, RefreshCw, 
   Palette, BookOpen, AlertCircle, Play, Film, Check, X, AlertTriangle,
-  KeyRound, ShieldCheck
+  KeyRound, ShieldCheck, Clock
 } from 'lucide-react';
 import { TeacherLessonModal } from './TeacherLessonModal';
 import { TeacherCourseModal } from './TeacherCourseModal';
 import { TeacherPastorAuthorization } from './TeacherPastorAuthorization';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme } from '../utils/courseThemes';
-import { getLessonCompletionMode, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, isLessonComingSoon, lessonRequiresQuiz } from '../utils/lessonStatus';
 import { saveAllModulesToFirestore } from '../lib/firebase';
+import { ExpandableText } from './ExpandableText';
 
 interface TeacherDashboardProps {
   currentUser: User;
@@ -343,6 +344,38 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
     setIsLessonModalOpen(false);
   };
 
+  const handleToggleLessonComingSoon = (courseId: string, lessonId: string, subModuleId?: string) => {
+    const updated = modules.map(m => {
+      if (m.id !== courseId) return m;
+      if (subModuleId) {
+        return {
+          ...m,
+          subModules: (m.subModules || []).map(sm =>
+            sm.id === subModuleId
+              ? {
+                  ...sm,
+                  lessons: (sm.lessons || []).map(l =>
+                    l.id === lessonId
+                      ? { ...l, isComingSoon: !l.isComingSoon, comingSoonDate: l.isComingSoon ? undefined : l.comingSoonDate }
+                      : l
+                  )
+                }
+              : sm
+          )
+        };
+      }
+      return {
+        ...m,
+        lessons: (m.lessons || []).map(l =>
+          l.id === lessonId
+            ? { ...l, isComingSoon: !l.isComingSoon, comingSoonDate: l.isComingSoon ? undefined : l.comingSoonDate }
+            : l
+        )
+      };
+    });
+    updateAndSyncModules(updated);
+  };
+
   const handleConfirmDeleteLesson = () => {
     if (!lessonToDelete) return;
     const { courseId, lessonId, subModuleId } = lessonToDelete;
@@ -639,18 +672,20 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         {course.title}
                       </h2>
 
-                      <p className="text-xs text-slate-500 line-clamp-2">
-                        {course.description || 'Sem descrição cadastrada.'}
-                      </p>
+                      <ExpandableText
+                        text={course.description || 'Sem descrição cadastrada.'}
+                        collapsedLines={2}
+                        className="text-xs text-slate-500 leading-relaxed"
+                      />
 
                       <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-600 font-semibold">
-                        <span className="flex items-center gap-1 text-slate-700">
-                          <Layers className="w-3.5 h-3.5 text-sky-600" />
+                        <span className="flex items-center gap-1 text-slate-700 tabular-nums">
+                          <Layers className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                           <strong>{subModules.length}</strong> {subModules.length === 1 ? 'módulo' : 'módulos'}
                         </span>
                         <span className="text-slate-300">•</span>
-                        <span className="flex items-center gap-1 text-slate-700">
-                          <Video className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="flex items-center gap-1 text-slate-700 tabular-nums">
+                          <Video className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <strong>{courseTotalLessons}</strong> {courseTotalLessons === 1 ? 'aula' : 'aulas'}
                         </span>
                       </div>
@@ -658,19 +693,19 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                   </div>
 
                   {/* Course Action Buttons */}
-                  <div className="flex flex-wrap items-center gap-2 self-end lg:self-center">
+                  <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-end lg:self-center">
                     <button
                       onClick={() => handleOpenEditCourse(course)}
-                      className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5"
+                      className="min-h-[40px] px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                       title="Editar Detalhes do Curso (Capa, Tema, Preço, Categoria)"
                     >
-                      <Edit className="w-3.5 h-3.5 text-sky-600" />
+                      <Edit className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                       <span>Editar Curso</span>
                     </button>
 
                     <button
                       onClick={() => handleDuplicateCourse(course)}
-                      className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all"
+                      className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all cursor-pointer shrink-0"
                       title="Duplicar Curso"
                     >
                       <Copy className="w-4 h-4" />
@@ -678,7 +713,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
                     <button
                       onClick={() => setCourseToDelete({ id: course.id, title: course.title })}
-                      className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-all"
+                      className="w-10 h-10 flex items-center justify-center text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-all cursor-pointer shrink-0"
                       title="Excluir Curso"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -686,14 +721,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
                     <button
                       onClick={() => setExpandedCourseId(isExpanded ? null : course.id)}
-                      className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 ${
+                      className={`min-h-[40px] px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                         isExpanded
                           ? 'bg-sky-600 text-white shadow-xs'
                           : 'bg-sky-50 text-sky-700 hover:bg-sky-100'
                       }`}
                     >
-                      <span>{isExpanded ? 'Ocultar Estrutura' : 'Gerenciar Conteúdos & Aulas'}</span>
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      <span>{isExpanded ? 'Ocultar Estrutura' : 'Gerenciar Aulas'}</span>
+                      {isExpanded ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
                     </button>
                   </div>
                 </div>
@@ -760,7 +795,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                         <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
                                       </span>
                                     )}
-                                    {(() => {
+                                    {isLessonComingSoon(lesson) ? (
+                                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-800 whitespace-nowrap">
+                                        <Clock className="w-3 h-3 text-sky-600 shrink-0" />
+                                        <span>
+                                          Em Breve{formatComingSoonDate(lesson.comingSoonDate) ? ` · ${formatComingSoonDate(lesson.comingSoonDate)}` : ''}
+                                        </span>
+                                      </span>
+                                    ) : (() => {
                                       const mode = getLessonCompletionMode(lesson);
                                       if (mode === 'free') {
                                         return (
@@ -789,11 +831,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-1.5 self-end sm:self-center">
+                              <div className="flex flex-wrap items-center gap-1.5 self-stretch sm:self-center justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleLessonComingSoon(course.id, lesson.id)}
+                                  className={`min-h-[36px] px-2.5 py-1.5 text-[11px] font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap border ${
+                                    isLessonComingSoon(lesson)
+                                      ? 'bg-sky-600 text-white border-sky-600 hover:bg-sky-700'
+                                      : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:text-sky-800'
+                                  }`}
+                                  title={isLessonComingSoon(lesson) ? 'Publicar aula agora' : 'Marcar aula como Em Breve'}
+                                >
+                                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                                  <span>{isLessonComingSoon(lesson) ? 'Publicar' : 'Em Breve'}</span>
+                                </button>
                                 <button
                                   disabled={lIndex === 0}
                                   onClick={() => handleMoveLesson(course.id, lIndex, 'up')}
-                                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30"
+                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30 cursor-pointer"
                                   title="Mover Aula para Cima"
                                 >
                                   <ArrowUp className="w-3.5 h-3.5" />
@@ -801,21 +856,21 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                 <button
                                   disabled={lIndex === directLessons.length - 1}
                                   onClick={() => handleMoveLesson(course.id, lIndex, 'down')}
-                                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30"
+                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30 cursor-pointer"
                                   title="Mover Aula para Baixo"
                                 >
                                   <ArrowDown className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => handleOpenEditLesson(course.id, lesson)}
-                                  className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-1"
+                                  className="min-h-[36px] px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
                                 >
-                                  <Edit className="w-3.5 h-3.5 text-sky-600" />
+                                  <Edit className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                                   <span>Editar</span>
                                 </button>
                                 <button
                                   onClick={() => setLessonToDelete({ courseId: course.id, lessonId: lesson.id, title: lesson.title })}
-                                  className="p-1.5 text-rose-500 hover:bg-rose-100 rounded-lg transition-colors"
+                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-rose-500 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer"
                                   title="Excluir Aula"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1011,7 +1066,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                                   <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
                                                 </span>
                                               )}
-                                              {(() => {
+                                              {isLessonComingSoon(lesson) ? (
+                                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-800 whitespace-nowrap">
+                                                  <Clock className="w-3 h-3 text-sky-600 shrink-0" />
+                                                  <span>
+                                                    Em Breve{formatComingSoonDate(lesson.comingSoonDate) ? ` · ${formatComingSoonDate(lesson.comingSoonDate)}` : ''}
+                                                  </span>
+                                                </span>
+                                              ) : (() => {
                                                 const mode = getLessonCompletionMode(lesson);
                                                 if (mode === 'free') {
                                                   return (
@@ -1040,11 +1102,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                           </div>
                                         </div>
 
-                                        <div className="flex items-center gap-1.5 self-end sm:self-center">
+                                        <div className="flex flex-wrap items-center gap-1.5 self-stretch sm:self-center justify-end">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleToggleLessonComingSoon(course.id, lesson.id, subMod.id)}
+                                            className={`min-h-[36px] px-2.5 py-1.5 text-[11px] font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap border ${
+                                              isLessonComingSoon(lesson)
+                                                ? 'bg-sky-600 text-white border-sky-600 hover:bg-sky-700'
+                                                : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:text-sky-800'
+                                            }`}
+                                            title={isLessonComingSoon(lesson) ? 'Publicar aula agora' : 'Marcar aula como Em Breve'}
+                                          >
+                                            <Clock className="w-3.5 h-3.5 shrink-0" />
+                                            <span>{isLessonComingSoon(lesson) ? 'Publicar' : 'Em Breve'}</span>
+                                          </button>
                                           <button
                                             disabled={lIndex === 0}
                                             onClick={() => handleMoveLesson(course.id, lIndex, 'up', subMod.id)}
-                                            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30"
+                                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30 cursor-pointer"
                                             title="Mover Aula para Cima"
                                           >
                                             <ArrowUp className="w-3.5 h-3.5" />
@@ -1052,7 +1127,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                           <button
                                             disabled={lIndex === (subMod.lessons?.length || 0) - 1}
                                             onClick={() => handleMoveLesson(course.id, lIndex, 'down', subMod.id)}
-                                            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30"
+                                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg disabled:opacity-30 cursor-pointer"
                                             title="Mover Aula para Baixo"
                                           >
                                             <ArrowDown className="w-3.5 h-3.5" />
@@ -1060,15 +1135,15 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
                                           <button
                                             onClick={() => handleOpenEditLesson(course.id, lesson, subMod.id)}
-                                            className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-1"
+                                            className="min-h-[36px] px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
                                           >
-                                            <Edit className="w-3.5 h-3.5 text-sky-600" />
-                                            <span>Editar Aula</span>
+                                            <Edit className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                            <span>Editar</span>
                                           </button>
 
                                           <button
                                             onClick={() => setLessonToDelete({ courseId: course.id, lessonId: lesson.id, subModuleId: subMod.id, title: lesson.title })}
-                                            className="p-1.5 text-rose-500 hover:bg-rose-100 rounded-lg transition-colors"
+                                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-rose-500 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer"
                                             title="Excluir Aula"
                                           >
                                             <Trash2 className="w-3.5 h-3.5" />

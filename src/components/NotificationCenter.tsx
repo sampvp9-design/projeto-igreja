@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { AppNotification } from '../types';
-import { Bell, CheckCheck, AlertTriangle, Church, ChevronRight, X, Info, Check, Maximize2, Minimize2 } from 'lucide-react';
+import { Bell, CheckCheck, AlertTriangle, Church, ChevronRight, X, Info, Check } from 'lucide-react';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
+import { ExpandableText } from './ExpandableText';
 
 interface NotificationCenterProps {
   notifications: AppNotification[];
@@ -18,7 +19,6 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [filter, setFilter] = useState<'all' | 'unread' | 'access'>('all');
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -27,13 +27,6 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     if (filter === 'access') return n.type === 'access_expiration';
     return true;
   });
-
-  const toggleExpand = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setExpandedIds(prev =>
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-    );
-  };
 
   const getNotificationIcon = (type: AppNotification['type']) => {
     switch (type) {
@@ -152,61 +145,45 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             {/* Notification List */}
             <div className="flex-1 max-h-80 overflow-y-auto divide-y divide-slate-100">
               {filteredNotifications.length > 0 ? (
-                filteredNotifications.map((notif) => {
-                  const isExpanded = expandedIds.includes(notif.id);
-                  return (
-                    <div
-                      key={notif.id}
-                      className={`p-4 transition-colors relative flex items-start gap-3 ${
-                        notif.read ? 'bg-white opacity-85 hover:opacity-100' : 'bg-sky-50/50 hover:bg-sky-50/90'
-                      }`}
-                    >
-                      {!notif.read && (
-                        <span className="absolute top-4 right-3 w-2 h-2 rounded-full bg-sky-500" />
-                      )}
+                filteredNotifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className={`p-3.5 sm:p-4 transition-colors relative flex items-start gap-3 ${
+                      notif.read ? 'bg-white opacity-85 hover:opacity-100' : 'bg-sky-50/50 hover:bg-sky-50/90'
+                    }`}
+                  >
+                    {!notif.read && (
+                      <span className="absolute top-4 right-3 w-2 h-2 rounded-full bg-sky-500" />
+                    )}
 
-                      {getNotificationIcon(notif.type)}
+                    {getNotificationIcon(notif.type)}
 
-                      <div className="flex-1 min-w-0 pr-2">
-                        <div className="flex items-center justify-between gap-1 mb-0.5">
-                          <h5 className="font-extrabold text-xs text-slate-900 truncate">{notif.title}</h5>
-                          <span className="text-[10px] text-slate-400 font-medium shrink-0">{notif.createdAt}</span>
-                        </div>
-                        
-                        <p className={`text-[11px] text-slate-600 leading-relaxed ${isExpanded ? '' : 'line-clamp-2'}`}>
-                          {notif.message}
-                        </p>
+                    <div className="flex-1 min-w-0 pr-2">
+                      <div className="flex items-center justify-between gap-2 mb-0.5 min-w-0">
+                        <h5 className="font-extrabold text-xs text-slate-900 truncate">{notif.title}</h5>
+                        <span className="text-[10px] text-slate-400 font-medium shrink-0 whitespace-nowrap tabular-nums">{notif.createdAt}</span>
+                      </div>
 
-                        {/* Action buttons bar: Ampliar, Marcar como lida, Ação específica */}
+                      <ExpandableText
+                        text={notif.message}
+                        collapsedLines={2}
+                        className="text-[11px] text-slate-600 leading-relaxed"
+                      />
+
+                      {/* Action buttons bar */}
+                      {(!notif.read || notif.actionLabel) && (
                         <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100/80 gap-2 flex-wrap">
                           <div className="flex items-center gap-2">
-                            <button
-                              onClick={(e) => toggleExpand(notif.id, e)}
-                              className="text-[10px] font-bold text-slate-500 hover:text-slate-900 flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded transition-colors"
-                            >
-                              {isExpanded ? (
-                                <>
-                                  <Minimize2 className="w-3 h-3" />
-                                  <span>Recolher</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Maximize2 className="w-3 h-3" />
-                                  <span>Ampliar</span>
-                                </>
-                              )}
-                            </button>
-
                             {!notif.read && (
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onMarkAsRead(notif.id);
                                 }}
-                                className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded transition-colors"
+                                className="min-h-[32px] text-[10px] font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                                 title="Marcar apenas esta mensagem como lida"
                               >
-                                <Check className="w-3 h-3" />
+                                <Check className="w-3 h-3 shrink-0" />
                                 <span>Marcar Lida</span>
                               </button>
                             )}
@@ -222,17 +199,17 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                                 }
                                 setIsOpen(false);
                               }}
-                              className="px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-extrabold rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
+                              className="min-h-[32px] px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-extrabold rounded-lg transition-colors flex items-center gap-1 shadow-2xs cursor-pointer whitespace-nowrap"
                             >
                               <span>{notif.actionLabel}</span>
-                              <ChevronRight className="w-3 h-3" />
+                              <ChevronRight className="w-3 h-3 shrink-0" />
                             </button>
                           )}
                         </div>
-                      </div>
+                      )}
                     </div>
-                  );
-                })
+                  </div>
+                ))
               ) : (
                 <div className="p-8 text-center text-slate-400 text-xs">
                   <Info className="w-8 h-8 mx-auto mb-2 text-slate-300" />

@@ -3,6 +3,7 @@ import { User, CourseModule } from '../types';
 import { X, Printer, Award, ShieldCheck, Sparkles, Share2, Church, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
+import { getPublishedLessons } from '../utils/lessonStatus';
 
 interface CertificateModalProps {
   isOpen: boolean;
@@ -61,8 +62,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   const totalLessons = (modules || []).reduce(
     (acc, m) =>
       acc +
-      (m?.lessons?.length || 0) +
-      ((m?.subModules || []).reduce((sAcc, sm) => sAcc + (sm?.lessons?.length || 0), 0)),
+      getPublishedLessons(m?.lessons || []).length +
+      ((m?.subModules || []).reduce((sAcc, sm) => sAcc + getPublishedLessons(sm?.lessons || []).length, 0)),
     0
   );
 

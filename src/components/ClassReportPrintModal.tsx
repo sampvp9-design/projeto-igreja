@@ -1,7 +1,7 @@
 import React from 'react';
 import { User, CourseModule, StudentLessonProgress } from '../types';
 import { X, Printer, Church, Users, Award, BookOpen, Clock, Calendar, CheckCircle, AlertTriangle } from 'lucide-react';
-import { isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { getPublishedLessons, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
 
 interface ClassReportPrintModalProps {
   isOpen: boolean;
@@ -22,10 +22,10 @@ export const ClassReportPrintModal: React.FC<ClassReportPrintModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const allLessons = (modules || []).flatMap(m => [
+  const allLessons = getPublishedLessons((modules || []).flatMap(m => [
     ...(m?.lessons || []),
     ...((m?.subModules || []).flatMap(sm => sm?.lessons || []))
-  ]);
+  ]));
   const totalLessonsCount = allLessons.length;
 
   // Calculations for stats
