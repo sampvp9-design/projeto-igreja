@@ -9,7 +9,8 @@ import { CertificateModal } from './CertificateModal';
 import { AdModal } from './AdModal';
 import { OfferingModal } from './OfferingModal';
 import { DEFAULT_AD_CONFIG } from '../utils/adDefaults';
-import { formatComingSoonDate, getCertificateMilestoneState, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz, sanitizeBadgeHexColor } from '../utils/lessonStatus';
+import { formatComingSoonDate, getCertificateMilestoneState, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz, sanitizeBadgeHexColor, sanitizeSafeExternalUrl } from '../utils/lessonStatus';
+import { LessonGameLogo } from './LessonGameLogo';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { extractYouTubeVideoId } from '../utils/youtube';
 import { ProtectedVideoPlayer } from './ProtectedVideoPlayer';
@@ -1386,6 +1387,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                 </div>
                               )}
                             </div>
+                          </div>
+                        );
+                      })()}
+
+                      {/* External Mini-Game Task: student sees only the cute clickable logo */}
+                      {(() => {
+                        const isUnlocked = isLessonUnlocked(selectedLesson.id);
+                        const safeGameUrl = selectedLesson.gameTask?.enabled
+                          ? sanitizeSafeExternalUrl(selectedLesson.gameTask.url)
+                          : null;
+                        if (!isUnlocked || !safeGameUrl) return null;
+                        return (
+                          <div className="pt-1 flex justify-center">
+                            <LessonGameLogo url={safeGameUrl} size="md" />
                           </div>
                         );
                       })()}

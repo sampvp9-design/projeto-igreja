@@ -90,6 +90,11 @@ export interface LessonBadge {
   color: string; // Hex color string e.g. '#0284c7'
 }
 
+export interface LessonGameTask {
+  enabled: boolean;
+  url: string;
+}
+
 export interface Lesson {
   id: string;
   moduleId: string;
@@ -109,8 +114,9 @@ export interface Lesson {
   completionMode?: LessonCompletionMode; // 'video_and_quiz' (default) | 'video_only' | 'free'
   isComingSoon?: boolean; // When true, visible as locked 'Em Breve' for students and excluded from progress/certificate
   comingSoonDate?: string; // Optional YYYY-MM-DD expected release date
-  customBadges?: LessonBadge[]; // Admin-configured custom badges (phrase + color) shown on this lesson
+  customBadges?: LessonBadge[]; // Custom badges (phrase + color) configured by admin or professor
   isCertificateMilestone?: boolean; // When true, completing published lessons up to this lesson unlocks the certificate while allowing extra lessons after it
+  gameTask?: LessonGameTask; // External mini-game link rendered as a cute clickable game logo for students
   passingScorePercentage?: number; // 0 to 100, default 70
   passwordLockEnabled?: boolean;
   unlockPassword?: string;

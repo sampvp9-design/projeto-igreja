@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { User, CourseModule, CourseSubModule, Lesson, LessonBadge, LessonCompletionMode, UserRole, QuizQuestion, StudentLessonProgress, PastorCode, AppThemeConfig, CourseThemeId, AdConfig, OfferingRecord } from '../types';
-import { Shield, Users, BookOpen, Award, Search, Filter, Plus, Edit, Trash2, Eye, EyeOff, CheckCircle2, KeyRound, BarChart2, TrendingUp, Sparkles, Youtube, FileText, Upload, FileUp, FileCheck, Pencil, Paperclip, X, Phone, UserCheck, Check, Church, Clock, Printer, Save, RefreshCw, CloudUpload, AlertCircle, ArrowUp, ArrowDown, ListOrdered, Palette, Layers, FolderPlus, HeartHandshake, Database, HelpCircle, Lock } from 'lucide-react';
+import { User, CourseModule, CourseSubModule, Lesson, LessonBadge, LessonGameTask, LessonCompletionMode, UserRole, QuizQuestion, StudentLessonProgress, PastorCode, AppThemeConfig, CourseThemeId, AdConfig, OfferingRecord } from '../types';
+import { Shield, Users, BookOpen, Award, Search, Filter, Plus, Edit, Trash2, Eye, EyeOff, CheckCircle2, KeyRound, BarChart2, TrendingUp, Sparkles, Youtube, FileText, Upload, FileUp, FileCheck, Pencil, Paperclip, X, Phone, UserCheck, Check, Church, Clock, Printer, Save, RefreshCw, CloudUpload, AlertCircle, ArrowUp, ArrowDown, ListOrdered, Palette, Layers, FolderPlus, HeartHandshake, Database, HelpCircle, Lock, Gamepad2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid } from 'recharts';
 import { StudentReportModal } from './StudentReportModal';
 import { ClassReportPrintModal } from './ClassReportPrintModal';
@@ -11,11 +11,12 @@ import { AdminBackupSection } from './AdminBackupSection';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { LocalQuizSmartImporter } from './LocalQuizSmartImporter';
 import { LessonBadgeEditor } from './LessonBadgeEditor';
+import { LessonGameTaskEditor } from './LessonGameTaskEditor';
 import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils/localQuizParser';
 import { syncModulesWithFirestore, deleteModuleFromFirestore, saveUserToFirestore, RestoreBackupResult } from '../lib/firebase';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl } from '../utils/youtube';
 import { COURSE_THEMES, getCourseTheme } from '../utils/courseThemes';
-import { formatComingSoonDate, getLessonCompletionMode, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz, sanitizeBadgeHexColor } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz, sanitizeBadgeHexColor, sanitizeSafeExternalUrl } from '../utils/lessonStatus';
 import { ExpandableText } from './ExpandableText';
 import { PhotoUploader } from './PhotoUploader';
 
@@ -174,6 +175,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [lessonComingSoonDate, setLessonComingSoonDate] = useState<string>('');
   const [lessonCustomBadges, setLessonCustomBadges] = useState<LessonBadge[]>([]);
   const [lessonIsCertificateMilestone, setLessonIsCertificateMilestone] = useState<boolean>(false);
+  const [lessonGameTask, setLessonGameTask] = useState<LessonGameTask>({ enabled: false, url: '' });
   const [lessonQuiz, setLessonQuiz] = useState<QuizQuestion[]>([]);
   const [lessonPassingScore, setLessonPassingScore] = useState<number>(70);
   const [lessonPasswordLockEnabled, setLessonPasswordLockEnabled] = useState<boolean>(false);
@@ -518,6 +520,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLessonComingSoonDate('');
     setLessonCustomBadges([]);
     setLessonIsCertificateMilestone(false);
+    setLessonGameTask({ enabled: false, url: '' });
     setLessonQuiz([createDefaultQuizQuestion()]);
     setLessonPassingScore(70);
     setLessonPasswordLockEnabled(false);
@@ -563,6 +566,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         : []
     );
     setLessonIsCertificateMilestone(Boolean(lesson.isCertificateMilestone));
+    setLessonGameTask({
+      enabled: Boolean(lesson.gameTask?.enabled),
+      url: lesson.gameTask?.url || ''
+    });
     setLessonPasswordLockEnabled(Boolean(lesson.passwordLockEnabled));
     setLessonUnlockPassword(lesson.unlockPassword || '');
     setShowLessonUnlockPassword(false);
@@ -703,6 +710,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
 
+    const safeGameUrl = sanitizeSafeExternalUrl(lessonGameTask.url);
+    if (lessonGameTask.enabled && !safeGameUrl) {
+      setLessonFormError('Informe um link válido (começando com http:// ou https://) para o joguinho ou desative a opção.');
+      setLessonModalTab('video');
+      return;
+    }
+    const resolvedGameTask: LessonGameTask | undefined =
+      lessonGameTask.enabled && safeGameUrl
+        ? { enabled: true, url: safeGameUrl }
+        : undefined;
+
     setLessonFormError(null);
 
     // Accurately extract YouTube Video ID or allow completely empty video
@@ -756,6 +774,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         comingSoonDate: lessonIsComingSoon && lessonComingSoonDate.trim() ? lessonComingSoonDate.trim() : undefined,
         customBadges: resolvedBadges,
         isCertificateMilestone: resolvedMilestone,
+        gameTask: resolvedGameTask,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -808,6 +827,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         comingSoonDate: lessonIsComingSoon && lessonComingSoonDate.trim() ? lessonComingSoonDate.trim() : undefined,
         customBadges: canManageBadges && sanitizedBadges.length > 0 ? sanitizedBadges : undefined,
         isCertificateMilestone: canManageMilestone && lessonIsCertificateMilestone ? true : undefined,
+        gameTask: resolvedGameTask,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -2104,6 +2124,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       <span>Marco Certificado</span>
                                     </span>
                                   )}
+                                  {les.gameTask?.enabled && sanitizeSafeExternalUrl(les.gameTask.url) && (
+                                    <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold border bg-sky-50 text-sky-800 border-sky-200 whitespace-nowrap shrink-0">
+                                      <Gamepad2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                      <span>Joguinho</span>
+                                    </span>
+                                  )}
                                   {isLessonComingSoon(les) && (
                                     <span className="inline-flex items-center gap-1 font-bold text-sky-800 whitespace-nowrap">
                                       <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
@@ -2244,6 +2270,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 whitespace-nowrap shrink-0">
                                   <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                                   <span>Marco Certificado</span>
+                                </span>
+                              )}
+                              {les.gameTask?.enabled && sanitizeSafeExternalUrl(les.gameTask.url) && (
+                                <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold border bg-sky-50 text-sky-800 border-sky-200 whitespace-nowrap shrink-0">
+                                  <Gamepad2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                                  <span>Joguinho</span>
                                 </span>
                               )}
                               {isLessonComingSoon(les) && (
@@ -3370,6 +3402,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       />
                     </div>
                   </div>
+
+                  {/* Tarefa de Joguinho (Link Externo) */}
+                  <LessonGameTaskEditor
+                    gameTask={lessonGameTask}
+                    onChange={setLessonGameTask}
+                    idPrefix="input-admin-game-task"
+                  />
                 </div>
               )}
 

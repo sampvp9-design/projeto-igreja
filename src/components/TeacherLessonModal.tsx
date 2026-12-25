@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Lesson, LessonBadge, LessonCompletionMode, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
+import { Lesson, LessonBadge, LessonGameTask, LessonCompletionMode, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
 import { 
   X, Save, Video, Youtube, FileText, Upload, Paperclip, Music, 
   HelpCircle, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle, Eye, EyeOff, Image as ImageIcon, Lock, KeyRound, Award, Clock
 } from 'lucide-react';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl, getYouTubeEmbedUrl } from '../utils/youtube';
-import { sanitizeBadgeHexColor } from '../utils/lessonStatus';
+import { sanitizeBadgeHexColor, sanitizeSafeExternalUrl } from '../utils/lessonStatus';
 import { PhotoUploader } from './PhotoUploader';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { LocalQuizSmartImporter } from './LocalQuizSmartImporter';
 import { LessonBadgeEditor } from './LessonBadgeEditor';
+import { LessonGameTaskEditor } from './LessonGameTaskEditor';
 import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils/localQuizParser';
 
 interface TeacherLessonModalProps {
@@ -125,6 +126,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
   const [isComingSoon, setIsComingSoon] = useState<boolean>(false);
   const [comingSoonDate, setComingSoonDate] = useState<string>('');
   const [customBadges, setCustomBadges] = useState<LessonBadge[]>([]);
+  const [gameTask, setGameTask] = useState<LessonGameTask>({ enabled: false, url: '' });
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [passingScorePercentage, setPassingScorePercentage] = useState<number>(70);
 
@@ -220,6 +222,10 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
           : []
       );
       setPasswordLockEnabled(Boolean(editingLesson.passwordLockEnabled));
+      setGameTask({
+        enabled: Boolean(editingLesson.gameTask?.enabled),
+        url: editingLesson.gameTask?.url || ''
+      });
       setUnlockPassword(editingLesson.unlockPassword || '');
       setShowUnlockPassword(false);
     } else {
@@ -272,6 +278,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       setIsComingSoon(false);
       setComingSoonDate('');
       setCustomBadges([]);
+      setGameTask({ enabled: false, url: '' });
       setPassingScorePercentage(70);
       setPasswordLockEnabled(false);
       setUnlockPassword('');
@@ -455,6 +462,12 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       setActiveTab('video');
       return;
     }
+    const safeGameUrl = sanitizeSafeExternalUrl(gameTask.url);
+    if (gameTask.enabled && !safeGameUrl) {
+      setValidationError('Informe um link válido (começando com http:// ou https://) para o joguinho ou desative a opção.');
+      setActiveTab('video');
+      return;
+    }
     setValidationError(null);
 
     const trimmedYt = youtubeUrl.trim();
@@ -500,6 +513,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
             .filter((b) => b.text.length > 0)
         : undefined,
       isCertificateMilestone: editingLesson?.isCertificateMilestone,
+      gameTask: gameTask.enabled && safeGameUrl ? { enabled: true, url: safeGameUrl } : undefined,
       passingScorePercentage: clampedPassingScore,
       passwordLockEnabled,
       unlockPassword: passwordLockEnabled ? unlockPassword.trim() : undefined,
@@ -870,6 +884,13 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                 badges={customBadges}
                 onChange={setCustomBadges}
                 idPrefix="input-teacher-badge"
+              />
+
+              {/* External Mini-Game Task Editor */}
+              <LessonGameTaskEditor
+                gameTask={gameTask}
+                onChange={setGameTask}
+                idPrefix="input-teacher-game-task"
               />
 
               {/* Lesson Custom Photo Cover / Thumbnail Uploader */}

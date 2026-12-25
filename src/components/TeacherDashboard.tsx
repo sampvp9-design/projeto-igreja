@@ -5,14 +5,14 @@ import {
   FileText, Music, Sparkles, HelpCircle, Layers, FolderPlus, 
   ArrowUp, ArrowDown, Copy, Search, Eye, CheckCircle2, RefreshCw, 
   Palette, BookOpen, AlertCircle, Play, Film, Check, X, AlertTriangle,
-  KeyRound, ShieldCheck, Clock, Award
+  KeyRound, ShieldCheck, Clock, Award, Gamepad2
 } from 'lucide-react';
 import { TeacherLessonModal } from './TeacherLessonModal';
 import { TeacherCourseModal } from './TeacherCourseModal';
 import { TeacherPastorAuthorization } from './TeacherPastorAuthorization';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme } from '../utils/courseThemes';
-import { formatComingSoonDate, getLessonCompletionMode, getReadableBadgeTextColor, isLessonComingSoon, lessonRequiresQuiz, sanitizeBadgeHexColor } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getReadableBadgeTextColor, isLessonComingSoon, lessonRequiresQuiz, sanitizeBadgeHexColor, sanitizeSafeExternalUrl } from '../utils/lessonStatus';
 import { saveAllModulesToFirestore } from '../lib/firebase';
 import { ExpandableText } from './ExpandableText';
 
@@ -813,6 +813,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                         <Award className="w-2.5 h-2.5 text-emerald-600" /> Marco Certificado
                                       </span>
                                     )}
+                                    {lesson.gameTask?.enabled && sanitizeSafeExternalUrl(lesson.gameTask.url) && (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                                        <Gamepad2 className="w-2.5 h-2.5 text-sky-600" /> Joguinho
+                                      </span>
+                                    )}
                                     {isLessonComingSoon(lesson) ? (
                                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-800 whitespace-nowrap">
                                         <Clock className="w-3 h-3 text-sky-600 shrink-0" />
@@ -1100,6 +1105,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                               {lesson.isCertificateMilestone && (
                                                 <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
                                                   <Award className="w-2.5 h-2.5 text-emerald-600" /> Marco Certificado
+                                                </span>
+                                              )}
+                                              {lesson.gameTask?.enabled && sanitizeSafeExternalUrl(lesson.gameTask.url) && (
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                                                  <Gamepad2 className="w-2.5 h-2.5 text-sky-600" /> Joguinho
                                                 </span>
                                               )}
                                               {isLessonComingSoon(lesson) ? (
