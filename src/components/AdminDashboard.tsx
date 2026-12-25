@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, CourseModule, CourseSubModule, Lesson, LessonCompletionMode, UserRole, QuizQuestion, StudentLessonProgress, PastorCode, AppThemeConfig, CourseThemeId, AdConfig, OfferingRecord } from '../types';
+import { User, CourseModule, CourseSubModule, Lesson, LessonBadge, LessonCompletionMode, UserRole, QuizQuestion, StudentLessonProgress, PastorCode, AppThemeConfig, CourseThemeId, AdConfig, OfferingRecord } from '../types';
 import { Shield, Users, BookOpen, Award, Search, Filter, Plus, Edit, Trash2, Eye, EyeOff, CheckCircle2, KeyRound, BarChart2, TrendingUp, Sparkles, Youtube, FileText, Upload, FileUp, FileCheck, Pencil, Paperclip, X, Phone, UserCheck, Check, Church, Clock, Printer, Save, RefreshCw, CloudUpload, AlertCircle, ArrowUp, ArrowDown, ListOrdered, Palette, Layers, FolderPlus, HeartHandshake, Database, HelpCircle, Lock } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid } from 'recharts';
 import { StudentReportModal } from './StudentReportModal';
@@ -10,11 +10,12 @@ import { AdminAdSection } from './AdminAdSection';
 import { AdminBackupSection } from './AdminBackupSection';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { LocalQuizSmartImporter } from './LocalQuizSmartImporter';
+import { LessonBadgeEditor } from './LessonBadgeEditor';
 import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils/localQuizParser';
 import { syncModulesWithFirestore, deleteModuleFromFirestore, saveUserToFirestore, RestoreBackupResult } from '../lib/firebase';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl } from '../utils/youtube';
 import { COURSE_THEMES, getCourseTheme } from '../utils/courseThemes';
-import { formatComingSoonDate, getLessonCompletionMode, getPublishedLessons, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz, sanitizeBadgeHexColor } from '../utils/lessonStatus';
 import { ExpandableText } from './ExpandableText';
 import { PhotoUploader } from './PhotoUploader';
 
@@ -171,6 +172,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [lessonCompletionMode, setLessonCompletionMode] = useState<LessonCompletionMode>('video_and_quiz');
   const [lessonIsComingSoon, setLessonIsComingSoon] = useState<boolean>(false);
   const [lessonComingSoonDate, setLessonComingSoonDate] = useState<string>('');
+  const [lessonCustomBadges, setLessonCustomBadges] = useState<LessonBadge[]>([]);
+  const [lessonIsCertificateMilestone, setLessonIsCertificateMilestone] = useState<boolean>(false);
   const [lessonQuiz, setLessonQuiz] = useState<QuizQuestion[]>([]);
   const [lessonPassingScore, setLessonPassingScore] = useState<number>(70);
   const [lessonPasswordLockEnabled, setLessonPasswordLockEnabled] = useState<boolean>(false);
@@ -513,6 +516,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLessonCompletionMode('video_and_quiz');
     setLessonIsComingSoon(false);
     setLessonComingSoonDate('');
+    setLessonCustomBadges([]);
+    setLessonIsCertificateMilestone(false);
     setLessonQuiz([createDefaultQuizQuestion()]);
     setLessonPassingScore(70);
     setLessonPasswordLockEnabled(false);
@@ -548,6 +553,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLessonCompletionMode(lesson.completionMode || 'video_and_quiz');
     setLessonIsComingSoon(Boolean(lesson.isComingSoon));
     setLessonComingSoonDate(lesson.comingSoonDate || '');
+    setLessonCustomBadges(
+      Array.isArray(lesson.customBadges)
+        ? lesson.customBadges.map((b) => ({
+            id: b.id || `badge_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            text: b.text || '',
+            color: sanitizeBadgeHexColor(b.color)
+          }))
+        : []
+    );
+    setLessonIsCertificateMilestone(Boolean(lesson.isCertificateMilestone));
     setLessonPasswordLockEnabled(Boolean(lesson.passwordLockEnabled));
     setLessonUnlockPassword(lesson.unlockPassword || '');
     setShowLessonUnlockPassword(false);
@@ -705,8 +720,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     let updated: CourseModule[];
     const isEditing = Boolean(editingLessonData);
 
+    const sanitizedBadges: LessonBadge[] = lessonCustomBadges
+      .map((b) => ({
+        id: b.id || `badge_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        text: b.text.trim(),
+        color: sanitizeBadgeHexColor(b.color)
+      }))
+      .filter((b) => b.text.length > 0);
+    const canManageBadges = adminUser.role === 'admin' || adminUser.role === 'professor';
+    const canManageMilestone = adminUser.role === 'admin';
+
     if (isEditing && editingLessonData) {
       // Edit existing lesson
+      const resolvedBadges = canManageBadges
+        ? (sanitizedBadges.length > 0 ? sanitizedBadges : undefined)
+        : editingLessonData.lesson.customBadges;
+      const resolvedMilestone = canManageMilestone
+        ? (lessonIsCertificateMilestone ? true : undefined)
+        : editingLessonData.lesson.isCertificateMilestone;
+
       const updatedLesson: Lesson = {
         ...editingLessonData.lesson,
         title: lessonTitle.trim(),
@@ -722,6 +754,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         completionMode: lessonCompletionMode,
         isComingSoon: lessonIsComingSoon,
         comingSoonDate: lessonIsComingSoon && lessonComingSoonDate.trim() ? lessonComingSoonDate.trim() : undefined,
+        customBadges: resolvedBadges,
+        isCertificateMilestone: resolvedMilestone,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -730,21 +764,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       updated = modules.map(m => {
         if (m.id === moduleId) {
-          if (subModuleId) {
-            return {
-              ...m,
-              subModules: (m.subModules || []).map(sm => 
-                sm.id === subModuleId 
-                  ? { ...sm, lessons: sm.lessons.map(l => l.id === editingLessonData.lesson.id ? updatedLesson : l) }
-                  : sm
+          const clearOtherMilestones = (l: Lesson) =>
+            resolvedMilestone && l.id !== editingLessonData.lesson.id && l.isCertificateMilestone
+              ? { ...l, isCertificateMilestone: undefined }
+              : l;
+
+          return {
+            ...m,
+            lessons: m.lessons.map(l =>
+              !subModuleId && l.id === editingLessonData.lesson.id ? updatedLesson : clearOtherMilestones(l)
+            ),
+            subModules: (m.subModules || []).map(sm => ({
+              ...sm,
+              lessons: sm.lessons.map(l =>
+                subModuleId === sm.id && l.id === editingLessonData.lesson.id
+                  ? updatedLesson
+                  : clearOtherMilestones(l)
               )
-            };
-          } else {
-            return {
-              ...m,
-              lessons: m.lessons.map(l => l.id === editingLessonData.lesson.id ? updatedLesson : l)
-            };
-          }
+            }))
+          };
         }
         return m;
       });
@@ -768,6 +806,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         completionMode: lessonCompletionMode,
         isComingSoon: lessonIsComingSoon,
         comingSoonDate: lessonIsComingSoon && lessonComingSoonDate.trim() ? lessonComingSoonDate.trim() : undefined,
+        customBadges: canManageBadges && sanitizedBadges.length > 0 ? sanitizedBadges : undefined,
+        isCertificateMilestone: canManageMilestone && lessonIsCertificateMilestone ? true : undefined,
         quiz: sanitizedQuiz,
         passingScorePercentage: clampedPassingScore,
         passwordLockEnabled: lessonPasswordLockEnabled,
@@ -776,17 +816,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       updated = modules.map(m => {
         if (m.id === moduleId) {
+          const clearOtherMilestones = (l: Lesson) =>
+            newLes.isCertificateMilestone && l.isCertificateMilestone
+              ? { ...l, isCertificateMilestone: undefined }
+              : l;
+
+          const baseLessons = m.lessons.map(clearOtherMilestones);
+          const baseSubModules = (m.subModules || []).map(sm => ({
+            ...sm,
+            lessons: sm.lessons.map(clearOtherMilestones)
+          }));
+
           if (subModuleId) {
-             return {
+            return {
               ...m,
-              subModules: (m.subModules || []).map(sm =>
+              lessons: baseLessons,
+              subModules: baseSubModules.map(sm =>
                 sm.id === subModuleId
                   ? { ...sm, lessons: [...sm.lessons, newLes] }
                   : sm
               )
-             };
+            };
           } else {
-            return { ...m, lessons: [...m.lessons, newLes] };
+            return {
+              ...m,
+              lessons: [...baseLessons, newLes],
+              subModules: baseSubModules
+            };
           }
         }
         return m;
@@ -2029,6 +2085,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-slate-500 text-[11px]">
+                                  {(les.customBadges || []).map((badge) => {
+                                    const bg = sanitizeBadgeHexColor(badge.color);
+                                    const fg = getReadableBadgeTextColor(bg);
+                                    return (
+                                      <span
+                                        key={badge.id}
+                                        style={{ backgroundColor: bg, color: fg }}
+                                        className="px-2.5 py-0.5 rounded-full font-extrabold text-[10px] tracking-wide whitespace-nowrap shrink-0 shadow-xs"
+                                      >
+                                        {badge.text}
+                                      </span>
+                                    );
+                                  })}
+                                  {les.isCertificateMilestone && (
+                                    <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 whitespace-nowrap shrink-0">
+                                      <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                      <span>Marco Certificado</span>
+                                    </span>
+                                  )}
                                   {isLessonComingSoon(les) && (
                                     <span className="inline-flex items-center gap-1 font-bold text-sky-800 whitespace-nowrap">
                                       <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
@@ -2152,6 +2227,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 text-slate-500 text-[11px]">
+                              {(les.customBadges || []).map((badge) => {
+                                const bg = sanitizeBadgeHexColor(badge.color);
+                                const fg = getReadableBadgeTextColor(bg);
+                                return (
+                                  <span
+                                    key={badge.id}
+                                    style={{ backgroundColor: bg, color: fg }}
+                                    className="px-2.5 py-0.5 rounded-full font-extrabold text-[10px] tracking-wide whitespace-nowrap shrink-0 shadow-xs"
+                                  >
+                                    {badge.text}
+                                  </span>
+                                );
+                              })}
+                              {les.isCertificateMilestone && (
+                                <span className="px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold border bg-emerald-50 text-emerald-800 border-emerald-200 whitespace-nowrap shrink-0">
+                                  <Award className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                  <span>Marco Certificado</span>
+                                </span>
+                              )}
                               {isLessonComingSoon(les) && (
                                 <span className="inline-flex items-center gap-1 font-bold text-sky-800 whitespace-nowrap">
                                   <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
@@ -2999,6 +3093,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                     )}
                   </div>
+
+                  {/* Selos Personalizados (Administrador e Professor) */}
+                  {(adminUser.role === 'admin' || adminUser.role === 'professor') && (
+                    <LessonBadgeEditor
+                      badges={lessonCustomBadges}
+                      onChange={setLessonCustomBadges}
+                      idPrefix="input-admin-badge"
+                    />
+                  )}
+
+                  {/* Marco de Certificado (apenas Administrador) */}
+                  {adminUser.role === 'admin' && (
+                    <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <Award className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" />
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-xs sm:text-sm text-slate-900">Marco de certificado (fim da etapa certificável)</h4>
+                            <p className="text-[11px] text-slate-700 mt-0.5 leading-relaxed">
+                              Quando o aluno concluir as aulas publicadas até esta aula, o certificado será liberado — mesmo que você adicione aulas extras ou bônus depois dela.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          id="toggle-admin-lesson-cert-milestone"
+                          type="button"
+                          role="switch"
+                          aria-checked={lessonIsCertificateMilestone}
+                          onClick={() => setLessonIsCertificateMilestone(prev => !prev)}
+                          className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${
+                            lessonIsCertificateMilestone ? 'bg-emerald-600' : 'bg-slate-300'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                              lessonIsCertificateMilestone ? 'translate-x-5' : 'translate-x-0.5'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      {lessonIsCertificateMilestone && (
+                        <p className="text-[11px] font-semibold text-emerald-800 pt-1 border-t border-emerald-200/70">
+                          Ao salvar, esta aula será o marco único do certificado neste curso (as aulas após ela continuarão disponíveis normalmente).
+                          {lessonIsComingSoon ? ' Obs.: como está marcada como “Em Breve”, o marco entrará em vigor assim que ela for publicada.' : ''}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {/* Regra de Conclusão e Liberação */}
                   <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 space-y-3">

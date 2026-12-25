@@ -5,14 +5,14 @@ import {
   FileText, Music, Sparkles, HelpCircle, Layers, FolderPlus, 
   ArrowUp, ArrowDown, Copy, Search, Eye, CheckCircle2, RefreshCw, 
   Palette, BookOpen, AlertCircle, Play, Film, Check, X, AlertTriangle,
-  KeyRound, ShieldCheck, Clock
+  KeyRound, ShieldCheck, Clock, Award
 } from 'lucide-react';
 import { TeacherLessonModal } from './TeacherLessonModal';
 import { TeacherCourseModal } from './TeacherCourseModal';
 import { TeacherPastorAuthorization } from './TeacherPastorAuthorization';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { getCourseTheme } from '../utils/courseThemes';
-import { formatComingSoonDate, getLessonCompletionMode, isLessonComingSoon, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getLessonCompletionMode, getReadableBadgeTextColor, isLessonComingSoon, lessonRequiresQuiz, sanitizeBadgeHexColor } from '../utils/lessonStatus';
 import { saveAllModulesToFirestore } from '../lib/firebase';
 import { ExpandableText } from './ExpandableText';
 
@@ -795,6 +795,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                         <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
                                       </span>
                                     )}
+                                    {(lesson.customBadges || []).map((badge) => {
+                                      const bg = sanitizeBadgeHexColor(badge.color);
+                                      const fg = getReadableBadgeTextColor(bg);
+                                      return (
+                                        <span
+                                          key={badge.id}
+                                          style={{ backgroundColor: bg, color: fg }}
+                                          className="px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide whitespace-nowrap shrink-0 shadow-xs"
+                                        >
+                                          {badge.text}
+                                        </span>
+                                      );
+                                    })}
+                                    {lesson.isCertificateMilestone && (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                                        <Award className="w-2.5 h-2.5 text-emerald-600" /> Marco Certificado
+                                      </span>
+                                    )}
                                     {isLessonComingSoon(lesson) ? (
                                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-800 whitespace-nowrap">
                                         <Clock className="w-3 h-3 text-sky-600 shrink-0" />
@@ -1064,6 +1082,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                                               {lesson.interactiveActivity?.enabled && (
                                                 <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-md">
                                                   <Sparkles className="w-2.5 h-2.5" /> Teclado Interativo
+                                                </span>
+                                              )}
+                                              {(lesson.customBadges || []).map((badge) => {
+                                                const bg = sanitizeBadgeHexColor(badge.color);
+                                                const fg = getReadableBadgeTextColor(bg);
+                                                return (
+                                                  <span
+                                                    key={badge.id}
+                                                    style={{ backgroundColor: bg, color: fg }}
+                                                    className="px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide whitespace-nowrap shrink-0 shadow-xs"
+                                                  >
+                                                    {badge.text}
+                                                  </span>
+                                                );
+                                              })}
+                                              {lesson.isCertificateMilestone && (
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                                                  <Award className="w-2.5 h-2.5 text-emerald-600" /> Marco Certificado
                                                 </span>
                                               )}
                                               {isLessonComingSoon(lesson) ? (

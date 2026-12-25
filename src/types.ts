@@ -84,6 +84,12 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface LessonBadge {
+  id: string;
+  text: string;
+  color: string; // Hex color string e.g. '#0284c7'
+}
+
 export interface Lesson {
   id: string;
   moduleId: string;
@@ -103,6 +109,8 @@ export interface Lesson {
   completionMode?: LessonCompletionMode; // 'video_and_quiz' (default) | 'video_only' | 'free'
   isComingSoon?: boolean; // When true, visible as locked 'Em Breve' for students and excluded from progress/certificate
   comingSoonDate?: string; // Optional YYYY-MM-DD expected release date
+  customBadges?: LessonBadge[]; // Admin-configured custom badges (phrase + color) shown on this lesson
+  isCertificateMilestone?: boolean; // When true, completing published lessons up to this lesson unlocks the certificate while allowing extra lessons after it
   passingScorePercentage?: number; // 0 to 100, default 70
   passwordLockEnabled?: boolean;
   unlockPassword?: string;

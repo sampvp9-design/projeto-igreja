@@ -11,6 +11,9 @@ interface CertificateModalProps {
   student?: User | null;
   modules?: CourseModule[];
   pastorName?: string;
+  milestoneLessonTitle?: string;
+  completedLessonsOverride?: number;
+  courseTitleOverride?: string;
 }
 
 export const CertificateModal: React.FC<CertificateModalProps> = ({
@@ -18,7 +21,10 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   onClose,
   student,
   modules = [],
-  pastorName
+  pastorName,
+  milestoneLessonTitle,
+  completedLessonsOverride,
+  courseTitleOverride
 }) => {
   const [linkCopied, setLinkCopied] = useState(false);
 
@@ -66,6 +72,10 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
       ((m?.subModules || []).reduce((sAcc, sm) => sAcc + getPublishedLessons(sm?.lessons || []).length, 0)),
     0
   );
+  const displayLessonCount = typeof completedLessonsOverride === 'number' && completedLessonsOverride > 0
+    ? completedLessonsOverride
+    : totalLessons;
+  const displayCourseTitle = courseTitleOverride?.trim() || 'TECLADO DO ZERO — MÚSICO NO ALTAR';
 
   const handlePrint = () => {
     window.print();
@@ -232,15 +242,23 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                 </div>
 
                 <p className="text-slate-700 font-medium max-w-2xl mx-auto">
-                  membro da congregação <strong className="text-slate-900">{student.congregation || 'Igreja Local'}</strong>, concluiu com aproveitamento de <strong>100%</strong> a grade curricular completa do curso
+                  {milestoneLessonTitle ? (
+                    <>
+                      membro da congregação <strong className="text-slate-900">{student.congregation || 'Igreja Local'}</strong>, concluiu com aproveitamento todas as <strong>{displayLessonCount}</strong> aulas obrigatórias até o marco <strong>“{milestoneLessonTitle}”</strong> do curso
+                    </>
+                  ) : (
+                    <>
+                      membro da congregação <strong className="text-slate-900">{student.congregation || 'Igreja Local'}</strong>, concluiu com aproveitamento de <strong>100%</strong> a grade curricular completa do curso
+                    </>
+                  )}
                 </p>
 
                 <div className="bg-sky-50/90 border border-sky-200 rounded-xl p-3 max-w-xl mx-auto">
                   <h4 className="font-extrabold text-sm sm:text-base text-sky-900 font-serif">
-                    TECLADO DO ZERO — MÚSICO NO ALTAR
+                    {displayCourseTitle}
                   </h4>
                   <p className="text-[11px] text-sky-800 mt-0.5">
-                    Carga Horária Total: <strong>60 Horas</strong> • {modules.length} Módulos • {totalLessons} Aulas Práticas & Quizzes de Avaliação
+                    Carga Horária Total: <strong>60 Horas</strong> • {modules.length} Módulos • {displayLessonCount} Aulas Práticas & Quizzes de Avaliação
                   </p>
                 </div>
 

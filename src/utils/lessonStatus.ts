@@ -294,3 +294,62 @@ export function getLessonStatusInfo(
     quizStatusLabel: 'Não Iniciado'
   };
 }
+
+export function sanitizeBadgeHexColor(hexColor?: string): string {
+  if (!hexColor) return '#0284c7';
+  const trimmed = hexColor.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+    return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`.toLowerCase();
+  }
+  return '#0284c7';
+}
+
+export function getReadableBadgeTextColor(hexColor?: string): '#FFFFFF' | '#0F172A' {
+  const safeHex = sanitizeBadgeHexColor(hexColor);
+  const r = parseInt(safeHex.slice(1, 3), 16) / 255;
+  const g = parseInt(safeHex.slice(3, 5), 16) / 255;
+  const b = parseInt(safeHex.slice(5, 7), 16) / 255;
+  const toLinear = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance > 0.45 ? '#0F172A' : '#FFFFFF';
+}
+
+export interface CertificateMilestoneState {
+  hasCertificateMilestone: boolean;
+  milestoneLesson: Lesson | null;
+  requiredLessons: Lesson[];
+  completedRequiredCount: number;
+  isCertificateUnlocked: boolean;
+  lessonsAfterMilestoneCount: number;
+}
+
+export function getCertificateMilestoneState(
+  publishedLessons: Lesson[] = [],
+  userProgress: Record<string, StudentLessonProgress> = {}
+): CertificateMilestoneState {
+  const milestoneIndex = publishedLessons.findIndex((l) => Boolean(l?.isCertificateMilestone));
+  const hasCertificateMilestone = milestoneIndex >= 0;
+  const milestoneLesson = hasCertificateMilestone ? publishedLessons[milestoneIndex] : null;
+  const requiredLessons = hasCertificateMilestone
+    ? publishedLessons.slice(0, milestoneIndex + 1)
+    : publishedLessons;
+  const completedRequiredCount = requiredLessons.filter(
+    (l) => l?.id && isLessonCompleted(l, userProgress[l.id])
+  ).length;
+  const isCertificateUnlocked =
+    requiredLessons.length > 0 && completedRequiredCount === requiredLessons.length;
+  const lessonsAfterMilestoneCount = hasCertificateMilestone
+    ? Math.max(0, publishedLessons.length - (milestoneIndex + 1))
+    : 0;
+
+  return {
+    hasCertificateMilestone,
+    milestoneLesson,
+    requiredLessons,
+    completedRequiredCount,
+    isCertificateUnlocked,
+    lessonsAfterMilestoneCount
+  };
+}
+

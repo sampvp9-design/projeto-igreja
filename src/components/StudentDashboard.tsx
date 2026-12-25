@@ -9,7 +9,7 @@ import { CertificateModal } from './CertificateModal';
 import { AdModal } from './AdModal';
 import { OfferingModal } from './OfferingModal';
 import { DEFAULT_AD_CONFIG } from '../utils/adDefaults';
-import { formatComingSoonDate, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz } from '../utils/lessonStatus';
+import { formatComingSoonDate, getCertificateMilestoneState, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz, sanitizeBadgeHexColor } from '../utils/lessonStatus';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { extractYouTubeVideoId } from '../utils/youtube';
 import { ProtectedVideoPlayer } from './ProtectedVideoPlayer';
@@ -531,6 +531,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const totalCompleted = publishedLessons.filter(l => l?.id && isLessonCompleted(l, userProgress[l.id])).length;
   const progressPercentage = publishedLessons.length > 0 ? Math.round((totalCompleted / publishedLessons.length) * 100) : 0;
+  const certState = useMemo(
+    () => getCertificateMilestoneState(publishedLessons, userProgress),
+    [publishedLessons, userProgress]
+  );
 
   // 3. After Course Completion Trigger Effect
   React.useEffect(() => {
@@ -687,8 +691,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       </div>
       )}
 
-      {/* 100% Completion Glorious Celebration Banner */}
-      {publishedLessons.length > 0 && progressPercentage === 100 && (
+      {/* Certificate Unlock Celebration Banner (full course OR certificate milestone) */}
+      {publishedLessons.length > 0 && certState.isCertificateUnlocked && (
         <div className="bg-emerald-50 rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-slate-900 shadow-xs border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 animate-in zoom-in-95 duration-300">
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <div className="p-2.5 sm:p-3 bg-emerald-100 text-emerald-700 rounded-xl shrink-0 border border-emerald-200">
@@ -696,10 +700,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="font-black text-sm sm:text-lg tracking-tight text-sky-950">
-                Curso 100% concluído!
+                {certState.hasCertificateMilestone ? 'Certificado liberado!' : 'Curso 100% concluído!'}
               </h3>
               <p className="text-xs text-slate-700 font-medium mt-0.5">
-                {publishedLessons.length} {publishedLessons.length === 1 ? 'aula concluída' : 'aulas concluídas'}. Seu certificado está pronto.
+                {certState.hasCertificateMilestone && certState.lessonsAfterMilestoneCount > 0
+                  ? `Você concluiu até “${certState.milestoneLesson?.title}”. Emita seu certificado e continue aproveitando ${certState.lessonsAfterMilestoneCount === 1 ? 'a aula extra abaixo' : `as ${certState.lessonsAfterMilestoneCount} aulas extras abaixo`}!`
+                  : certState.hasCertificateMilestone
+                  ? `Você concluiu ${certState.requiredLessons.length} ${certState.requiredLessons.length === 1 ? 'aula' : 'aulas'} até o marco de certificação. Seu certificado está pronto.`
+                  : `${publishedLessons.length} ${publishedLessons.length === 1 ? 'aula concluída' : 'aulas concluídas'}. Seu certificado está pronto.`}
               </p>
             </div>
           </div>
@@ -780,6 +788,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <h2 className="text-sm sm:text-2xl font-extrabold text-slate-900 leading-snug break-words">
                   {selectedLesson.title}
                 </h2>
+                {((selectedLesson.customBadges && selectedLesson.customBadges.length > 0) || selectedLesson.isCertificateMilestone) && (
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    {(selectedLesson.customBadges || []).map((badge) => {
+                      const bg = sanitizeBadgeHexColor(badge.color);
+                      const fg = getReadableBadgeTextColor(bg);
+                      return (
+                        <span
+                          key={badge.id}
+                          style={{ backgroundColor: bg, color: fg }}
+                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold tracking-wide whitespace-nowrap shrink-0 shadow-xs"
+                        >
+                          {badge.text}
+                        </span>
+                      );
+                    })}
+                    {selectedLesson.isCertificateMilestone && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
+                        <Award className="w-3 h-3 text-emerald-600 shrink-0" />
+                        <span>Certificado</span>
+                      </span>
+                    )}
+                  </div>
+                )}
                 {selectedLesson.subtitle && (
                   <ExpandableText
                     text={selectedLesson.subtitle}
@@ -1522,10 +1553,33 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                   <Lock className={`w-4 h-4 shrink-0 mt-0.5 ${pwdPending && isUnlocked ? 'text-sky-600' : 'text-slate-400'}`} />
                                 )}
 
-                                <div className="truncate">
+                                <div className="min-w-0">
                                   <p className={`text-xs font-semibold truncate ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
                                     {les.title}
                                   </p>
+                                  {((les.customBadges && les.customBadges.length > 0) || les.isCertificateMilestone) && (
+                                    <div className="flex flex-wrap items-center gap-1 mt-1">
+                                      {(les.customBadges || []).map((badge) => {
+                                        const bg = sanitizeBadgeHexColor(badge.color);
+                                        const fg = getReadableBadgeTextColor(bg);
+                                        return (
+                                          <span
+                                            key={badge.id}
+                                            style={{ backgroundColor: bg, color: fg }}
+                                            className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none tracking-wide whitespace-nowrap shrink-0"
+                                          >
+                                            {badge.text}
+                                          </span>
+                                        );
+                                      })}
+                                      {les.isCertificateMilestone && (
+                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
+                                          <Award className="w-2.5 h-2.5 shrink-0" />
+                                          <span>Certificado</span>
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                   <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-600 font-medium">
                                     <span className="tabular-nums">{les.durationMinutes} min</span>
                                     {statusInfo.shortLabel && (
@@ -1629,10 +1683,33 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                       <Lock className={`w-4 h-4 shrink-0 mt-0.5 ${pwdPending && isUnlocked ? 'text-sky-600' : 'text-slate-400'}`} />
                                     )}
 
-                                    <div className="truncate">
+                                    <div className="min-w-0">
                                       <p className={`text-xs font-semibold truncate ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-700'}`}>
                                         {les.title}
                                       </p>
+                                      {((les.customBadges && les.customBadges.length > 0) || les.isCertificateMilestone) && (
+                                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                                          {(les.customBadges || []).map((badge) => {
+                                            const bg = sanitizeBadgeHexColor(badge.color);
+                                            const fg = getReadableBadgeTextColor(bg);
+                                            return (
+                                              <span
+                                                key={badge.id}
+                                                style={{ backgroundColor: bg, color: fg }}
+                                                className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none tracking-wide whitespace-nowrap shrink-0"
+                                              >
+                                                {badge.text}
+                                              </span>
+                                            );
+                                          })}
+                                          {les.isCertificateMilestone && (
+                                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
+                                              <Award className="w-2.5 h-2.5 shrink-0" />
+                                              <span>Certificado</span>
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
                                       <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-600 font-medium">
                                         <span className="tabular-nums">{les.durationMinutes} min</span>
                                         {statusInfo.shortLabel && (
@@ -1712,6 +1789,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         student={currentUser}
         modules={modules}
         pastorName={pastorMessage ? 'Pastor Responsável' : undefined}
+        milestoneLessonTitle={certState.hasCertificateMilestone ? certState.milestoneLesson?.title : undefined}
+        completedLessonsOverride={certState.hasCertificateMilestone ? certState.requiredLessons.length : undefined}
+        courseTitleOverride={certState.hasCertificateMilestone && activeCourse?.title ? activeCourse.title : undefined}
       />
 
       {/* Ad Video Modal */}

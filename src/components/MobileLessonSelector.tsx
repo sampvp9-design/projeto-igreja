@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CourseModule, StudentLessonProgress } from '../types';
-import { X, CheckCircle2, PlayCircle, Lock, BookOpen, Search, ChevronRight, XCircle, Clock } from 'lucide-react';
-import { formatComingSoonDate, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, isLessonComingSoon, isLessonCompleted } from '../utils/lessonStatus';
+import { X, CheckCircle2, PlayCircle, Lock, BookOpen, Search, ChevronRight, XCircle, Clock, Award } from 'lucide-react';
+import { formatComingSoonDate, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, sanitizeBadgeHexColor } from '../utils/lessonStatus';
 
 interface MobileLessonSelectorProps {
   isOpen: boolean;
@@ -179,6 +179,29 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                                 <p className={`text-xs sm:text-sm font-bold truncate ${isSelected ? 'text-sky-950' : comingSoon && isStudentRole ? 'text-slate-500' : 'text-slate-800'}`}>
                                   {les.title}
                                 </p>
+                                {((les.customBadges && les.customBadges.length > 0) || les.isCertificateMilestone) && (
+                                  <div className="flex flex-wrap items-center gap-1 mt-1">
+                                    {(les.customBadges || []).map((badge) => {
+                                      const bg = sanitizeBadgeHexColor(badge.color);
+                                      const fg = getReadableBadgeTextColor(bg);
+                                      return (
+                                        <span
+                                          key={badge.id}
+                                          style={{ backgroundColor: bg, color: fg }}
+                                          className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none tracking-wide whitespace-nowrap shrink-0"
+                                        >
+                                          {badge.text}
+                                        </span>
+                                      );
+                                    })}
+                                    {les.isCertificateMilestone && (
+                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
+                                        <Award className="w-2.5 h-2.5 shrink-0" />
+                                        <span>Certificado</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 font-medium truncate">
                                   <span className="tabular-nums">{les.durationMinutes} min</span>
                                   {statusInfo.shortLabel && (
@@ -307,6 +330,29 @@ export const MobileLessonSelector: React.FC<MobileLessonSelectorProps> = ({
                             <p className={`text-xs sm:text-sm font-bold truncate ${isSelected ? 'text-sky-950' : comingSoon && isStudentRole ? 'text-slate-500' : 'text-slate-800'}`}>
                               {les.title}
                             </p>
+                            {((les.customBadges && les.customBadges.length > 0) || les.isCertificateMilestone) && (
+                              <div className="flex flex-wrap items-center gap-1 mt-1">
+                                {(les.customBadges || []).map((badge) => {
+                                  const bg = sanitizeBadgeHexColor(badge.color);
+                                  const fg = getReadableBadgeTextColor(bg);
+                                  return (
+                                    <span
+                                      key={badge.id}
+                                      style={{ backgroundColor: bg, color: fg }}
+                                      className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none tracking-wide whitespace-nowrap shrink-0"
+                                    >
+                                      {badge.text}
+                                    </span>
+                                  );
+                                })}
+                                {les.isCertificateMilestone && (
+                                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
+                                    <Award className="w-2.5 h-2.5 shrink-0" />
+                                    <span>Certificado</span>
+                                  </span>
+                                )}
+                              </div>
+                            )}
                             <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 font-medium truncate">
                               <span className="tabular-nums">{les.durationMinutes} min</span>
                               {statusInfo.shortLabel && (

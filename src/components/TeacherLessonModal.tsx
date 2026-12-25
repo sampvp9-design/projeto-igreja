@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Lesson, LessonCompletionMode, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
+import { Lesson, LessonBadge, LessonCompletionMode, QuizQuestion, InteractiveActivity, InteractiveActivityType, InteractiveActivityQuestion } from '../types';
 import { 
   X, Save, Video, Youtube, FileText, Upload, Paperclip, Music, 
   HelpCircle, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle, Eye, EyeOff, Image as ImageIcon, Lock, KeyRound, Award, Clock
 } from 'lucide-react';
 import { extractYouTubeVideoId, formatYouTubeWatchUrl, getYouTubeEmbedUrl } from '../utils/youtube';
+import { sanitizeBadgeHexColor } from '../utils/lessonStatus';
 import { PhotoUploader } from './PhotoUploader';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { LocalQuizSmartImporter } from './LocalQuizSmartImporter';
+import { LessonBadgeEditor } from './LessonBadgeEditor';
 import { looksLikeUnseparatedQuestionBlob, parseQuizWithLocalAI } from '../utils/localQuizParser';
 
 interface TeacherLessonModalProps {
@@ -122,6 +124,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
   const [completionMode, setCompletionMode] = useState<LessonCompletionMode>('video_and_quiz');
   const [isComingSoon, setIsComingSoon] = useState<boolean>(false);
   const [comingSoonDate, setComingSoonDate] = useState<string>('');
+  const [customBadges, setCustomBadges] = useState<LessonBadge[]>([]);
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [passingScorePercentage, setPassingScorePercentage] = useState<number>(70);
 
@@ -207,6 +210,15 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       setCompletionMode(editingLesson.completionMode || 'video_and_quiz');
       setIsComingSoon(Boolean(editingLesson.isComingSoon));
       setComingSoonDate(editingLesson.comingSoonDate || '');
+      setCustomBadges(
+        Array.isArray(editingLesson.customBadges)
+          ? editingLesson.customBadges.map((b) => ({
+              id: b.id || `badge_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              text: b.text || '',
+              color: sanitizeBadgeHexColor(b.color)
+            }))
+          : []
+      );
       setPasswordLockEnabled(Boolean(editingLesson.passwordLockEnabled));
       setUnlockPassword(editingLesson.unlockPassword || '');
       setShowUnlockPassword(false);
@@ -259,6 +271,7 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       setCompletionMode('video_and_quiz');
       setIsComingSoon(false);
       setComingSoonDate('');
+      setCustomBadges([]);
       setPassingScorePercentage(70);
       setPasswordLockEnabled(false);
       setUnlockPassword('');
@@ -471,6 +484,22 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
       completionMode,
       isComingSoon,
       comingSoonDate: isComingSoon && comingSoonDate.trim() ? comingSoonDate.trim() : undefined,
+      customBadges: customBadges
+        .map((b) => ({
+          id: b.id || `badge_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text: b.text.trim(),
+          color: sanitizeBadgeHexColor(b.color)
+        }))
+        .filter((b) => b.text.length > 0).length > 0
+        ? customBadges
+            .map((b) => ({
+              id: b.id || `badge_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              text: b.text.trim(),
+              color: sanitizeBadgeHexColor(b.color)
+            }))
+            .filter((b) => b.text.length > 0)
+        : undefined,
+      isCertificateMilestone: editingLesson?.isCertificateMilestone,
       passingScorePercentage: clampedPassingScore,
       passwordLockEnabled,
       unlockPassword: passwordLockEnabled ? unlockPassword.trim() : undefined,
@@ -835,6 +864,13 @@ export const TeacherLessonModal: React.FC<TeacherLessonModalProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Custom Badges Editor (available to professors & admins) */}
+              <LessonBadgeEditor
+                badges={customBadges}
+                onChange={setCustomBadges}
+                idPrefix="input-teacher-badge"
+              />
 
               {/* Lesson Custom Photo Cover / Thumbnail Uploader */}
               <div className="bg-slate-50 border border-slate-200 p-4 sm:p-5 rounded-2xl space-y-3">
