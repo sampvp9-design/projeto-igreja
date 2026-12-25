@@ -44,6 +44,11 @@ export function lessonRequiresQuiz(lesson?: Pick<Lesson, 'completionMode' | 'isC
   return getLessonCompletionMode(lesson) === 'video_and_quiz';
 }
 
+export function lessonHasGameTask(lesson?: Pick<Lesson, 'gameTask' | 'isComingSoon'> | null): boolean {
+  if (!lesson || isLessonComingSoon(lesson)) return false;
+  return Boolean(lesson.gameTask?.enabled && sanitizeSafeExternalUrl(lesson.gameTask?.url));
+}
+
 export function isLessonCompleted(
   lesson?: Lesson | null,
   prog?: StudentLessonProgress
@@ -52,14 +57,16 @@ export function isLessonCompleted(
   const mode = getLessonCompletionMode(lesson);
   const activityRequired = Boolean(lesson.interactiveActivity?.enabled && lesson.interactiveActivity?.requiredToPass);
   const activityOk = activityRequired ? Boolean(prog?.interactiveActivityPassed) : true;
+  const gameRequired = lessonHasGameTask(lesson);
+  const gameOk = gameRequired ? Boolean(prog?.gameCompleted) : true;
 
   if (mode === 'free') {
-    return Boolean(prog?.manualCompleted && activityOk);
+    return Boolean(prog?.manualCompleted && activityOk && gameOk);
   }
   if (mode === 'video_only') {
-    return Boolean(prog?.watchedVideo && activityOk);
+    return Boolean(prog?.watchedVideo && activityOk && gameOk);
   }
-  return Boolean(prog?.watchedVideo && prog?.quizPassed && activityOk);
+  return Boolean(prog?.watchedVideo && prog?.quizPassed && activityOk && gameOk);
 }
 
 export function getLessonStatusInfo(
@@ -68,7 +75,7 @@ export function getLessonStatusInfo(
   passingScorePercentage = 70,
   isPasswordLockedPending = false,
   completionMode: LessonCompletionMode = 'video_and_quiz',
-  lesson?: Pick<Lesson, 'interactiveActivity' | 'isComingSoon' | 'comingSoonDate'>
+  lesson?: Pick<Lesson, 'interactiveActivity' | 'isComingSoon' | 'comingSoonDate' | 'gameTask'>
 ): StatusInfo {
   if (isLessonComingSoon(lesson)) {
     const formattedDate = formatComingSoonDate(lesson?.comingSoonDate);
@@ -120,9 +127,11 @@ export function getLessonStatusInfo(
 
   const activityRequired = Boolean(lesson?.interactiveActivity?.enabled && lesson?.interactiveActivity?.requiredToPass);
   const activityPending = activityRequired && !prog?.interactiveActivityPassed;
+  const gameRequired = lessonHasGameTask(lesson);
+  const gamePending = gameRequired && !prog?.gameCompleted;
 
   if (completionMode === 'free') {
-    if (prog?.manualCompleted && !activityPending) {
+    if (prog?.manualCompleted && !activityPending && !gamePending) {
       return {
         status: 'APPROVED',
         label: 'Concluída',
@@ -137,18 +146,20 @@ export function getLessonStatusInfo(
       };
     }
 
-    if (prog?.manualCompleted && activityPending) {
+    if (prog?.manualCompleted && (activityPending || gamePending)) {
       return {
         status: 'VIDEO_WATCHED',
-        label: 'Atividade Prática Pendente',
-        shortLabel: 'Prática Pendente',
+        label: gamePending && !activityPending ? 'Joguinho Pendente' : 'Atividade Prática Pendente',
+        shortLabel: gamePending && !activityPending ? 'Joguinho Pendente' : 'Prática Pendente',
         badgeBg: 'bg-sky-50',
         badgeText: 'text-sky-950 font-bold',
         badgeBorder: 'border-sky-300',
         dotColor: 'bg-sky-600',
         iconType: 'clock',
-        description: 'Conclua a atividade prática no teclado para liberar a próxima aula.',
-        quizStatusLabel: 'Prática Pendente'
+        description: gamePending && !activityPending
+          ? 'Abra a aba Joguinho e marque como jogado para liberar a próxima aula.'
+          : 'Conclua a atividade prática no teclado para liberar a próxima aula.',
+        quizStatusLabel: gamePending && !activityPending ? 'Joguinho Pendente' : 'Prática Pendente'
       };
     }
 
@@ -167,7 +178,7 @@ export function getLessonStatusInfo(
   }
 
   if (completionMode === 'video_only') {
-    if (prog?.watchedVideo && !activityPending) {
+    if (prog?.watchedVideo && !activityPending && !gamePending) {
       return {
         status: 'APPROVED',
         label: 'Concluída (Vídeo Assistido)',
@@ -177,22 +188,24 @@ export function getLessonStatusInfo(
         badgeBorder: 'border-emerald-300',
         dotColor: 'bg-emerald-600',
         iconType: 'check',
-        description: 'Vídeo assistido com sucesso! Esta aula não exige quiz e a próxima aula já está liberada.',
+        description: 'Aula concluída com sucesso! A próxima aula já está liberada.',
         quizStatusLabel: 'Sem Quiz (Só Vídeo)'
       };
     }
 
-    if (prog?.watchedVideo && activityPending) {
+    if (prog?.watchedVideo && (activityPending || gamePending)) {
       return {
         status: 'VIDEO_WATCHED',
-        label: 'Atividade Prática Pendente',
-        shortLabel: 'Prática Pendente',
+        label: gamePending && !activityPending ? 'Joguinho Pendente' : 'Atividade Prática Pendente',
+        shortLabel: gamePending && !activityPending ? 'Joguinho Pendente' : 'Prática Pendente',
         badgeBg: 'bg-sky-50',
         badgeText: 'text-sky-950 font-bold',
         badgeBorder: 'border-sky-300',
         dotColor: 'bg-sky-600',
         iconType: 'clock',
-        description: 'Vídeo assistido! Conclua a atividade prática obrigatória no teclado para liberar a próxima aula.',
+        description: gamePending && !activityPending
+          ? 'Vídeo assistido! Abra a aba Joguinho e marque como jogado para liberar a próxima aula.'
+          : 'Vídeo assistido! Conclua a atividade prática obrigatória no teclado para liberar a próxima aula.',
         quizStatusLabel: 'Sem Quiz (Só Vídeo)'
       };
     }
@@ -206,7 +219,9 @@ export function getLessonStatusInfo(
       badgeBorder: 'border-slate-300',
       dotColor: 'bg-slate-500',
       iconType: 'play',
-      description: activityRequired
+      description: gameRequired
+        ? 'Assista ao vídeo e marque o joguinho como jogado para avançar.'
+        : activityRequired
         ? 'Assista ao vídeo explicativo, marque como assistido e conclua a atividade prática obrigatória para avançar.'
         : 'Aula disponível. Assista ao vídeo explicativo e clique em "Marcar Aula como Assistida" para liberar a próxima aula.',
       quizStatusLabel: 'Sem Quiz (Só Vídeo)'
@@ -217,17 +232,19 @@ export function getLessonStatusInfo(
   // If passed
   if (prog?.quizPassed) {
     const score = prog.quizScore ?? 100;
-    if (activityPending) {
+    if (activityPending || gamePending) {
       return {
         status: 'VIDEO_WATCHED',
-        label: `Quiz Aprovado (${score}%) - Prática Pendente`,
-        shortLabel: 'Prática Pendente',
+        label: gamePending && !activityPending ? `Quiz Aprovado (${score}%) - Joguinho Pendente` : `Quiz Aprovado (${score}%) - Prática Pendente`,
+        shortLabel: gamePending && !activityPending ? 'Joguinho Pendente' : 'Prática Pendente',
         badgeBg: 'bg-sky-50',
         badgeText: 'text-sky-950 font-bold',
         badgeBorder: 'border-sky-300',
         dotColor: 'bg-sky-600',
         iconType: 'clock',
-        description: `Quiz aprovado com ${score}%! Conclua também a atividade prática obrigatória no teclado para liberar a próxima aula.`,
+        description: gamePending && !activityPending
+          ? `Quiz aprovado com ${score}%! Abra a aba Joguinho e marque como jogado para liberar a próxima aula.`
+          : `Quiz aprovado com ${score}%! Conclua também a atividade prática obrigatória no teclado para liberar a próxima aula.`,
         quizStatusLabel: `Aprovado com ${score}%`
       };
     }

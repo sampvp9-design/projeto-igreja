@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { User, CourseModule, Lesson, StudentLessonProgress, AppThemeConfig, AdConfig, AdVideoItem } from '../types';
-import { PlayCircle, CheckCircle2, Lock, FileText, Download, Award, KeyRound, Sparkles, Church, BookOpen, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, HelpCircle, XCircle, Clock, Circle, HeartHandshake, Eye, EyeOff } from 'lucide-react';
+import { PlayCircle, CheckCircle2, Lock, FileText, Download, Award, KeyRound, Sparkles, Church, BookOpen, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, HelpCircle, XCircle, Clock, Circle, HeartHandshake, Eye, EyeOff, Gamepad2 } from 'lucide-react';
 import { InteractivePiano } from './InteractivePiano';
 import { QuizView } from './QuizView';
 import { InteractiveActivityView } from './InteractiveActivityView';
@@ -9,7 +9,7 @@ import { CertificateModal } from './CertificateModal';
 import { AdModal } from './AdModal';
 import { OfferingModal } from './OfferingModal';
 import { DEFAULT_AD_CONFIG } from '../utils/adDefaults';
-import { formatComingSoonDate, getCertificateMilestoneState, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonRequiresQuiz, sanitizeBadgeHexColor, sanitizeSafeExternalUrl } from '../utils/lessonStatus';
+import { formatComingSoonDate, getCertificateMilestoneState, getLessonCompletionMode, getLessonStatusInfo, getPublishedLessons, getReadableBadgeTextColor, isLessonComingSoon, isLessonCompleted, lessonHasGameTask, lessonRequiresQuiz, sanitizeBadgeHexColor, sanitizeSafeExternalUrl } from '../utils/lessonStatus';
 import { LessonGameLogo } from './LessonGameLogo';
 import { HorizontalScrollContainer } from './HorizontalScrollContainer';
 import { extractYouTubeVideoId } from '../utils/youtube';
@@ -147,7 +147,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       }
     }
   }, [targetLessonId, allLessons, isStudent]);
-  const [activeTab, setActiveTab] = useState<'video' | 'quiz' | 'activity'>('video');
+  const [activeTab, setActiveTab] = useState<'video' | 'quiz' | 'game' | 'activity'>('video');
   const [isMobileSelectorOpen, setIsMobileSelectorOpen] = useState(false);
   const [isPianoExpanded, setIsPianoExpanded] = useState(true);
   const [isCertificateModalOpen, setIsCertificateModalOpen] = useState(false);
@@ -203,8 +203,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   useEffect(() => {
     if (activeTab === 'quiz' && selectedLesson && !lessonRequiresQuiz(selectedLesson)) {
       setActiveTab('video');
+    } else if (activeTab === 'game' && selectedLesson && !lessonHasGameTask(selectedLesson)) {
+      setActiveTab('video');
+    } else if (activeTab === 'activity' && selectedLesson && !selectedLesson.interactiveActivity?.enabled) {
+      setActiveTab('video');
     }
-  }, [activeTab, selectedLesson?.id, selectedLesson?.completionMode]);
+  }, [activeTab, selectedLesson?.id, selectedLesson?.completionMode, selectedLesson?.gameTask?.enabled, selectedLesson?.gameTask?.url, selectedLesson?.interactiveActivity?.enabled]);
 
   if (!selectedLesson || allLessons.length === 0) {
     return (
@@ -518,6 +522,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     if (!selectedLesson?.id) return;
     onUpdateProgress(selectedLesson.id, {
       interactiveActivityPassed: true
+    });
+  };
+
+  const handleToggleGameCompleted = () => {
+    if (!selectedLesson?.id) return;
+    onUpdateProgress(selectedLesson.id, {
+      gameCompleted: !currentLessonProgress.gameCompleted
     });
   };
 
@@ -891,49 +902,77 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           </p>
                         )}
 
-                        <div className={`grid grid-cols-1 ${requiresQuiz ? 'sm:grid-cols-2' : ''} gap-2`}>
-                          {/* Step 1: Video */}
-                          <div className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs border ${
-                            videoDone ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'
-                          }`}>
-                            <div className="flex items-center gap-2 min-w-0">
-                              {videoDone ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                              ) : (
-                                <Circle className="w-4 h-4 text-slate-400 shrink-0" />
-                              )}
-                              <span className="font-semibold truncate">{requiresQuiz ? '1. Vídeo' : 'Vídeo (sem quiz)'}</span>
-                            </div>
-                            <span className="text-[11px] font-bold whitespace-nowrap shrink-0">
-                              {videoDone ? 'OK' : 'Pendente'}
-                            </span>
-                          </div>
+                        {(() => {
+                          const hasGame = lessonHasGameTask(selectedLesson);
+                          const gameDone = Boolean(currentLessonProgress.gameCompleted);
+                          const stepCount = 1 + (requiresQuiz ? 1 : 0) + (hasGame ? 1 : 0);
+                          const gridColsClass = stepCount === 3 ? 'sm:grid-cols-3' : stepCount === 2 ? 'sm:grid-cols-2' : '';
 
-                          {/* Step 2: Quiz */}
-                          {requiresQuiz && (
-                            <div className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs border ${
-                              quizPassed
-                                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
-                                : quizFailed
-                                ? 'bg-sky-50/70 border-sky-200 text-sky-900'
-                                : 'bg-slate-50 border-slate-200 text-slate-700'
-                            }`}>
-                              <div className="flex items-center gap-2 min-w-0">
-                                {quizPassed ? (
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                                ) : quizFailed ? (
-                                  <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
-                                ) : (
-                                  <Circle className="w-4 h-4 text-slate-400 shrink-0" />
-                                )}
-                                <span className="font-semibold truncate">2. Quiz (mín. {requiredScore}%)</span>
+                          return (
+                            <div className={`grid grid-cols-1 ${gridColsClass} gap-2`}>
+                              {/* Step 1: Video */}
+                              <div className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs border ${
+                                videoDone ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'
+                              }`}>
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {videoDone ? (
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                  ) : (
+                                    <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                                  )}
+                                  <span className="font-semibold truncate">{stepCount > 1 ? '1. Vídeo' : 'Vídeo (sem quiz)'}</span>
+                                </div>
+                                <span className="text-[11px] font-bold whitespace-nowrap shrink-0">
+                                  {videoDone ? 'OK' : 'Pendente'}
+                                </span>
                               </div>
-                              <span className="text-[11px] font-bold whitespace-nowrap shrink-0 tabular-nums">
-                                {quizPassed ? `${quizScore}%` : quizFailed ? `${quizScore}% · Refazer` : 'Pendente'}
-                              </span>
+
+                              {/* Step 2: Quiz */}
+                              {requiresQuiz && (
+                                <div className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs border ${
+                                  quizPassed
+                                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800'
+                                    : quizFailed
+                                    ? 'bg-sky-50/70 border-sky-200 text-sky-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                                }`}>
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    {quizPassed ? (
+                                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    ) : quizFailed ? (
+                                      <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
+                                    ) : (
+                                      <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                                    )}
+                                    <span className="font-semibold truncate">2. Quiz (mín. {requiredScore}%)</span>
+                                  </div>
+                                  <span className="text-[11px] font-bold whitespace-nowrap shrink-0 tabular-nums">
+                                    {quizPassed ? `${quizScore}%` : quizFailed ? `${quizScore}% · Refazer` : 'Pendente'}
+                                  </span>
+                                </div>
+                              )}
+
+                              {/* Step 3 (or 2 when no Quiz): Joguinho */}
+                              {hasGame && (
+                                <div className={`px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs border ${
+                                  gameDone ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'
+                                }`}>
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    {gameDone ? (
+                                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    ) : (
+                                      <Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                                    )}
+                                    <span className="font-semibold truncate">{requiresQuiz ? '3. Joguinho' : '2. Joguinho'}</span>
+                                  </div>
+                                  <span className="text-[11px] font-bold whitespace-nowrap shrink-0">
+                                    {gameDone ? 'Jogado' : 'Pendente'}
+                                  </span>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
@@ -1071,6 +1110,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         ) : ((currentLessonProgress.attempts && currentLessonProgress.attempts > 0) || (currentLessonProgress.quizScore !== undefined && currentLessonProgress.quizScore > 0)) ? (
                           <XCircle className="w-3.5 h-3.5 text-slate-600 shrink-0" />
                         ) : null}
+                      </button>
+                    )}
+
+                    {lessonHasGameTask(selectedLesson) && (
+                      <button
+                        id="btn-tab-game"
+                        onClick={() => setActiveTab('game')}
+                        className={`min-h-[40px] px-3 sm:px-4 py-2 font-bold text-xs sm:text-sm border-b-2 transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer ${
+                          activeTab === 'game'
+                            ? `${currentTheme.tabActiveBorder} ${currentTheme.tabActiveText} ${currentTheme.tabActiveBg}`
+                            : 'border-transparent text-slate-600 hover:text-slate-900 font-semibold'
+                        }`}
+                      >
+                        <Gamepad2 className="w-4 h-4 shrink-0" />
+                        <span>Joguinho</span>
+                        {currentLessonProgress.gameCompleted && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
                       </button>
                     )}
 
@@ -1271,16 +1326,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         const isManualDone = Boolean(currentLessonProgress.manualCompleted);
                         const activityReq = Boolean(selectedLesson?.interactiveActivity?.enabled && selectedLesson?.interactiveActivity?.requiredToPass);
 
+                        const hasGame = lessonHasGameTask(selectedLesson);
+                        const gamePending = hasGame && !currentLessonProgress.gameCompleted;
                         const statusHelperText = mode === 'free'
                           ? (isManualDone
                               ? (activityReq && !currentLessonProgress.interactiveActivityPassed
                                   ? 'Concluída! Finalize a atividade no teclado para avançar.'
+                                  : gamePending
+                                  ? 'Concluída! Agora abra a aba Joguinho e marque como jogado.'
                                   : 'Aula concluída! Próxima aula liberada.')
                               : '')
                           : mode === 'video_only'
                           ? (currentLessonProgress.watchedVideo
                               ? (activityReq && !currentLessonProgress.interactiveActivityPassed
                                   ? 'Vídeo assistido! Conclua a atividade no teclado para avançar.'
+                                  : gamePending
+                                  ? 'Vídeo assistido! Agora abra a aba Joguinho.'
                                   : 'Concluída! Sem quiz obrigatório.')
                               : 'Assista ao vídeo e marque como assistida.')
                           : (currentLessonProgress.watchedVideo
@@ -1390,20 +1451,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           </div>
                         );
                       })()}
-
-                      {/* External Mini-Game Task: student sees only the cute clickable logo */}
-                      {(() => {
-                        const isUnlocked = isLessonUnlocked(selectedLesson.id);
-                        const safeGameUrl = selectedLesson.gameTask?.enabled
-                          ? sanitizeSafeExternalUrl(selectedLesson.gameTask.url)
-                          : null;
-                        if (!isUnlocked || !safeGameUrl) return null;
-                        return (
-                          <div className="pt-1 flex justify-center">
-                            <LessonGameLogo url={safeGameUrl} size="md" />
-                          </div>
-                        );
-                      })()}
                     </div>
                   )}
 
@@ -1422,7 +1469,36 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     </div>
                   )}
 
-                  {/* TAB CONTENT 3: INTERACTIVE ACTIVITY VIEW */}
+                  {/* TAB CONTENT 3: JOGUINHO (External Game Stage) */}
+                  {activeTab === 'game' && (() => {
+                    const safeGameUrl = selectedLesson.gameTask?.enabled
+                      ? sanitizeSafeExternalUrl(selectedLesson.gameTask.url)
+                      : null;
+                    if (!safeGameUrl) return null;
+                    const isGameDone = Boolean(currentLessonProgress.gameCompleted);
+
+                    return (
+                      <div className="py-10 sm:py-14 px-4 flex flex-col items-center justify-center gap-6 bg-slate-50/70 border border-slate-200 rounded-2xl animate-in fade-in">
+                        <LessonGameLogo url={safeGameUrl} size="md" />
+
+                        <button
+                          id="btn-mark-game-completed"
+                          type="button"
+                          onClick={handleToggleGameCompleted}
+                          className={`min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer whitespace-nowrap shadow-xs ${
+                            isGameDone
+                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                              : 'bg-sky-600 hover:bg-sky-700 text-white'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          <span>{isGameDone ? 'Joguinho concluído' : 'Marcar como jogado'}</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
+
+                  {/* TAB CONTENT 4: INTERACTIVE ACTIVITY VIEW */}
                   {activeTab === 'activity' && selectedLesson?.interactiveActivity?.enabled && (
                     <div className="space-y-6 animate-in fade-in">
                       <InteractiveActivityView
@@ -1445,14 +1521,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       {(() => {
                         const mode = getLessonCompletionMode(selectedLesson);
                         const activityReq = selectedLesson?.interactiveActivity?.enabled && selectedLesson?.interactiveActivity?.requiredToPass;
+                        const gameReq = lessonHasGameTask(selectedLesson);
                         const canAdvance = isLessonCompleted(selectedLesson, currentLessonProgress);
+                        const baseDone = mode === 'free'
+                          ? Boolean(currentLessonProgress.manualCompleted)
+                          : mode === 'video_only'
+                          ? Boolean(currentLessonProgress.watchedVideo)
+                          : Boolean(currentLessonProgress.watchedVideo && currentLessonProgress.quizPassed);
+
                         const lockReason =
                           activityReq && !currentLessonProgress.interactiveActivityPassed
                             ? 'Conclua a Atividade Prática no Teclado para liberar'
+                            : baseDone && gameReq && !currentLessonProgress.gameCompleted
+                            ? 'Abra a aba Joguinho e marque como jogado para liberar'
                             : mode === 'free'
                             ? 'Clique em "Concluir Aula" para liberar a próxima aula'
                             : mode === 'video_only'
                             ? 'Marque o vídeo como assistido para liberar a próxima aula'
+                            : gameReq
+                            ? 'Conclua o vídeo, o Quiz e o Joguinho para liberar a próxima aula'
                             : 'Conclua o vídeo e passe no Quiz para liberar a próxima aula';
 
                         return canAdvance ? (

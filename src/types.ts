@@ -8,6 +8,7 @@ export interface StudentLessonProgress {
   quizScore: number; // 0 to 100
   attempts: number;
   interactiveActivityPassed?: boolean;
+  gameCompleted?: boolean;
   passwordUnlocked?: boolean;
   manualCompleted?: boolean;
   completedAt?: string;

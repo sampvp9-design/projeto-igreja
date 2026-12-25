@@ -26,7 +26,7 @@ export const LessonGameTaskEditor: React.FC<LessonGameTaskEditorProps> = ({
           <div className="min-w-0">
             <h4 className="font-bold text-xs sm:text-sm text-slate-900">Tarefa de joguinho (link externo)</h4>
             <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-              Use além do quiz ou no lugar dele (escolhendo “Só Vídeo” ou “Livre” na regra da aula). O aluno verá apenas a logo do joguinho e, ao clicar, irá direto para o link.
+              Aparece como etapa da aula na ordem <strong>Vídeo → Quiz → Joguinho</strong> (ou <strong>Vídeo → Joguinho</strong> sem quiz). O aluno vê a logo clicável e um botão para marcar como jogado.
             </p>
           </div>
         </div>
